@@ -112,7 +112,10 @@ export type Slot = {
 };
 export type Lease = { slot: string; fence: number; until: number };
 export type FundingIntent = { hash: string; source: string; sequence: string; maxTime: number };
-type IssuerGrant = { session: string; until: number; intent: FundingIntent };
+type IssuerGrant = { session: string; until: number } & (
+  { claim: string; address: string; intent?: never } |
+  { intent: FundingIntent; claim?: never }
+);
 export type State = {
   schema: 2;
   // The active pool name is provided by the store, never by a client.
@@ -126,7 +129,7 @@ export type State = {
   issuer?: FundingIntent;
   grant?: IssuerGrant;
   cold?: { namespace?: string; session: string; until: number; retainUntil: number; grants: number; done?: boolean;
-    accounts: string[]; dealers: string[] }[];
+    accounts: string[]; dealers: string[]; recipients?: string[] }[];
   direct?: { namespace?: string; address: string; fund?: boolean; faucet?: boolean }[];
   slots: Slot[];
   rates: { client: string; at: number; session?: string }[];
@@ -324,7 +327,8 @@ export function coldTicket(s: State, owner: Identity, client: string, now: numbe
 // work, including continuation of a previously charged ticket.
 export function coldProviderTicket(s: State, owner: Identity, now: number) {
   const ticket = s.cold?.find(t => t.session === owner.session && t.namespace === s.namespace && !t.done);
-  check(gateLimits().total === undefined && ticket && ticket.until > now && owner.until > now,
+  check(gateLimits().total === undefined && s.limits.total > 0 && budgets().total > 0 &&
+    ticket && ticket.until > now && owner.until > now,
     "Cold funding unavailable.");
   return ticket;
 }
@@ -358,22 +362,40 @@ export function directGrant(s: State, now: number, address: string, action: "fun
   return true;
 }
 
-export function grantIssuer(s: State, owner: Identity, now: number, intent: FundingIntent, address: string) {
+// Charge before any provider I/O. Failed attempts still consume capacity, but
+// only validated responses count towards the two dealers required by "funded".
+export function claimIssuer(s: State, owner: Identity, now: number, claim: string, address: string) {
   sweep(s, now);
   const ticket = coldProviderTicket(s, owner, now);
-  check(ticket.grants < 6 && ticket.accounts.includes(address) &&
-    (ticket.dealers.includes(address) || ticket.dealers.length < 2), "Cold funding unavailable.");
+  const recipients = ticket.recipients ?? ticket.dealers;
+  check(claim && ticket.grants < 6 && ticket.accounts.includes(address) &&
+    (recipients.includes(address) || recipients.length < 2), "Cold funding unavailable.");
   if (s.grant || s.lease || s.issuer) return false;
-  if (!ticket.dealers.includes(address)) ticket.dealers.push(address);
-  s.grant = { session: owner.session, until: Math.min(now + 20_000, ticket.until), intent };
+  ticket.recipients = recipients.includes(address) ? recipients : [...recipients, address];
   ticket.grants++;
-  return true;
+  s.grant = { session: owner.session, until: Math.min(now + 90_000, ticket.until, owner.until), claim, address };
+  return s.grant.until;
+}
+
+export function checkIssuerClaim(s: State, owner: Identity, now: number, claim: string, address: string) {
+  const ticket = coldProviderTicket(s, owner, now);
+  const grant = s.grant;
+  check(grant && grant.session === owner.session && grant.until > now && grant.claim === claim &&
+    grant.address === address && ticket.recipients?.includes(address) && ticket.accounts.includes(address) &&
+    !s.lease && !s.issuer, "Issuer claim expired.");
+  return ticket;
+}
+
+export function grantIssuer(s: State, owner: Identity, now: number, claim: string, address: string, intent: FundingIntent) {
+  const ticket = checkIssuerClaim(s, owner, now, claim, address);
+  if (!ticket.dealers.includes(address)) ticket.dealers.push(address);
+  s.grant = { session: owner.session, until: Math.min(now + 20_000, ticket.until, owner.until), intent };
 }
 
 export function commitIssuer(s: State, owner: Identity, now: number, hash: string) {
   coldProviderTicket(s, owner, now);
   const grant = s.grant;
-  check(grant && grant.session === owner.session && grant.until > now && grant.intent.hash === hash &&
+  check(grant && grant.session === owner.session && grant.until > now && grant.intent && grant.intent.hash === hash &&
     !s.lease && !s.issuer, "Issuer permission expired.");
   s.issuer = grant.intent;
   delete s.grant;

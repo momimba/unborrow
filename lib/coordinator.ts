@@ -1,4 +1,5 @@
 import { verifySigned } from "./auth.ts";
+import { admit } from "./admission.ts";
 import { assertTestnet, checkCancelled, draft, prepareCancel, prepareClose, quoteState, readPosition, server, snapshot } from "./chain.ts";
 import { confirmed, confirmedCancel, txId } from "./proof.ts";
 import { account, check, type Quote } from "./terms.ts";
@@ -8,13 +9,16 @@ import { draftPair } from "./sandbox-rfq.ts";
 import { saveFinalized } from "./receipt-store.ts";
 import { checkDebit } from "./sandbox-fee.ts";
 
-export async function create(borrower: unknown, dealer: unknown) {
-  const q = await draft(account(borrower), account(dealer));
+export async function create(borrower: unknown, dealer: unknown, headers: Headers) {
+  const from = account(borrower), to = account(dealer);
+  check(from !== to, "Borrower and dealer must differ.");
+  await admit("quotes", headers, from + "/" + to);
+  const q = await draft(from, to);
   await insert(q);
   return q;
 }
 
-export async function createSandbox(body: Record<string, unknown>) {
+export async function createSandbox(body: Record<string, unknown>, headers: Headers) {
   const { sandboxLoan, dealers } = body;
   const borrower = account(body.borrower);
   const recipient = account(body.recipient);
@@ -22,6 +26,7 @@ export async function createSandbox(body: Record<string, unknown>) {
   check(Array.isArray(dealers) && dealers.length === 2, "Two Sandbox dealers required.");
   const pair = dealers.map(account);
   check(new Set([borrower, recipient, ...pair]).size === 4, "Expected independent Sandbox accounts.");
+  await admit("quotes", headers, [borrower, ...[...pair].sort()].join("/"), 2);
   const [position] = await Promise.all([readPosition(borrower, pair[0], pair[1]), assertTestnet()]);
   const quotes = await draftPair({ borrower, dealers: pair, recipient, sandboxLoan }, position);
   try {

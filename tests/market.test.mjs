@@ -24,6 +24,7 @@ import { requestStore } from "../lib/exit/store.ts";
 import { checkBounds, lastLedger, price } from "../lib/exit/rules.ts";
 import { checkFootprint } from "../lib/exit/resources.ts";
 import { actors, marketFixture } from "./market-fixture.ts";
+import { isolateReceiptStore } from "./receipt-fixture.mjs";
 
 const time = 1797947000;
 const terms = { maxPayout: "3451234567", repaymentCap: "1320500019", maxFee: "20135791", expiresAt: time + 600 };
@@ -146,6 +147,7 @@ test("complete two-dealer XDR close, exact approval, immediate private summary, 
   assert.equal(f.state.saves, 1);
   assert.equal(f.state.writes, 6);
   assert.equal(f.state.attempts, 6);
+  isolateReceiptStore(t);
   const result = await receipt(close.txHash, false, f.net.lookup);
   assert.equal(result.terms.dealer, f.dealers[0]);
   assert.equal(result.collateral.remaining, request.settlement.retained);

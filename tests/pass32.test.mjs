@@ -41,6 +41,12 @@ import finalized from "../records/receipts/run1-tight.json" with { type: "json" 
 import stage3Freighter from "../evidence/stage3-freighter-settlement.json" with { type: "json" };
 import stage3Playwright from "../evidence/stage3-playwright-settlement.json" with { type: "json" };
 
+// B1/B2 replay an in-memory funding journal with its historical 12/8 limits.
+// Isolate this Node test process from host credentials and quotas. B5 sets
+// both gate configurations explicitly, including the all-zero gate.
+for (const key of Object.keys(process.env))
+  if (/^(BLOB_|VERCEL|SANDBOX_)/.test(key)) delete process.env[key];
+
 function emisKey(id, contract = POOL) {
   return xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
     contract: new Address(contract).toScAddress(),

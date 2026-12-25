@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { receipt } from "../../../lib/receipts.ts";
 import { ReceiptView } from "../../receipt-view";
 import DeskCard from "../../desk-raster";
@@ -20,7 +21,7 @@ export default async function Receipt({ params, searchParams }: {
     Back to Sandbox
   </Link>;
   try {
-    return <ReceiptView result={await receipt(txHash, source === "saved_archive")} back={back} />;
+    return <ReceiptView result={await receipt(txHash, source === "saved_archive", undefined, await headers())} back={back} />;
   } catch {
     return <div className={styles.canvas}>
       <div className={styles.frame}>

@@ -7,7 +7,7 @@ import { fundingPath } from "../lib/storage-path.ts";
 import { configDigest, deployedConfigDigest } from "../lib/warm/preview.ts";
 import { coldFaucet } from "../lib/warm/replenish.ts";
 import { claimAccount, claimFunding, coldTicket, commitIssuer, directGrant, emptyState, finishFunding,
-  gateLimits, grantIssuer, namespaceUsage, recordPrepTx, sweep } from "../lib/warm/state.ts";
+  claimIssuer, gateLimits, grantIssuer, namespaceUsage, recordPrepTx, sweep } from "../lib/warm/state.ts";
 import { PoolStore } from "../lib/warm/store.ts";
 import { diagnostics, gateOneBaseline, gateZeroEvidence, verifyGateOneDelta, verifyGateZero,
   verifyPin, verifyRegister } from "../scripts/preview/gates.mjs";
@@ -218,13 +218,15 @@ test("B5: direct continuation and cold grants cannot cross into a gated deployme
   assert.equal(coldTicket(state, owner, "one", now), "cold");
   claimAccount(state, owner, now, "dealer");
   const intent = { hash: "b".repeat(64), source: "fixture", sequence: "10", maxTime: 0 };
-  assert(grantIssuer(state, owner, now, intent, "dealer"));
+  assert(claimIssuer(state, owner, now, "first", "dealer"));
+  grantIssuer(state, owner, now, "first", "dealer", intent);
   const pin = fixture(t, "rfq");
   for (const name of [history.namespace, pin.namespace]) {
     state.namespace = name;
     assert(!directGrant(state, now, "prior", "faucet", "one"));
     assert.throws(() => claimAccount(state, owner, now, "other"));
-    assert.throws(() => grantIssuer(state, owner, now, intent, "dealer"));
+    assert.throws(() => claimIssuer(state, owner, now, "second", "dealer"));
+    assert.throws(() => grantIssuer(state, owner, now, "first", "dealer", intent));
     assert.throws(() => commitIssuer(state, owner, now, intent.hash));
     await assert.rejects(coldFaucet({ read: async () => ({ state: structuredClone(state) }) }, owner, "dealer"),
       /Cold funding unavailable/);

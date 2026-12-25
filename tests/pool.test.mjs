@@ -7,14 +7,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MockAgent, getGlobalDispatcher, setGlobalDispatcher } from "undici";
 import { checkOrigin } from "../lib/http.ts";
+import { admit } from "../lib/admission.ts";
 import { POST as sandboxPost } from "../app/api/sandbox/route.ts";
 import { POST as protectedWarm } from "../app/api/sandbox/warm/route.ts";
 import { POST as setupPost } from "../app/api/setup/route.ts";
+import { POST as quotePost } from "../app/api/quotes/route.ts";
+import { GET as receiptGet } from "../app/api/receipts/[txHash]/route.ts";
+import { rpc, StrKey } from "@stellar/stellar-sdk";
 import { hosted, insert } from "../lib/store.ts";
 import { checking } from "./sandbox-replay.ts";
 import { CAP, ISSUER, LIFETIME, NETWORK, PRINCIPAL, RATE, verifyAccrual } from "../lib/terms.ts";
 import { server } from "../lib/chain.ts";
-import { reconcileIssuer } from "../lib/warm/replenish.ts";
+import { coldFaucet, reconcileIssuer } from "../lib/warm/replenish.ts";
 import { resumable } from "../lib/warm/settlement.ts";
 import { stageDurations } from "../scripts/testnet/timing.ts";
 import { checkPosition } from "../lib/warm/validate.ts";
@@ -24,7 +28,7 @@ import { localBackend } from "../lib/warm/sqlite.ts";
 import { canWarm, clientTag, identity, newCookie } from "../lib/warm/session.ts";
 import {
   assigned, authorize, checkFence, claimFunding, coldTicket, commitIssuer, DAILY_LIMIT, emptyState,
-  claimAccount, directGrant, finishFunding, grantIssuer, journal, WARM_LIMIT,
+  claimAccount, claimIssuer, directGrant, finishFunding, grantIssuer, journal, WARM_LIMIT,
   LEASE_MS, OFFER_CLAIM_MS, owned, publishOffers, READY_MS, refresh, reserve, SESSION_LIMIT, SESSION_MS,
   select, sweep, TARGET,
 } from "../lib/warm/state.ts";
@@ -370,6 +374,33 @@ test("readiness requires both funded dealers, active health, enough TTL, and the
     ? { dealer: { usdc: String(CAP - 1n), xlm: "50000000" } } : live.forDealer() }), /funds/);
 });
 
+test("cold claims race across processes and stale workers cannot publish over a new fence", async t => {
+  const { dir, store } = await isolated(t);
+  const owner = person();
+  const intent = { source: ISSUER, sequence: "10", maxTime: 0, hash: "b".repeat(64) };
+  await store.update(s => {
+    coldTicket(s, owner, "one", now);
+    for (const address of ["a", "b", "c"]) claimAccount(s, owner, now, address);
+  });
+  const results = await race(dir, Array(4).fill({ owner, issuer: "a" }));
+  assert.equal(results.filter(Boolean).length, 1);
+  const { state } = await store.read();
+  assert.equal(state.cold[0].grants, 1);
+  const first = state.grant;
+  assert(!claimFunding(state, now, randomUUID()));
+  assert.throws(() => grantIssuer(state, owner, now, first.claim, "b", intent));
+  assert.throws(() => grantIssuer(state, person(), now, first.claim, "a", intent));
+  assert.throws(() => grantIssuer(state, owner, first.until, first.claim, "a", intent));
+  assert(claimIssuer(state, owner, first.until, "next", "b"));
+  assert.throws(() => grantIssuer(state, owner, first.until, first.claim, "a", intent));
+  assert.throws(() => claimIssuer(structuredClone(state), owner, state.grant.until, "third", "c"));
+  for (let i = 2; i < 6; i++)
+    assert(claimIssuer(state, owner, state.grant.until, "retry-" + i, "b"));
+  assert.equal(state.cold[0].grants, 6);
+  assert.throws(() => claimIssuer(state, owner, state.grant.until, "overflow", "b"));
+  assert.deepEqual(state.cold[0].dealers, []);
+});
+
 test("cold issuer grants exclude other visitors and the replenisher, even after a process restart", async t => {
   const { dir, store } = await isolated(t);
   const a = person(), b = person();
@@ -379,8 +410,11 @@ test("cold issuer grants exclude other visitors and the replenisher, even after 
     assert.equal(coldTicket(s, b, "2", now), "cold");
     claimAccount(s, a, now, "dealer-a");
     claimAccount(s, b, now, "dealer-b");
-    assert(grantIssuer(s, a, now, intent, "dealer-a"));
-    assert(!grantIssuer(s, b, now, intent, "dealer-b"));
+    assert(claimIssuer(s, a, now, "first", "dealer-a"));
+    assert(!claimIssuer(s, b, now, "second", "dealer-b"));
+    assert.throws(() => commitIssuer(s, a, now, intent.hash));
+    grantIssuer(s, a, now, "first", "dealer-a", intent);
+    assert(!claimIssuer(s, b, now, "second", "dealer-b"));
     assert.throws(() => commitIssuer(s, b, now, intent.hash));
     assert.throws(() => commitIssuer(s, a, now, "b".repeat(64)));
   });
@@ -410,12 +444,13 @@ test("abandoned unsigned grant can expire, late or stale workers have no send pe
   const intent = { source: ISSUER, sequence: "10", maxTime: 0, hash: "a".repeat(64) };
   coldTicket(state, owner, "client", now);
   claimAccount(state, owner, now, "dealer");
-  grantIssuer(state, owner, now, intent, "dealer");
+  assert(claimIssuer(state, owner, now, "first", "dealer"));
+  grantIssuer(state, owner, now, "first", "dealer", intent);
   const deadline = state.grant.until;
   assert.throws(() => commitIssuer(state, owner, deadline, intent.hash));
   const lease = claimFunding(state, deadline, randomUUID());
   assert(lease);
-  assert(!grantIssuer(state, owner, deadline, intent, "dealer"));
+  assert(!claimIssuer(state, owner, deadline, "second", "dealer"));
   assert.throws(() => commitIssuer(state, owner, deadline, intent.hash));
   finishFunding(state, lease, deadline, position());
   assert.equal(reserve(state, owner, "client", deadline, "retry"), "empty");
@@ -514,11 +549,13 @@ test("global and warm budgets are independent, lower limits stick and cold ticke
   assert.throws(() => claimAccount(s, a, now, "a"));
   assert.throws(() => claimAccount(s, a, now, "fourth"));
   assert.throws(() => claimAccount(s, person(), now, "a"));
-  assert.throws(() => grantIssuer(s, a, now, {}, "fourth"));
+  assert.throws(() => claimIssuer(s, a, now, "invalid", "fourth"));
   const intent = { source: ISSUER, hash: "a".repeat(64), sequence: "10", maxTime: 0 };
-  assert(grantIssuer(s, a, now, intent, "a"));
-  assert(grantIssuer(s, a, now + 21_000, intent, "b"));
-  assert.throws(() => grantIssuer(s, a, now + 42_000, intent, "c"));
+  assert(claimIssuer(s, a, now, "first", "a"));
+  grantIssuer(s, a, now, "first", "a", intent);
+  assert(claimIssuer(s, a, now + 21_000, "second", "b"));
+  grantIssuer(s, a, now + 21_000, "second", "b", intent);
+  assert.throws(() => claimIssuer(s, a, now + 42_000, "third", "c"));
   assert(directGrant(s, now, "direct", "fund", "direct"));
   assert(directGrant(s, now, "direct", "faucet", "direct"));
   assert(!directGrant(s, now, "direct", "fund", "direct"));
@@ -626,6 +663,218 @@ async function isolatedApi(t, total = "2") {
   const store = await poolStore();
   return { store, request, session };
 }
+
+test("independent workers share quote and receipt budgets, including after restart", async t => {
+  const { dir } = await isolated(t);
+  for (const admission of ["quotes", "receipts"]) {
+    const jobs = Array(4).fill({ admission });
+    const results = await race(dir, jobs);
+    assert.equal(results.filter(n => n === 200).length, admission === "quotes" ? 1 : 2);
+    assert(results.every(n => n === 429 || n === 200));
+    assert.deepEqual(await race(dir, [{ admission }]), [429]);
+  }
+});
+
+test("quote limits count both drafts, survive minute rollover and reject a corrupt row", async t => {
+  await isolatedApi(t);
+  let time = now;
+  t.mock.method(Date, "now", () => time);
+  const pair = i => admit("quotes", new Headers({ "x-forwarded-for": "192.0.2." + i }), "pair/" + i, 2);
+  for (let minute = 0; minute < 20; minute++) {
+    for (let i = 1; i <= 3; i++) await pair(i);
+    time += 11_000;
+    await assert.rejects(pair(4), { status: 429 });
+    time += 49_000;
+  }
+  await assert.rejects(pair(1), { status: 429 });
+  const db = localBackend("quotes-admission-v1");
+  const budget = JSON.parse((await db.read()).ciphertext);
+  assert.equal(budget.used, 120);
+  assert.equal(budget.recent.length, 3);
+  time += 86_400_000;
+  await pair(1);
+  const fresh = await db.read();
+  assert.equal(JSON.parse(fresh.ciphertext).used, 2);
+  assert(await db.swap(fresh.version, "{}"));
+  await assert.rejects(pair(2), { status: 503 });
+});
+
+test("hosted limits use fixed private CAS paths and recheck a concurrent winner", async t => {
+  const original = getGlobalDispatcher(), agent = new MockAgent();
+  agent.disableNetConnect();
+  setGlobalDispatcher(agent);
+  process.env.VERCEL = "1";
+  process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_localtest_" + secret();
+  t.after(async () => {
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    delete process.env.VERCEL;
+    setGlobalDispatcher(original);
+    await agent.close();
+  });
+  const origin = "https://localtest.private.blob.vercel-storage.com";
+  const client = new Headers({ "x-vercel-forwarded-for": "192.0.2.1" });
+  const key = checking.quote.terms.borrower;
+  for (const service of ["quotes", "receipts"]) {
+    const name = "testnet/" + service + "/admission.v1";
+    const read = agent.get(origin), api = agent.get("https://vercel.com");
+    const target = { path: "/" + name + "?cache=0", method: "GET" };
+    const write = { path: "/api/blob/?" + new URLSearchParams({ pathname: name }), method: "PUT" };
+    const etag = '"first"';
+    read.intercept(target).reply(404);
+    let captured;
+    api.intercept({ ...write, headers: { "x-allow-overwrite": "0", "x-vercel-blob-access": "private" } })
+      .reply(200, ({ body }) => {
+        captured = String(body);
+        return { pathname: name, url: origin + "/" + name, etag };
+      });
+    await admit(service, client, key);
+    assert(!captured.includes("192.0.2.1") && !captured.includes(key));
+    const row = JSON.parse(captured);
+    assert.equal(row.used, 1);
+    read.intercept(target).reply(200, captured, { headers: { etag } });
+    api.intercept({ ...write, headers: { "x-if-match": etag } }).reply(412, { error: { code: "precondition_failed" } });
+    const count = service === "quotes" ? 6 : 8;
+    const recent = Array.from({ length: count }, () => row.recent[0]);
+    read.intercept(target).reply(200, { ...row, used: count, recent }, { headers: { etag: '"winner"' } });
+    await assert.rejects(admit(service, new Headers({ "x-vercel-forwarded-for": "192.0.2.2" }), "other"), { status: 429 });
+  }
+  agent.assertNoPendingInterceptors();
+});
+
+test("parallel cold requests charge once before provider work, even if the response is invalid", async t => {
+  const { store, session, request } = await isolatedApi(t);
+  await store.initialize(false);
+  const token = (await session()).headers.get("set-cookie").split(";")[0];
+  const address = checking.quote.terms.dealer;
+  const owner = identity(request({}, token));
+  await store.update(s => {
+    assert.equal(coldTicket(s, owner, "one", Date.now()), "cold");
+    claimAccount(s, owner, Date.now(), address);
+  });
+  const reads = t.mock.method(server, "getNetwork", async () => ({ passphrase: NETWORK }));
+  t.mock.method(server, "getLedgerEntries", async key => ({
+    entries: [{ key, val: { type: "account", value: { seqNum: 10n, balance: 100n } } }],
+  }));
+  const observed = [];
+  t.mock.method(globalThis, "fetch", async () => {
+    const { state } = await store.read();
+    observed.push([state.grant?.session, state.grant?.address, state.cold[0].grants]);
+    return new Response("invalid test envelope");
+  });
+  const results = await Promise.all(Array.from({ length: 5 }, () =>
+    sandboxPost(request({ action: "faucet", address }, token))));
+  assert(results.every(r => r.status === 409));
+  assert.equal(reads.mock.calls.length, 1);
+  assert.deepEqual(observed, [[owner.session, address, 1]]);
+  const { state } = await store.read();
+  assert.equal(state.cold[0].grants, 1);
+  assert.deepEqual(state.cold[0].recipients, [address]);
+  assert.deepEqual(state.cold[0].dealers, []);
+  assert.throws(() => commitIssuer(state, owner, Date.now(), "a".repeat(64)));
+});
+
+test("cold transport retries cannot exceed six attempts or work after a lost claim acknowledgement", async t => {
+  const { db, store } = await isolated(t);
+  const owner = person(), who = checking.quote.terms.dealer;
+  let time = now;
+  t.mock.method(Date, "now", () => time);
+  await store.update(s => {
+    coldTicket(s, owner, "one", now);
+    claimAccount(s, owner, now, who);
+    s.cold[0].grants = 3;
+    s.cold[0].dealers = [who];
+  });
+  const reads = t.mock.method(server, "getNetwork", async () => ({ passphrase: NETWORK }));
+  t.mock.method(server, "getLedgerEntries", async key => ({
+    entries: [{ key, val: { type: "account", value: { seqNum: 10n, balance: 100n } } }],
+  }));
+  const counts = [];
+  t.mock.method(globalThis, "fetch", async () => {
+    counts.push((await store.read()).state.cold[0].grants);
+    return new Response(null, { status: 503 });
+  });
+  const swap = db.swap;
+  db.swap = async (...args) => { assert(await swap(...args)); throw new Error("lost acknowledgement"); };
+  await assert.rejects(coldFaucet(store, owner, who), /lost acknowledgement/);
+  assert.equal(reads.mock.calls.length, 0);
+  db.swap = swap;
+  const { state } = await store.read();
+  assert.equal(state.cold[0].grants, 4);
+  time = state.grant.until;
+  await assert.rejects(coldFaucet(store, owner, who), /Cold funding unavailable/);
+  assert.deepEqual(counts, [5, 6]);
+  assert.equal((await store.read()).state.issuer, undefined);
+});
+
+test("parallel direct and Sandbox quote creation is metered before any RPC", async t => {
+  await isolatedApi(t);
+  const { borrower, dealer } = checking.quote.terms;
+  const host = "127.0.0.1:3118", origin = "http://" + host;
+  const post = input => quotePost(new Request(origin + "/api/quotes", {
+    method: "POST", headers: { host, origin, "content-type": "application/json" }, body: JSON.stringify(input),
+  }));
+  const reads = t.mock.method(server, "getNetwork", async () => ({ passphrase: NETWORK }));
+  const offline = async () => { throw new Error("fixture unavailable"); };
+  t.mock.method(server, "getLedgerEntries", offline);
+  t.mock.method(server, "simulateTransaction", offline);
+  const sandbox = { borrower, dealers: [dealer, ISSUER], recipient: StrKey.encodeEd25519PublicKey(Buffer.alloc(32, 1)),
+    sandboxLoan: "1".repeat(64) };
+  assert.equal((await post({ borrower, dealer: borrower })).status, 400);
+  assert.equal(reads.mock.calls.length, 0);
+  for (const body of [{ borrower, dealer }, sandbox]) {
+    const results = await Promise.all(Array.from({ length: 5 }, (_, i) => post({ ...body, ignored: i })));
+    assert.deepEqual(results.map(r => r.status).sort(), [400, 429, 429, 429, 429]);
+    assert(results.every(r => r.headers.get("cache-control").includes("no-store")));
+  }
+  assert.equal(reads.mock.calls.length, 2);
+});
+
+test("parallel public receipt misses coalesce, cache briefly and keep archive-only offline", async t => {
+  await isolatedApi(t);
+  let time = Date.now();
+  t.mock.method(Date, "now", () => time);
+  const get = (txHash, suffix = "") => receiptGet(new Request("http://127.0.0.1/api/receipts/" + txHash + suffix),
+    { params: Promise.resolve({ txHash }) });
+  const lookup = t.mock.method(rpc.Server.prototype, "getTransaction", async txHash => ({ status: "NOT_FOUND", txHash }));
+  const hash = "3".repeat(64);
+  assert.equal((await get("bad")).status, 404);
+  assert.equal((await get(hash, "?source=saved_archive")).status, 404);
+  assert.equal(lookup.mock.calls.length, 0);
+  const responses = await Promise.all(Array.from({ length: 5 }, () => get(hash)));
+  assert(responses.every(r => r.status === 404));
+  assert.equal((await get(hash)).status, 404);
+  assert.equal(lookup.mock.calls.length, 1);
+  time += 11_000;
+  assert.equal((await get(hash)).status, 404);
+  assert.equal(lookup.mock.calls.length, 2);
+  lookup.mock.mockImplementation(async () => { throw Object.assign(new Error("offline"), { status: 429 }); });
+  assert.equal((await get("4".repeat(64))).status, 404);
+  assert.equal(lookup.mock.calls.length, 3);
+});
+
+test("hosted admission fails closed without shared storage, bundled proofs stay public", async t => {
+  const host = "fixture.vercel.app", origin = "https://" + host;
+  Object.assign(process.env, { VERCEL: "1", VERCEL_URL: host });
+  t.after(() => { delete process.env.VERCEL; delete process.env.VERCEL_URL; });
+  const reads = ["getNetwork", "getLedgerEntries", "simulateTransaction"].map(name =>
+    t.mock.method(server, name, async () => assert.fail("unexpected RPC")));
+  const lookup = t.mock.method(rpc.Server.prototype, "getTransaction", async () => assert.fail("unexpected lookup"));
+  const get = (txHash, suffix = "") => receiptGet(new Request(origin + "/api/receipts/" + txHash + suffix),
+    { params: Promise.resolve({ txHash }) });
+  for (const suffix of ["", "?source=saved_archive"]) {
+    const saved = await get(checking.hash, suffix);
+    assert.equal(saved.status, 200);
+    assert.equal((await saved.json()).verificationSource, "saved_archive");
+    assert.equal((await get("5".repeat(64), suffix)).status, 503);
+  }
+  const { borrower, dealer } = checking.quote.terms;
+  const response = await quotePost(new Request(origin + "/api/quotes", {
+    method: "POST", headers: { host, origin, "content-type": "application/json" }, body: JSON.stringify({ borrower, dealer }),
+  }));
+  assert.equal(response.status, 503);
+  assert(!/storage|blob|token/i.test(await response.text()));
+  assert([...reads, lookup].every(method => method.mock.calls.length === 0));
+});
 
 test("actual routes fail closed, precharge cold once, and prevent funding bypass through direct setup", async t => {
   const { store, session, request } = await isolatedApi(t);

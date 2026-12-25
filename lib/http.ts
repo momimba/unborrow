@@ -2,6 +2,19 @@ import { check } from "./terms.ts";
 
 const limit = 12_288;
 
+export class AdmissionError extends Error {
+  readonly status: 429 | 503;
+  constructor(status: 429 | 503) {
+    super(status === 429 ? "Request limit reached. Try again later." : "Service temporarily unavailable.");
+    this.status = status;
+  }
+  response() {
+    return Response.json({ error: this.message }, {
+      status: this.status, headers: { "Cache-Control": "private, no-store", "Retry-After": "60" },
+    });
+  }
+}
+
 export function checkOrigin(request: Request) {
   const host = request.headers.get("host") ?? "";
   const origin = request.headers.get("origin");
@@ -43,6 +56,7 @@ export async function endpoint(request: Request, action: (body: Record<string, u
     const input = request.method === "POST" ? await bodyOf(request) : {};
     return Response.json(await action(input), { headers });
   } catch (e) {
+    if (e instanceof AdmissionError) return e.response();
     const error = e instanceof SyntaxError ? "Invalid JSON request." :
       e instanceof Error ? e.message.slice(0, 1000) : "Request failed.";
     return Response.json({ error }, { status: 400, headers });

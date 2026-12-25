@@ -1,4 +1,4 @@
-import type { rpc } from "@stellar/stellar-sdk";
+import { rpc } from "@stellar/stellar-sdk";
 import gate1 from "../records/receipts/stage3-wallet.json" with { type: "json" };
 import playwright from "../records/receipts/stage3-playwright.json" with { type: "json" };
 import wallet from "../records/receipts/gate2-wallet.json" with { type: "json" };
@@ -17,9 +17,10 @@ import fullOrbit from "../records/receipts/full-orbit.json" with { type: "json" 
 import fullOrbit6420845 from "../records/receipts/full-orbit-6420845.json" with { type: "json" };
 import blendV21 from "../records/receipts/blend-v21-6425671.json" with { type: "json" };
 import { archivedRecord } from "./archive.ts";
+import { admit } from "./admission.ts";
+import { AdmissionError } from "./http.ts";
 import { decodeRecordedClose } from "./proof.ts";
 import { storedReceipt, type SavedReceipt } from "./receipt-store.ts";
-import { TestnetRpc } from "./retry.ts";
 import { check, NETWORK, RPC_URL } from "./terms.ts";
 
 // The release proofs survive both an RPC history reset and loss of quote storage.
@@ -43,12 +44,15 @@ export function verifySaved(hash: string, saved: SavedReceipt) {
   return present(decodeRecordedClose(archivedRecord(saved)), "saved_archive");
 }
 
-const reader = new TestnetRpc(RPC_URL, { timeout: 3500 });
+// No coordinator transport retries on the signed-out lookup path.
+const reader = new rpc.Server(RPC_URL, { timeout: 3500 });
 type Lookup = (hash: string) => Promise<rpc.Api.GetTransactionResponse>;
+const unavailable = "No verified receipt is available for this transaction hash.";
+const pending = new Map<string, Promise<Receipt>>();
+const misses = new Map<string, number>();
 
-export async function receipt(hash: string, archiveOnly = false, lookup: Lookup = h => reader.getTransaction(h)) {
-  check(/^[0-9a-f]{64}$/.test(hash), "Expected a 64-character Stellar transaction hash.");
-  if (!archiveOnly) {
+async function resolve(hash: string, lookup?: Lookup, saved?: SavedReceipt) {
+  if (lookup) {
     const live = await lookup(hash).catch(() => undefined);
     // Never mask a finalized failure, mismatched hash or invalid live proof.
     if (live) {
@@ -56,9 +60,37 @@ export async function receipt(hash: string, archiveOnly = false, lookup: Lookup 
       if (live.status === "SUCCESS") return present(decodeRecordedClose(live), "live_rpc");
     }
   }
-  const saved = bundledReceipts.find(r => r.txHash === hash) ?? await storedReceipt(hash).catch(() => undefined);
-  check(saved, "No verified receipt is available for this transaction hash.");
-  return verifySaved(hash, saved);
+  const record = saved ?? await storedReceipt(hash, AbortSignal.timeout(4000));
+  return record && verifySaved(hash, record);
 }
 
-export type Receipt = Awaited<ReturnType<typeof receipt>>;
+export type Receipt = ReturnType<typeof present>;
+
+// Both the dynamic page and JSON endpoint enter here after route decoding.
+// Explicit verification against a supplied record still rejects failed or
+// mismatched live results. Public release proofs always use the pinned XDR.
+export async function receipt(hash: string, archiveOnly = false, lookup?: Lookup,
+  headers: Pick<Headers, "get"> = new Headers()): Promise<Receipt> {
+  check(/^[0-9a-f]{64}$/.test(hash), "Expected a 64-character Stellar transaction hash.");
+  const bundled = bundledReceipts.find(r => r.txHash === hash);
+  if (bundled) return (await resolve(hash, archiveOnly ? undefined : lookup, bundled))!;
+  const key = (archiveOnly ? "archive/" : "live/") + hash;
+  const now = Date.now();
+  for (const [k, until] of misses) if (until <= now) misses.delete(k);
+  check(!misses.has(key), unavailable);
+  const existing = pending.get(key);
+  if (existing) return existing;
+  if (pending.size >= 8) throw new AdmissionError(429);
+  const work = (async () => {
+    await admit("receipts", headers, hash);
+    const result = await resolve(hash, archiveOnly ? undefined : lookup ?? (h => reader.getTransaction(h)));
+    if (!result) {
+      if (misses.size < 64) misses.set(key, Date.now() + 4000);
+      throw new Error(unavailable);
+    }
+    return result;
+  })();
+  pending.set(key, work);
+  try { return await work; }
+  finally { pending.delete(key); }
+}

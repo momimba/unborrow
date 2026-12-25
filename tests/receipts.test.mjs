@@ -8,6 +8,7 @@ import { v2, v21 } from "../lib/exit/market.ts";
 import { ice } from "../lib/on-ice.ts";
 import { decodeReceipt, decodeRecordedClose, settlementEvents } from "../lib/proof.ts";
 import { checkTerms, GUARD, USDC, XLM } from "../lib/terms.ts";
+import { isolateReceiptStore } from "./receipt-fixture.mjs";
 
 const v21Hash = "9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5";
 const cases = new Map([
@@ -105,7 +106,8 @@ test("pruned or unreachable RPC replays each exact archive with clear provenance
   }
 });
 
-test("wrong network, failed live records, mismatched hashes and corrupt XDR cannot borrow a valid archive", async () => {
+test("wrong network, failed live records, mismatched hashes and corrupt XDR cannot borrow a valid archive", async t => {
+  isolateReceiptStore(t);
   const [one, other] = bundledReceipts;
   const hash = one.txHash;
   assert.throws(() => verifySaved(hash, other));
@@ -116,7 +118,7 @@ test("wrong network, failed live records, mismatched hashes and corrupt XDR cann
   await assert.rejects(receipt(hash, false, async () => ({ status: "SUCCESS", ...archivedRecord(other) })));
   await assert.rejects(receipt(hash, false, async () => ({ status: "SUCCESS", ...archivedRecord(one), ledger: 1 })));
   await assert.rejects(receipt("../bad", true));
-  await assert.rejects(receipt("0".repeat(64), true));
+  await assert.rejects(receipt("0".repeat(64), true), /No verified receipt/);
 });
 
 test("duplicate archive writes tolerate node timing and change ordering only, preserving the original XDR", () => {

@@ -41,10 +41,10 @@ export function sameFinalized(a: SavedReceipt, b: SavedReceipt) {
 }
 
 // Never read a quote or accept uploaded XDR on the signed-out receipt path.
-export async function storedReceipt(hash: string): Promise<SavedReceipt | undefined> {
+export async function storedReceipt(hash: string, abortSignal?: AbortSignal): Promise<SavedReceipt | undefined> {
   const name = filename(hash);
   if (hosted()) {
-    const blob = await get(recordPath("receipts", name), { access: "private", useCache: false });
+    const blob = await get(recordPath("receipts", name), { access: "private", useCache: false, abortSignal });
     if (blob?.statusCode === 200) return new Response(blob.stream).json();
     return;
   }

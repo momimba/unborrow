@@ -6,7 +6,7 @@
 
 Unborrow supports **Blend V2 and V2.1** on Stellar Testnet. Borrowers and dealers can connect **Varial** through [Stellar Wallets Kit](lib/wallet.ts).
 
-[Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [17 receipts](DEPLOYMENT.md#receipt-registry) | [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA)
+[Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [17 receipts](DEPLOYMENT.md#receipt-registry) | [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA) | [Pitch deck (PDF)](docs/pitch-deck.pdf)
 
 ## Verify in 60 seconds
 

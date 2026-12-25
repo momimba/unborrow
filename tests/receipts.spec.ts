@@ -150,14 +150,13 @@ test("signed-out receipts match public XDR with no wallet or quote access", asyn
       }
       await page.goto(path);
       const response = await clean.request.get(api);
-      const { verificationSource, ...data } = await response.json();
-      expect(["live_rpc", "saved_archive"]).toContain(verificationSource);
-      expect({ ...data, verificationSource: "saved_archive" }).toEqual(expected);
-      await expect(page.locator("[data-verification-source]")).toHaveAttribute("data-verification-source", /^(live_rpc|saved_archive)$/);
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toEqual(expected);
+      await expect(page.locator("[data-verification-source]")).toHaveAttribute("data-verification-source", "saved_archive");
       await checkReceipt(page, { fee: expected.fee, remaining: expected.collateral.remaining });
       await checkAmounts(page);
       await expect(page.getByText(saved.txHash, { exact: true })).toBeVisible();
-      console.log(saved.txHash, "signed out", verificationSource, "and saved_archive");
+      console.log(saved.txHash, "signed out, default and explicit archive verified");
     }
     await page.goto("/receipt/" + "0".repeat(64) + "?source=saved_archive");
     await expect(page.getByRole("heading", { name: "Receipt unavailable" })).toBeVisible();

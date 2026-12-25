@@ -9,7 +9,7 @@ import { txId } from "../proof.ts";
 import { delay } from "../retry.ts";
 import { submit } from "../submit.ts";
 import { check, ISSUER } from "../terms.ts";
-import { checkFence, claimFunding, classifyPrepError, coldProviderTicket, finishFunding, grantIssuer, notePrepTxOutcome, ready,
+import { checkFence, checkIssuerClaim, claimFunding, claimIssuer, classifyPrepError, coldProviderTicket, finishFunding, grantIssuer, notePrepTxOutcome, ready,
   recordPrepTx, sweep, TARGET, type Identity, type Lease, type PrepStage, type PrepTx, type State } from "./state.ts";
 import type { PoolStore } from "./store.ts";
 import { validatePosition } from "./validate.ts";
@@ -56,17 +56,33 @@ export async function coldFaucet(store: PoolStore, owner: Identity, who: string)
     const { state } = await store.read();
     sweep(state, Date.now());
     const ticket = coldProviderTicket(state, owner, Date.now());
-    check(ticket.grants < 6 && ticket.accounts.includes(who) &&
-      (ticket.dealers.length < 2 || ticket.dealers.includes(who)), "Missing cold ticket.");
+    check(ticket.grants < 6 && ticket.accounts.includes(who) && state.grant?.session !== owner.session,
+      "Missing or busy cold ticket.");
     if (state.lease || state.grant) continue;
     if (state.issuer) {
       await reconcileIssuer(store);
       if ((await store.read()).state.issuer) continue;
     }
-    const { transaction } = await setup("faucet", who);
+    const claim = randomUUID();
+    const expires = await store.update(s => claimIssuer(s, owner, Date.now(), claim, who));
+    check(expires && expires > Date.now(), "Shared issuer unavailable.");
+    let first = true;
+    const fence = async () => {
+      await store.update(s => {
+        const current = checkIssuerClaim(s, owner, Date.now(), claim, who);
+        // setup calls the fence again on each transport retry.
+        if (!first) {
+          check(current.grants < 6, "Cold funding unavailable.");
+          current.grants++;
+        }
+      });
+      first = false;
+    };
+    const { transaction } = await setup("faucet", who, fence, AbortSignal.timeout(expires - Date.now()));
     check(transaction, "Missing issuer transaction.");
     const grant = intent(validateFaucet(transaction, who));
-    if (await store.update(s => grantIssuer(s, owner, Date.now(), grant, who))) return { transaction };
+    await store.update(s => grantIssuer(s, owner, Date.now(), claim, who, grant));
+    return { transaction };
   }
   throw new Error("Shared issuer unavailable.");
 }

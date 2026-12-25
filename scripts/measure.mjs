@@ -37,7 +37,7 @@ const position = await readSamples(async () => {
 });
 const receipt = await readSamples(async () => {
   const r = await get("/api/receipts/" + sample.txHash);
-  assert.equal(r.verificationSource, "live_rpc");
+  assert.equal(r.verificationSource, "saved_archive");
   assert.equal(r.txHash, sample.txHash);
 });
 
