@@ -12,7 +12,7 @@ Unborrow supports **Blend V2 and V2.1** on Stellar Testnet. Borrowers and dealer
 
 **Stellar Testnet. Public live submission is disabled.** These checks need no account, wallet or signature.
 
-1. [Inspect the Sandbox](https://unborrow.vercel.app/sandbox). Find two demo dealers, 285 XLM in collateral and 100 USDC in sample debt.
+1. [Try the Sandbox](https://unborrow.vercel.app/sandbox). Click **Get quotes** and switch between the two demo dealers to compare how much XLM you’d keep. **View verified proofs** opens the separate Testnet archive.
 2. [Open the V2 receipt](https://unborrow.vercel.app/receipt/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a?source=saved_archive). Check **Archive verified** and zero debt. Under **Transaction details**, match ledger 6420845 on Stellar Expert.
 3. [Check the On Ice proof](https://unborrow.vercel.app/proofs/on-ice). Compare the pool’s blocked flash loan in **Simulation comparison** with the confirmed close in **Settlement details**.
 
@@ -124,7 +124,7 @@ Collateral-funded loan management is already an established category. [DeFi Save
 
 Work for [Full Orbit (14–29 December 2026)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) covered the Guard, borrower and dealer flows, and receipt verification. The Blend lending contracts already existed. [Evidence through 24 December UTC](DEPLOYMENT.md#full-orbit-work) includes wallet and Sandbox closes, the isolated On Ice rehearsal, a two-dealer V2 RFQ and a single-dealer V2.1 close.
 
-- **Public Sandbox** shows illustrative terms. Testnet prices do not establish market value or dealer availability.
+- **Public Sandbox** compares example offers in the browser. Choosing a dealer sends no transaction and creates no receipt. Testnet prices do not establish market value or dealer availability.
 - **On Ice** used an isolated pool with fixed prices and a synthetic backstop. External liquidity was untested.
 - **Blend V2.1** settled one single-dealer RFQ on Testnet. The shared Testnet mock oracle does not establish a market price. The [public receipt matched the signed archive](DEPLOYMENT.md#production-verification).
 

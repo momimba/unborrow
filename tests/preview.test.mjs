@@ -67,6 +67,9 @@ for (const gate of ["sandbox", "rfq", "post"]) {
 
     // The deployed handler may only GET the already-sealed authority. This
     // mock has no fallback transport and admits exactly one read.
+    // Node 26 initializes its own dispatcher on the first Request. Do this
+    // before installing the locked Blob SDK's network-disabled MockAgent.
+    const warm = new Request(pin.origin + "/api/sandbox/warm", { method: "HEAD" });
     const prior = getGlobalDispatcher(), agent = new MockAgent();
     agent.disableNetConnect();
     setGlobalDispatcher(agent);
@@ -78,8 +81,8 @@ for (const gate of ["sandbox", "rfq", "post"]) {
     agent.get("https://onlymock.private.blob.vercel-storage.com").intercept({
       path: "/" + fundingPath + "?cache=0", method: "GET",
     }).reply(200, sealed, { headers: { etag: '"fixture"' } });
-    const head = (token, digest = pin.configSha256) => HEAD(new Request(pin.origin + "/api/sandbox/warm", {
-      method: "HEAD", headers: { authorization: "Bearer " + token, "x-unborrow-config": digest },
+    const head = (token, digest = pin.configSha256) => HEAD(new Request(warm, {
+      headers: { authorization: "Bearer " + token, "x-unborrow-config": digest },
     }));
     const token = process.env.SANDBOX_WARM_SECRET;
     assert.equal((await head("wrong")).status, 401);

@@ -98,7 +98,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [768, 1024], [430, 932]
       await page.goto("/proofs");
       await page.getByRole("button", { name: "Guard checks" }).click();
       await page.getByRole("table", { name: "Raw shares" }).waitFor();
-      await page.locator("main .fold").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+      await page.getByRole("region", { name: "Guard checks" }).locator(".fold")
+        .evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
       await page.evaluate(() => scrollTo(0, 200));
       await expect(page.locator("header")).not.toBeInViewport();
       await page.evaluate(() => scrollBy(0, -36));

@@ -41,7 +41,7 @@ export default function OnIceReplay({ inline = false }: { inline?: boolean }) {
   }, [closed]);
 
   const action = closed && !inline ?
-    <Link ref={sandbox} href="/sandbox" prefetch={false} className="button primary wide">Try live Sandbox</Link> :
+    <Link ref={sandbox} href="/sandbox" prefetch={false} className="button primary wide">Try Sandbox</Link> :
     <button type="button" className={inline ? "button secondary wide" : "button primary wide"}
       onClick={() => setStage(closed ? "opening" : stage === "opening" ? "blocked" : "closed")}>
       {closed ? "Reset replay" : stage === "opening" ? "Replay withdrawal" : "Replay close"}

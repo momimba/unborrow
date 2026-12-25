@@ -22,7 +22,8 @@ export async function checkLayout(page: Page, scene: string) {
       // Traveling highlights can extend past their masks. Keep viewport and
       // bounding-box checks intact, then remeasure content without empty overlays.
       if (element.closest('[aria-hidden="true"]')?.textContent === "") return false;
-      const layer = element.querySelector<HTMLElement>(':scope > [aria-hidden="true"]');
+      // The stationary Sandbox link wraps its moving button face.
+      const layer = element.querySelector<HTMLElement>(':scope > [aria-hidden="true"], :scope > .button > [aria-hidden="true"]');
       if (!layer || layer.textContent || getComputedStyle(layer).position !== "absolute") return true;
       const display = layer.style.display;
       layer.style.display = "none";

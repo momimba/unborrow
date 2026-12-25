@@ -12,6 +12,7 @@ export default defineConfig({
   use: { ...config.use, baseURL },
   webServer: {
     command: "npm run dev -- --port 3219", url: baseURL, reuseExistingServer: false, timeout: 90000,
-    env: { NEXT_TELEMETRY_DISABLED: "1", BLOB_READ_WRITE_TOKEN: "", BLOB_STORE_ID: "", VERCEL_OIDC_TOKEN: "" },
+    env: { NEXT_TELEMETRY_DISABLED: "1", SANDBOX_WORKER_REPLAY: "1",
+      BLOB_READ_WRITE_TOKEN: "", BLOB_STORE_ID: "", VERCEL_OIDC_TOKEN: "" },
   },
 });

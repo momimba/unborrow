@@ -1,8 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { capture } from "./check-layout";
 import { checkReceipt } from "./receipt-ui";
-import { deploymentEntries } from "./deployment-fixture";
-import { NETWORK, RPC_URL } from "../lib/terms.ts";
+import { bundledReceipts } from "../lib/receipts.ts";
 import sample from "../evidence/stage3-freighter-settlement.json" with { type: "json" };
 import cancelled from "../evidence/stage3-freighter-cancellation.json" with { type: "json" };
 import tight from "../records/receipts/run1-tight.json" with { type: "json" };
@@ -10,6 +9,64 @@ import tight from "../records/receipts/run1-tight.json" with { type: "json" };
 const hosted = !!process.env.CLOSE_QUOTE_PUBLIC_URL;
 const txHash = process.env.CLOSE_QUOTE_RECEIPT ?? (hosted ? undefined : tight.txHash);
 const quoteId = process.env.CLOSE_QUOTE_ID;
+
+test("public Sandbox compares both demo offers without a worker, wallet or API", async ({ page, context, baseURL }) => {
+  const unexpected: string[] = [];
+  page.on("worker", () => unexpected.push("worker"));
+  page.on("pageerror", e => unexpected.push(e.message));
+  await context.route("**/*", route => {
+    const request = route.request(), url = new URL(request.url());
+    if (url.origin === new URL(baseURL!).origin && request.method() === "GET" && !url.pathname.startsWith("/api/"))
+      return route.continue();
+    unexpected.push(request.method() + " " + url.pathname);
+    return route.abort();
+  });
+  await page.goto("/");
+  await page.locator("#overview").getByRole("link", { name: "Try Sandbox" }).click();
+  const main = page.locator("main");
+  const start = main.getByRole("button", { name: "Get quotes" });
+  await expect(start).toBeEnabled();
+  await expect(main).toContainText("Interactive demo");
+  await start.click();
+  const offers = main.getByRole("group", { name: "Dealer offers" });
+  const dealers = offers.getByRole("button");
+  await expect(dealers).toHaveCount(2);
+  await expect(dealers.first()).toContainText("252.1234567 XLM");
+  await expect(dealers.last()).toContainText("250.1234567 XLM");
+  await expect(dealers.last()).toContainText("Best terms");
+  await expect(main).toContainText("2 XLM less");
+  await expect(offers.getByRole("button", { pressed: true })).toHaveCount(0);
+  await capture(page, "demo-offers");
+  for (const [i, remaining] of ["32.8772332", "34.8772331"].entries()) {
+    await dealers.nth(i).press(i ? "Enter" : "Space");
+    await expect(dealers.nth(i)).toHaveAttribute("aria-pressed", "true");
+    await expect(offers.getByRole("button", { pressed: true })).toHaveCount(1);
+    const result = main.getByLabel("Demo result");
+    await expect(result).toContainText(i ? "Dealer B" : "Dealer A");
+    await expect(result).toContainText(remaining + " XLM");
+    await expect(result).toContainText("0 USDC");
+    await expect(main).not.toContainText(/Confirm settlement|Archive verified|Settlement hash|temporarily unavailable/);
+    await expect(page).toHaveURL(baseURL + "/sandbox");
+  }
+  await capture(page, "demo-selected");
+  await main.getByRole("button", { name: "Start over" }).click();
+  await expect(start).toBeEnabled();
+  await expect(offers).toHaveCount(0);
+  await start.click();
+  await expect(dealers).toHaveCount(2);
+  await expect(offers.getByRole("button", { pressed: true })).toHaveCount(0);
+  await dealers.last().click();
+  await main.getByRole("link", { name: "View verified proofs" }).click();
+  await expect(page).toHaveURL(baseURL + "/proofs");
+  await expect(page.getByRole("heading", { name: "Guard checks" })).toBeVisible();
+  await page.getByRole("button", { name: /17 archived Testnet receipts/i }).click();
+  const receipts = page.getByRole("navigation", { name: "Archived receipts" }).getByRole("link");
+  await expect(receipts).toHaveCount(17);
+  expect((await receipts.evaluateAll(links => links.map(a => a.getAttribute("href")))).sort())
+    .toEqual(bundledReceipts.map(r => "/receipt/" + r.txHash + "?source=saved_archive").sort());
+  expect((await context.cookies()).some(c => c.name === "cq_sandbox")).toBe(false);
+  expect(unexpected).toEqual([]);
+});
 
 async function openQuoteDetails(page: Page) {
   await page.getByRole("button", { name: "Quote details" }).click();
@@ -46,46 +103,15 @@ for (const width of [1440, 390, 360]) {
       await expect(start).toBeEnabled();
       expect(page.workers()).toHaveLength(0);
       await capture(page, "sandbox");
-      if (!hosted) {
-        // Exercise the real worker up to, but never through, the funding request.
-        const entries = deploymentEntries();
-        await context.route("**/*", route => {
-          const req = route.request();
-          const url = new URL(req.url());
-          if (url.origin === RPC_URL) {
-            const { id, method, params } = req.postDataJSON();
-            const result = method === "getNetwork" ? { passphrase: NETWORK } :
-              method === "getLedgerEntries" ? { latestLedger: sample.quote.simulationLedger,
-                entries: entries.filter(e => params.keys.includes(e.key)) } : null;
-            if (!result) return route.abort();
-            return route.fulfill({ json: { jsonrpc: "2.0", id, result }, headers: { "Access-Control-Allow-Origin": "*" } });
-          }
-          return url.origin === baseURL && req.method() === "GET" ? route.continue() : route.abort();
-        });
-        const addresses: string[] = [];
-        let release!: () => void;
-        const allAccounts = new Promise<void>(resolve => { release = resolve; });
-        await context.route("**/api/sandbox", async route => {
-          if (route.request().method() === "GET") return route.fulfill({ json: { resume: false } });
-          const { action, address } = route.request().postDataJSON();
-          if (action === "session") return route.fulfill({ json: { kind: "session" } });
-          if (action === "reserve") return route.fulfill({ json: { kind: "cold" } });
-          expect(action).toBe("fund");
-          if (action === "fund") addresses.push(address);
-          if (addresses.length === 3) release();
-          await allAccounts;
-          await route.fulfill({ status: 503, json: { error: "Faucet unavailable" } });
-        });
-        await start.click();
-        await expect(page.locator("main").getByRole("alert")).toContainText("Account setup stopped", { timeout: 45000 });
-        expect(addresses).toHaveLength(3);
-        expect(new Set(addresses).size).toBe(3);
-        await expect.poll(() => page.workers().length).toBe(0);
-        await expect(page.getByRole("button", { name: "Start a fresh run" })).toBeEnabled();
-        await capture(page, "sandbox-interruption");
-      }
-
-      await page.goto("/proofs");
+      await expect(page.locator("main")).toContainText("Interactive demo");
+      await start.click();
+      const offers = page.getByRole("group", { name: "Dealer offers" }).getByRole("button");
+      await expect(offers).toHaveCount(2);
+      await capture(page, "sandbox-compare");
+      await offers.last().click();
+      await expect(page.getByLabel("Demo result")).toContainText("34.8772331 XLM");
+      await capture(page, "sandbox-choice");
+      await page.getByRole("link", { name: "View verified proofs" }).click();
       await page.getByRole("button", { name: "Guard checks" }).click();
       await expect(page.getByRole("table", { name: "Finalized on-chain rejections" }).locator("tbody tr")).toHaveCount(5);
       await expect(page.getByText(/RPC simulation /)).toBeVisible();
@@ -156,14 +182,15 @@ for (const width of [1440, 390, 360]) {
         if (txHash) {
           await receipt.goto("/receipt/" + txHash);
           await expect(receipt.getByRole("heading", { name: "Settlement receipt" })).toBeVisible();
-          await expect(receipt.getByText("Live RPC verified")).toBeVisible();
+          const archived = bundledReceipts.some(r => r.txHash === txHash);
+          await expect(receipt.getByText(archived ? "Archive verified" : "Live RPC verified")).toBeVisible();
           await expect(receipt.getByText(txHash, { exact: true })).toBeHidden();
           await receipt.getByRole("button", { name: /^Transaction details/ }).click();
           await expect(receipt.getByText(txHash, { exact: true })).toBeVisible();
           await expect(receipt.locator("main button:not(.copy, .term, .accordion > button), main form")).toHaveCount(0);
           await expect(receipt.getByRole("row", { name: /Raw debt shares/ }).getByRole("cell").last()).toHaveText("0");
           await expect(receipt.locator('dt:has-text("Residual Debt") + dd')).toHaveText("0 USDC");
-          await capture(receipt, "live-receipt");
+          await capture(receipt, archived ? "archived-receipt-details" : "live-receipt");
         }
         await receipt.goto("/receipt/invalid");
         await expect(receipt.getByRole("heading", { name: "Receipt unavailable" })).toBeVisible();

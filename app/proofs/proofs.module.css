@@ -76,6 +76,15 @@
 .ledger :global(.explorer) code { font-size: 14px; }
 .panel .identifiers > div { grid-template-columns: minmax(0, 1fr); }
 .panel .rejections:last-child { margin-bottom: 0; }
+.archive { margin-top: 24px; font-size: 17px; }
+.archive nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 8px; }
+.archive a {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 48px; padding: 8px 14px; border-radius: 12px; font-size: 16px;
+  background: var(--inset); color: var(--ink); text-decoration: none;
+}
+.archive a:is(:hover, :focus-visible) { background: var(--accent-tint); }
+.archive code { font-size: 14px; color: var(--link); }
 
 @media (max-width: 940px) {
   .overview { grid-template-columns: 1fr; }

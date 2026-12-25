@@ -1,8 +1,11 @@
 import Link from "next/link";
 import ice from "../../evidence/on-ice-rehearsal.json";
 import guard from "../../records/guard-checks.json";
+import v21 from "../../records/receipts/blend-v21-6425671.json";
+import rfq from "../../records/receipts/full-orbit-6420845.json";
 import { archivedRecord } from "../../lib/archive.ts";
 import { decodeCancellation } from "../../lib/proof.ts";
+import { bundledReceipts } from "../../lib/receipts.ts";
 import { check, GUARD, GUARD_WASM } from "../../lib/terms.ts";
 import { Amount, CompactFigures, Quantity } from "../figures";
 import DeskCard from "../desk-raster";
@@ -127,6 +130,22 @@ function GuardChecks() {
   </DeskCard>;
 }
 
+function ArchivedReceipts() {
+  const receipts = [...bundledReceipts].sort((a, b) => b.ledger - a.ledger);
+  return <div className={styles.archive}>
+    <Accordion title={receipts.length + " archived Testnet receipts"}>
+      <nav aria-label="Archived receipts">
+        {receipts.map(({ txHash, ledger }) =>
+          <Link prefetch={false} key={txHash} href={"/receipt/" + txHash + "?source=saved_archive"}>
+            {txHash === ice.testnet.transactions.close.txHash ? "On Ice" :
+              txHash === v21.txHash ? "Blend V2.1" : txHash === rfq.txHash ? "Blend V2 RFQ" : "Blend V2"}
+            <code>L{ledger}</code>
+          </Link>)}
+      </nav>
+    </Accordion>
+  </div>;
+}
+
 export default function Proofs() {
   return <CompactFigures icons><RecordPage title="Proofs"
     actions={<Link prefetch={false} href="/proofs/example">Example receipt</Link>}>
@@ -134,5 +153,6 @@ export default function Proofs() {
       <OnIceProof />
       <GuardChecks />
     </div>
+    <ArchivedReceipts />
   </RecordPage></CompactFigures>;
 }

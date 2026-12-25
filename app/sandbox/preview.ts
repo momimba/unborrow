@@ -54,6 +54,10 @@ export function sandboxFixture(id: string) {
   return { ready, sandbox, comparison, result, proof, maxFee: tx.fee, hash: result.txHash, loan: before.loan.txHash };
 }
 
+// Decode the pinned example once on the server. Only the comparison crosses
+// the demo boundary, never the recorded authorization, loan or settlement.
+export const demoComparison = sandboxFixture("demo-b").comparison;
+
 export function preview(stage: string): Progress {
   const { ready, sandbox, comparison, result, proof, maxFee, hash, loan } = sandboxFixture("preview-settled");
   if (stage === "running") return { step: "sign", loan };

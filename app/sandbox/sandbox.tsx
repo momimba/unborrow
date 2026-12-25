@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CAP, PAYOUT, PRINCIPAL, SANDBOX_DEPOSIT } from "../../lib/terms.ts";
 import example from "../../records/sandbox/tight.json";
-import { CompactFigures } from "../figures";
+import { Amount, CompactFigures } from "../figures";
 import DeskCard from "../desk-raster";
 import { newTab, SettlementLink } from "../links";
 import { FundingLine, Position, ReviewTerms, SettlementTerms } from "../position";
 import panel from "../position.module.css";
 import { DottedTooltip } from "../primitives";
-import { RecordPage } from "../record";
+import { Field, RecordPage } from "../record";
 import { TechnicalDetails } from "./observations";
 import { Offers } from "./offers";
 import { observations, useReceiptLookup, useRunHistory, type Display } from "./restoration";
@@ -109,11 +109,12 @@ function description(data: Display, preview?: boolean) {
 type CardProps = {
   data: Display;
   run?: ReturnType<typeof useSettlement>;
+  demo?: { ready: boolean; start: () => void };
   preview?: boolean;
   previewChoice?: (choice: Choice) => void;
 };
 
-function Action({ data, run, preview }: CardProps) {
+function Action({ data, run, preview, demo }: CardProps) {
   const { step } = data;
   if (step === "done" || step === "restored") return <Link prefetch={false} className="button primary wide"
     href={"/receipt/" + data.hash + (preview ? "?source=saved_archive&from=preview" : "?from=sandbox")}>Receipt</Link>;
@@ -135,10 +136,13 @@ function Action({ data, run, preview }: CardProps) {
       {refresh ? "Request new quotes" : "Confirm settlement"}
     </button>;
   }
-  return <button className="button primary wide" type="button" disabled={!run?.ready} onClick={run?.start}>
+  return <button className="button primary wide" type="button" disabled={!(demo ?? run)?.ready}
+    onClick={demo?.start ?? run?.start}>
     {step === "ready" ? "Get quotes" : step === "failed" ? "Start a fresh run" : "Re-check status"}
   </button>;
 }
+
+const demoDescription = "Interactive demo. No transactions are sent.";
 
 function Card(props: CardProps) {
   const { data, run, preview } = props;
@@ -156,15 +160,16 @@ function Card(props: CardProps) {
   const sample = observed && step === "close" && data.accruedDebt ? { ...observed, debt: data.accruedDebt } : observed;
   const opening = { collateral: quote?.sandbox?.before.metrics.totalCollateralXlm ?? SANDBOX_DEPOSIT,
     debt: quote?.sandbox?.before.accruedDebt ?? PRINCIPAL };
-  return <Frame description={description(data, preview)} actions={<Examples finished={verified} hasHash={!!hash}
-    inProgress={!!run?.running || step === "review" || step === "pending" || step === "unavailable"} />}>
+  return <Frame description={props.demo ? demoDescription : description(data, preview)}
+    actions={<Examples finished={verified} hasHash={!!hash}
+      inProgress={!!run?.running || step === "review" || step === "pending" || step === "unavailable"} />}>
     <DeskCard as="section" className={"sheet " + panel.card} aria-label="Settlement" data-step={step}>
       {"comparison" in data ? <Offers data={data} choose={run?.choose ?? props.previewChoice} /> :
         <>
           <Position payout={closed?.payout ?? terms?.payout ?? PAYOUT}
             opening={opening} sample={sample} settled={closed} />
           {closed ? <SettlementTerms terms={closed.terms} fee={closed.networkFee} /> : <>
-            <ReviewTerms cap={terms?.cap ?? CAP} expiry={terms?.expiryLedger}
+            <ReviewTerms cap={terms?.cap ?? CAP} expiry={terms?.expiryLedger} inactive={!!props.demo}
               maxFee={"maxFee" in data ? data.maxFee : undefined} feeLabel="Maximum fee debit" />
             {hash ? <FundingLine status={status}><SettlementLink hash={hash} /></FundingLine> :
               <div className={panel.funding}>
@@ -175,6 +180,42 @@ function Card(props: CardProps) {
       {step === "unavailable" && <SettlementLink hash={hash} />}
       <div className={panel.slot}><Action {...props} /></div>
       <TechnicalDetails key={verified ? "settled" : "review"} data={data} closed={!!closed} />
+    </DeskCard>
+  </Frame>;
+}
+
+// Local choices never enter the settlement worker, mutate history or produce a receipt.
+export function DemoSandbox({ comparison }: { comparison: Review["comparison"] }) {
+  const [ready, setReady] = useState(false);
+  const [review, setReview] = useState(false);
+  const [selected, select] = useState<string>();
+  useEffect(() => setReady(true), []);
+  if (!review) return <Card data={{ step: "ready" }} demo={{ ready, start: () => setReview(true) }} />;
+  const offer = comparison.offers.find(o => o.id === selected);
+  const dealer = offer === comparison.offers[0] ? "Dealer A" : "Dealer B";
+  const difference = BigInt(comparison.offers[0].payout) - BigInt(comparison.offers[1].payout);
+  return <Frame description={demoDescription} actions={<div className={styles.examples}>
+    <button className="text-button" type="button" onClick={() => { select(undefined); setReview(false); }}>
+      Start over
+    </button>
+    <Link prefetch={false} href="/proofs/on-ice">On Ice proof</Link>
+  </div>}>
+    <DeskCard as="section" className={"sheet " + panel.card} aria-label="Settlement" data-step="review">
+      <Offers demo data={{ comparison, selected, step: "review" }} choose={choice => {
+        if (typeof choice === "object" && "select" in choice) select(choice.select);
+      }} />
+      <div className={styles.outcome} aria-live="polite" aria-atomic="true">
+        {offer && !offer.issue ? <dl aria-label="Demo result" className={panel.terms}>
+          <Field label={dealer + " would receive"}><Amount raw={offer.payout} asset="XLM" /></Field>
+          <Field label="Debt after repayment"><Amount raw="0" asset="USDC" compact /></Field>
+          <Field label="You’d keep in Blend"><Amount raw={offer.remaining} asset="XLM" /></Field>
+        </dl> : <p>Dealer B asks for <Amount raw={difference} asset="XLM" compact /> less to repay the same debt.
+          Select an offer to see what you’d keep in Blend.</p>}
+      </div>
+      <div className={panel.slot}>
+        {offer ? <Link prefetch={false} className="button primary wide" href="/proofs">View verified proofs</Link> :
+          <button type="button" disabled className={"button primary wide " + styles.confirm}>Choose a dealer</button>}
+      </div>
     </DeskCard>
   </Frame>;
 }

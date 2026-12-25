@@ -10,7 +10,11 @@ const issues: Record<OfferIssue, string> = {
   funds: "Insufficient USDC", changed: "Terms or position changed", unavailable: "Check failed", fee: "Fee limit exceeded",
 };
 
-export function Offers({ data, choose }: { data: Review; choose?: (choice: Choice) => void }) {
+export function Offers({ data, choose, demo }: {
+  data: Pick<Review, "step" | "comparison" | "selected">;
+  choose?: (choice: Choice) => void;
+  demo?: boolean;
+}) {
   const { comparison, step, selected } = data;
   const { offers, debt, ledger, cap, expiryLedger } = comparison;
   const best = bestOffer(comparison);
@@ -23,19 +27,20 @@ export function Offers({ data, choose }: { data: Review; choose?: (choice: Choic
     <CompactFigures icons>
       <dl className={styles.reference} aria-label="Loan position">
         <div className="debt-row">
-          <dt>Debt at <code>L{ledger}</code></dt>
+          <dt>{demo ? "Debt to repay" : <>Debt at <code>L{ledger}</code></>}</dt>
           <dd><Amount raw={debt} asset="USDC" compact /></dd>
         </div>
       </dl>
       <div role="group" aria-label="Dealer offers" aria-busy={step !== "review"} className={styles.offers}>
         {offers.map((offer, i) => <button key={offer.id} type="button" className={styles.offer}
+          autoFocus={demo && i === 0}
           aria-pressed={selected === offer.id} disabled={paused || !!offer.issue}
           onClick={() => choose?.({ select: offer.id })}>
           <span className={styles.identity}>
             <span>Dealer {i ? "B" : "A"}</span>
             {best === offer.id && <small>Best terms</small>}
           </span>
-          <code title={offer.dealer}>{offer.dealer.slice(0, 6)}…{offer.dealer.slice(-5)}</code>
+          {!demo && <code title={offer.dealer}>{offer.dealer.slice(0, 6)}…{offer.dealer.slice(-5)}</code>}
           <span className={styles.metric}>Payout <Amount raw={offer.payout} asset="XLM" /></span>
           {offer.issue ? <span className={styles.issue}>Unavailable. {issues[offer.issue]}</span> : <>
             <span className={styles.metric}>Est. remaining collateral <Amount raw={offer.remaining} asset="XLM" /></span>
@@ -44,8 +49,8 @@ export function Offers({ data, choose }: { data: Review; choose?: (choice: Choic
         </button>)}
       </div>
     </CompactFigures>
-    <ReviewTerms cap={cap} expiry={expiryLedger} debtShares={comparison.debtShares}
-      maxFee={sharedFee} inactive={!sharedFee} feeLabel="Maximum fee debit" />
+    {!demo && <ReviewTerms cap={cap} expiry={expiryLedger} debtShares={comparison.debtShares}
+      maxFee={sharedFee} inactive={!sharedFee} feeLabel="Maximum fee debit" />}
     {available !== 2 && <div className={panel.funding}>
       <span role="alert">{available ? "One offer available" : "No offers available"}</span>
       {!!available && <button type="button" className="text-button" disabled={paused}

@@ -173,7 +173,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800],
         await expect(debt.locator("..")).toHaveCSS("align-items", "baseline");
         expect(await geometry(dialog)).toEqual(initial);
         await checkAmounts(page);
-        await expect(dialog.getByRole("link")).toHaveText(["Settlement transaction", "Try live Sandbox"]);
+        await expect(dialog.getByRole("link")).toHaveText(["Settlement transaction", "Try Sandbox"]);
         await expect(dialog.getByRole("link", { name: "Settlement transaction" })).toHaveAttribute("href", transaction);
         await expect(dialog.locator("a.button.primary")).toHaveAttribute("href", "/sandbox");
         await expect(dialog.locator("a.button.primary")).toBeInViewport({ ratio: 1 });
@@ -271,7 +271,7 @@ test("keyboard focus follows the replay and both final links work", async ({ pag
   const trigger = page.getByRole("button", { name: "How it works" });
   const dialog = page.getByRole("dialog", { name: "How it works" });
   const dismiss = dialog.getByRole("button", { name: "Close", exact: true });
-  const sandbox = dialog.getByRole("link", { name: "Try live Sandbox" });
+  const sandbox = dialog.getByRole("link", { name: "Try Sandbox" });
   const press = (key: string) => page.keyboard.press(key);
   await trigger.press("Enter");
   await expect(dismiss).toBeFocused();
