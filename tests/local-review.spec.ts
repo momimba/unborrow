@@ -219,7 +219,7 @@ for (const theme of ["light", "dark"]) test.describe(theme, () => {
       expect((await page.goto(path))?.status()).toBe(200);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       expect(await page.evaluate(() => [...document.head.querySelectorAll("script")]
-        .filter(el => el.textContent?.includes("cq_theme=dark")).length)).toBe(1);
+        .filter(el => el.textContent?.includes("cq_theme=light")).length)).toBe(1);
     };
     await open("/sandbox");
     await expect(main.getByRole("button", { name: "Get quotes" })).toBeEnabled();

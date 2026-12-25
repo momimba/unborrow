@@ -30,6 +30,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
     test.use({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile, reducedMotion: reduced ? "reduce" : "no-preference" });
 
     test("frameless progress, stable evidence, verified receipt and clean contextual navigation", async ({ page, baseURL }) => {
+      await page.context().addCookies([{ name: "cq_theme", value: "light", url: baseURL! }]);
       const send = await replay(page);
       const main = page.locator("main");
       const status = main.getByRole("status");

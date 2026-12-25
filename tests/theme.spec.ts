@@ -10,8 +10,8 @@ async function checkStorage(page: Page) {
     .toEqual([0, 0, 0]);
 }
 
-test("dark OS starts light, explicit choices survive navigation without web storage", async ({ page, context }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
+test("first visit starts dark even on a light OS, explicit choices survive navigation without web storage", async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: "light" });
   await context.addInitScript(() => {
     let writes = 0;
     const set = Storage.prototype.setItem;
@@ -25,33 +25,35 @@ test("dark OS starts light, explicit choices survive navigation without web stor
   const toggle = page.locator("header .theme-toggle");
   const halo = () => toggle.evaluate(el => getComputedStyle(el, "::before").backgroundColor);
   const cookie = async () => (await context.cookies()).find(c => c.name === "cq_theme");
-  await expect(root).toHaveCSS("background-color", "rgb(245, 248, 253)");
-  await expect(root).toHaveCSS("color-scheme", "light");
+  await expect(root).toHaveCSS("background-color", graphite);
+  await expect(root).toHaveCSS("color-scheme", "dark");
   expect(await cookie()).toBeUndefined();
-  await expect(toggle).toHaveAccessibleName("Switch to dark mode");
+  await expect(toggle).toHaveAccessibleName("Switch to light mode");
   await expect(toggle).toHaveCSS("background-color", transparent);
   await expect(toggle).toHaveCSS("box-shadow", "none");
   expect(await halo()).toBe(transparent);
   await toggle.hover();
-  await expect.poll(halo).toBe("rgba(14, 19, 27, 0.06)");
-  await toggle.click();
-  await expect(toggle).toHaveAccessibleName("Switch to light mode");
-  await expect(root).toHaveCSS("background-color", graphite);
   await expect.poll(halo).toBe("rgba(255, 255, 255, 0.08)");
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName("Switch to dark mode");
+  await expect(root).toHaveCSS("background-color", "rgb(245, 248, 253)");
+  await expect.poll(halo).toBe("rgba(14, 19, 27, 0.06)");
   await page.mouse.move(0, 0);
   await expect.poll(halo).toBe(transparent);
-  expect(await cookie()).toMatchObject({ value: "dark", path: "/", sameSite: "Lax" });
-  await checkStorage(page);
-  await page.goto("/sandbox");
-  await expect(toggle).toHaveAccessibleName("Switch to light mode");
-  await expect(page.locator("main")).not.toContainText("Withdrawal blocked");
-  await expect(page.getByRole("link", { name: "Saved receipt" })).toHaveCSS("color", "rgb(96, 165, 250)");
-  await toggle.click();
-  await expect(root).toHaveAttribute("data-theme", "light");
   expect(await cookie()).toMatchObject({ value: "light", path: "/", sameSite: "Lax" });
   await checkStorage(page);
   await page.reload();
   await expect(root).toHaveCSS("color-scheme", "light");
+  await page.goto("/sandbox");
+  await expect(toggle).toHaveAccessibleName("Switch to dark mode");
+  await expect(page.locator("main")).not.toContainText("Withdrawal blocked");
+  await expect(page.getByRole("link", { name: "Saved receipt" })).toHaveCSS("color", "rgb(37, 99, 235)");
+  await toggle.click();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  expect(await cookie()).toMatchObject({ value: "dark", path: "/", sameSite: "Lax" });
+  await checkStorage(page);
+  await page.reload();
+  await expect(root).toHaveCSS("color-scheme", "dark");
   await checkStorage(page);
 });
 
@@ -64,8 +66,8 @@ test("the same opaque viewport reveal runs in both directions with the new palet
   const toggle = page.locator(".theme-toggle");
   await toggle.hover();
   await expect.poll(() => toggle.evaluate(el => getComputedStyle(el, "::before").backgroundColor))
-    .toBe("rgba(14, 19, 27, 0.06)");
-  for (const dark of [true, false]) {
+    .toBe("rgba(255, 255, 255, 0.08)");
+  for (const dark of [false, true]) {
     const { frame, layers, progress } = await toggle.evaluate(async (button: HTMLButtonElement) => {
       button.click();
       const reveal = () => document.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === "theme-reveal");
@@ -126,7 +128,7 @@ test("a scrolled draft and the open wallet dialog keep their state and focus", a
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await expect(page.locator("html")).not.toHaveAttribute("data-switching", /.+/);
   };
-  await change("dark");
+  await change("light");
   await expect(field).toBeFocused();
   expect(await field.evaluate((el: HTMLTextAreaElement) =>
     [scrollY, el.value, el.selectionStart, el.selectionEnd])).toEqual([y, "G-EXAMPLE", 2, 5]);
@@ -134,8 +136,8 @@ test("a scrolled draft and the open wallet dialog keep their state and focus", a
   const dialog = page.getByRole("dialog");
   const close = dialog.getByRole("button", { name: "Close", exact: true });
   await expect(close).toBeFocused();
-  await change("light");
-  await expect(dialog).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await change("dark");
+  await expect(dialog).toHaveCSS("background-color", "rgb(25, 28, 33)");
   await expect(close).toBeFocused();
   await expect(field).toHaveValue("G-EXAMPLE");
 });
@@ -162,16 +164,16 @@ test("unavailable and failed captures apply the latest choice without leaving a 
     }
     return seen;
   });
-  expect(themes).toEqual([["dark", false, ""], ["light", false, ""], ["dark", false, ""]]);
-  await expect(page.locator(".theme-toggle")).toHaveAccessibleName("Switch to light mode");
+  expect(themes).toEqual([["light", false, ""], ["dark", false, ""], ["light", false, ""]]);
+  await expect(page.locator(".theme-toggle")).toHaveAccessibleName("Switch to dark mode");
 });
 
 for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]) {
   test.describe("theme at " + width, () => {
     test.use({ viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600 });
 
-    test("a signed-out receipt paints graphite before hydration", async ({ page, context, baseURL }) => {
-      await context.addCookies([{ name: "cq_theme", value: "dark", url: baseURL! }]);
+    test("a signed-out receipt defaults to graphite before hydration", async ({ page }) => {
+      await page.emulateMedia({ colorScheme: "dark" });
       // Only the inline bootstrap can run. A post-hydration effect would be too late.
       await page.route("**/_next/static/**/*.js*", route => route.abort());
       await page.addInitScript(() => {
@@ -183,7 +185,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
         }
         requestAnimationFrame(firstFrame);
       });
-      await page.goto("/receipt/" + tight.after.txHash);
+      await page.goto("/receipt/" + tight.after.txHash + "?source=saved_archive");
       await expect(page.getByRole("heading", { name: "Settlement receipt" })).toBeVisible();
       await expect.poll(() => page.evaluate(() => Reflect.get(window, "firstTheme"))).toEqual(["dark", "dark", graphite]);
       const debt = page.locator('dt:has-text("Residual Debt") + dd .digits');
@@ -192,7 +194,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     });
 
-    test("rapid presses before and during capture keep the final choice", async ({ page, context }) => {
+    test("rapid presses before and during capture keep the final choice", async ({ page, context, baseURL }) => {
+      await context.addCookies([{ name: "cq_theme", value: "light", url: baseURL! }]);
       await page.goto("/");
       await expect(page.locator("textarea")).toBeEnabled();
       if (width < 600) {
@@ -224,7 +227,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
         a instanceof CSSAnimation && a.animationName === "theme-reveal"))).toBe(false);
     });
 
-    test("reduced motion is immediate, with an unobstructed touch target", async ({ page, browserName }) => {
+    test("reduced motion is immediate, with an unobstructed touch target", async ({ page, browserName, context, baseURL }) => {
+      await context.addCookies([{ name: "cq_theme", value: "light", url: baseURL! }]);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/");
       await expect(page.locator("#quote-desk").getByRole("button", { name: "Connect Wallet" })).toBeEnabled();

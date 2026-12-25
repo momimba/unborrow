@@ -70,7 +70,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
       await expect(proofs).toHaveAccessibleName("Proofs");
       await expect(proofs).toHaveCSS("color", secondary);
       await expect(icon).toHaveCSS("stroke", secondary);
-      await expect(github).toHaveAttribute("href", "https://github.com/");
+      await expect(github).toHaveAttribute("href", "https://github.com/momimba/unborrow");
       await expect(github).toHaveAttribute("target", "_blank");
       await expect(github).toHaveAttribute("rel", "noopener noreferrer");
       await expect(github).toHaveAccessibleDescription("Opens in a new tab");

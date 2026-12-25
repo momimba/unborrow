@@ -35,7 +35,7 @@ export const metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning
+    <html lang="en" data-theme="dark" suppressHydrationWarning
       className={[OverusedGrotesk.variable, SuperiorMono.variable].join(" ")}>
       <head><ThemeBootstrap /></head>
       <body>

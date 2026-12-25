@@ -147,8 +147,8 @@ for (const width of [1440, 390, 360]) {
       await expect(tip).toBeHidden();
       await expect(cap.locator(".digits + .asset")).toHaveCSS("clip-path", "none");
       await expect(cap.locator(".coin")).toHaveCount(0);
-      await expect(position.locator("dt").first()).toHaveCSS("color", "rgb(82, 96, 117)");
-      await expect(position.locator(".digits").first()).toHaveCSS("color", "rgb(14, 19, 27)");
+      await expect(position.locator("dt").first()).toHaveCSS("color", "rgb(148, 160, 180)");
+      await expect(position.locator(".digits").first()).toHaveCSS("color", "rgb(243, 246, 252)");
       await checkAmounts(page);
       await expect(page.getByRole("button", { name: "Get quotes" })).toBeEnabled();
       await expect(page.locator("main")).not.toContainText(/Saved simulation|InvalidHf|Withdrawal blocked|Residual debt/);

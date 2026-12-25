@@ -38,7 +38,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
             return set.call(this, key, value);
           };
         });
-        if (theme === "dark") await context.addCookies([{ url: baseURL!, name: "cq_theme", value: theme }]);
+        await context.addCookies([{ url: baseURL!, name: "cq_theme", value: theme }]);
         await page.goto("/");
         await expect(page.locator("#quote-desk").getByRole("button", { name: "Connect Wallet" })).toBeEnabled();
         await layout(page);

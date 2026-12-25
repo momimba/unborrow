@@ -119,7 +119,7 @@ function keepToggleInteractive(button: HTMLButtonElement, box: DOMRect) {
 }
 
 function useThemeChoice() {
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(true);
   const active = useRef<ThemeChange | null>(null);
   const releaseHover = useRef<(() => void) | null>(null);
 

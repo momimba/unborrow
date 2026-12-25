@@ -99,7 +99,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
     test.use({ viewport: { width, height }, hasTouch: width < 600, isMobile: width < 600, colorScheme: "dark",
       reducedMotion: width === 360 ? "reduce" : "no-preference" });
 
-    test("one themed picker, keyboard containment, dismissal and focus restoration", async ({ page }) => {
+    test("one themed picker, keyboard containment, dismissal and focus restoration", async ({ page, context, baseURL }) => {
+      await context.addCookies([{ name: "cq_theme", value: "light", url: baseURL! }]);
       await extension(page);
       await page.goto("/quote/direct");
       const trigger = header(page);

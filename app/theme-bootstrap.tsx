@@ -3,8 +3,8 @@
 import { useServerInsertedHTML } from "next/navigation";
 import { useRef } from "react";
 
-// Keep the static HTML light. Only an exact cookie match opts in before paint.
-const themeScript = String.raw`try{if(/(?:^|;\s*)cq_theme=dark(?:;|$)/.test(document.cookie))document.documentElement.dataset.theme="dark"}catch{}`;
+// The static page is dark. Apply a saved light preference before the first paint.
+const themeScript = String.raw`try{if(/(?:^|;\s*)cq_theme=light(?:;|$)/.test(document.cookie))document.documentElement.dataset.theme="light"}catch{}`;
 
 export function ThemeBootstrap() {
   const inserted = useRef(false);

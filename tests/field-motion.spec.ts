@@ -7,7 +7,8 @@ type Paint = {
 
 // Count actual drawing operations, including while the page is scrolled away.
 // The native drawing methods still run. No image or video capture is needed.
-async function observe(page: Page) {
+async function observe(page: Page, baseURL: string) {
+  await page.context().addCookies([{ name: "cq_theme", value: "light", url: baseURL }]);
   await page.addInitScript(() => {
     const paint: Paint = { turns: 0, angle: 0, trails: 0, heroInk: "", footerInk: "", sweeps: 0, x: 0 };
     Reflect.set(window, "fieldPaint", paint);
@@ -144,10 +145,10 @@ test("the Quote Desk raster stays outside the form and rests offscreen, on focus
   }
 });
 
-test("desktop U and footer pause independently, redraw while paused and respond to the pointer", async ({ page }) => {
+test("desktop U and footer pause independently, redraw while paused and respond to the pointer", async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await observe(page);
+  await observe(page, baseURL!);
   const first = await read(page, 4);
   await page.mouse.move(130, 180);
   await page.mouse.move(320, 220, { steps: 4 });
@@ -197,8 +198,8 @@ test("desktop U and footer pause independently, redraw while paused and respond 
 for (const width of [390, 360]) {
   test.describe("touch footer at " + width, () => {
     test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
-    test("one wide light moves without touch, holds off screen and keeps its phase across theme changes", async ({ page }) => {
-      await observe(page);
+    test("one wide light moves without touch, holds off screen and keeps its phase across theme changes", async ({ page, baseURL }) => {
+      await observe(page, baseURL!);
       const beams = page.locator("#footer-pass rect");
       await expect(beams).toHaveCount(2);
       await expect(beams.first()).toHaveAttribute("width", "620");

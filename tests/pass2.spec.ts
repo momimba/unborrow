@@ -203,7 +203,7 @@ test("a simulation has no execution transaction and all five finalized failures 
   await checkAmounts(page);
   await expect(section.locator("[data-place]")).toHaveCount(0);
   for (const number of await section.locator(".digits").all()) {
-    await expect(number).toHaveCSS("color", "rgb(14, 19, 27)");
+    await expect(number).toHaveCSS("color", "rgb(243, 246, 252)");
     expect(await number.evaluate(n => parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(14);
     await expect(number).toHaveCSS("font-weight", "400");
   }
