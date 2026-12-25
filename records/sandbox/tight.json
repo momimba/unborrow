@@ -1,0 +1,216 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "quoteHash": "8420a1ec6be411eb326945abaffd818ef84b8b40aede88ce610a633d05687d5a",
+  "before": {
+    "rpc": "https://soroban-testnet.stellar.org",
+    "pool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+    "poolWasm": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+    "loan": {
+      "txHash": "593bf7906b286037500ee7fb0fe0e26678e9b39a16564a7057d95ae28b4467c7",
+      "ledger": 6351600,
+      "depositXlm": "2850000000",
+      "principalUsdc": "1000000000"
+    },
+    "borrower": "GCES3DGVPZOQPBFUPPUNYXT6TFCWFV5I4KWEVD5ASYSLDOBW2R2M2RSW",
+    "dealer": "GCHUCSRY62WNAQ66SC5WET5ZLUNBYNH2R233AJUBYIVJ73DIRNTKGS6F",
+    "ledger": 6351601,
+    "debtAsset": {
+      "contract": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+      "issuer": "GATALTGTWIOT6BUDBCZM3Q4OQ4BO2COLOAZ7IYSKPLC2PMSOPPGF5V56",
+      "code": "USDC",
+      "reserveIndex": 3,
+      "unit": "10000000"
+    },
+    "collateralAsset": {
+      "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "reserveIndex": 0,
+      "unit": "10000000"
+    },
+    "walletUsdc": "0",
+    "accruedDebt": "1000000036",
+    "debtShares": "907147543",
+    "dRate": "1102356549476",
+    "collateralShares": "831402228",
+    "bRate": "3427945046483",
+    "metrics": {
+      "totalCollateralXlm": "2850001149",
+      "cFactor": "9000000",
+      "lFactor": "9500000",
+      "factorScale": "10000000",
+      "indexScale": "1000000000000",
+      "healthScale": "10000000",
+      "healthFactor": "10234353",
+      "ltvPpm": "835421",
+      "illustrativeOracleXlm": "2380952467"
+    },
+    "oracle": {
+      "ledgers": [
+        6351601,
+        6351601,
+        6351601,
+        6351601
+      ],
+      "oracle": "CAZOKR2Y5E2OSWSIBRVZMJ47RUTQPIGVWSAQ2UISGAVC46XKPGDG5PKI",
+      "decimals": 7,
+      "xlm": "4200000",
+      "usdc": "10000000",
+      "xlmTimestamp": "1797781661",
+      "usdcTimestamp": "1797781661"
+    },
+    "market": {
+      "status": "EXECUTABLE",
+      "source": "Soroswap Testnet",
+      "router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+      "routerWasm": "4b95bbf9caec2c6e00c786f53c5f392c2fcdb8435ac0a862ab5e0645eb65824c",
+      "path": [
+        "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU"
+      ],
+      "quoteMethod": "router_get_amounts_in",
+      "simulationMethod": "swap_tokens_for_exact_tokens",
+      "quoteLedger": 6351601,
+      "simulationLedger": 6351601,
+      "xlmIn": "5071951200",
+      "usdcOut": "1000000036",
+      "pair": "CBR76WMT6J733CCVBP23M2EL5QGP5HXLPEFNFZGZ7IB6QHOJAHP7YM3V",
+      "transfersXdr": [
+        "AAAAAAAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAACJLYzVfl0HhLR76NxefplFYteo4qxKj6CWJLG4NtR0zQAAABIAAAABY/9Zk/J/vYhVC/W2aIvsDP6e63kK0uTZ+gPoHckB3/wAAAAOAAAABm5hdGl2ZQAAAAAACgAAAAAAAAAAAAAAAS5P1WA=",
+        "AAAAAAAAAAEgItVuCrpkUW9uYmBNKWIyvoZP/fuE1YYT50I8rOArKAAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAWP/WZPyf72IVQv1tmiL7Az+nut5CtLk2foD6B3JAd/8AAAAEgAAAAAAAAAAiS2M1X5dB4S0e+jcXn6ZRWLXqOKsSo+gliSxuDbUdM0AAAAOAAAAPVVTREM6R0FUQUxUR1RXSU9UNkJVREJDWk0zUTRPUTRCTzJDT0xPQVo3SVlTS1BMQzJQTVNPUFBHRjVWNTYAAAAAAAAKAAAAAAAAAAAAAAAAO5rKJA=="
+      ]
+    },
+    "method": "submit",
+    "request": "WithdrawCollateral",
+    "requestType": 3,
+    "authMode": "enforce",
+    "payout": {
+      "ledger": 6351601,
+      "requestedXlm": "2501234567",
+      "totalCollateralXlm": "2850001149",
+      "coverage": "WITHIN_TOTAL_COLLATERAL",
+      "simulatedXlm": "2501234567",
+      "simulatedShares": "729660054",
+      "status": "REJECTED",
+      "error": {
+        "code": 1205,
+        "name": "InvalidHf",
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "message": "HostError: Error(Contract, #1205)",
+        "diagnosticXdr": "AAAAAAAAAAAAAAABiBqPDN6w3AqtjeChlK9EkpFXvfiHkiIhITjRV4o74c4AAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAS1AAAAEAAAAAEAAAACAAAADgAAABtmYWlsaW5nIHdpdGggY29udHJhY3QgZXJyb3IAAAAAAwAABLU="
+      },
+      "withdrawalXdr": "AAAAAAAAAAAAAAABiBqPDN6w3AqtjeChlK9EkpFXvfiHkiIhITjRV4o74c4AAAABAAAAAAAAAAMAAAAPAAAAE3dpdGhkcmF3X2NvbGxhdGVyYWwAAAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQAAABIAAAAAAAAAAIktjNV+XQeEtHvo3F5+mUVi16jirEqPoJYksbg21HTNAAAAEAAAAAEAAAACAAAACgAAAAAAAAAAAAAAAJUVz4cAAAAKAAAAAAAAAAAAAAAAK326lg=="
+    },
+    "comparison": {
+      "basis": "EXACT_OUTPUT",
+      "ledger": 6351601,
+      "requestedXlm": "5071951200",
+      "totalCollateralXlm": "2850001149",
+      "coverage": "EXCEEDS_TOTAL_COLLATERAL",
+      "simulatedXlm": "2850001149",
+      "simulatedShares": "831402228",
+      "status": "REJECTED",
+      "error": {
+        "code": 1205,
+        "name": "InvalidHf",
+        "contract": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+        "message": "HostError: Error(Contract, #1205)",
+        "diagnosticXdr": "AAAAAAAAAAAAAAABiBqPDN6w3AqtjeChlK9EkpFXvfiHkiIhITjRV4o74c4AAAACAAAAAAAAAAIAAAAPAAAABWVycm9yAAAAAAAAAgAAAAAAAAS1AAAAEAAAAAEAAAACAAAADgAAABtmYWlsaW5nIHdpdGggY29udHJhY3QgZXJyb3IAAAAAAwAABLU="
+      },
+      "withdrawalXdr": "AAAAAAAAAAAAAAABiBqPDN6w3AqtjeChlK9EkpFXvfiHkiIhITjRV4o74c4AAAABAAAAAAAAAAMAAAAPAAAAE3dpdGhkcmF3X2NvbGxhdGVyYWwAAAAAEgAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQAAABIAAAAAAAAAAIktjNV+XQeEtHvo3F5+mUVi16jirEqPoJYksbg21HTNAAAAEAAAAAEAAAACAAAACgAAAAAAAAAAAAAAAKnfkP0AAAAKAAAAAAAAAAAAAAAAMY4w9A=="
+    }
+  },
+  "after": {
+    "txHash": "cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df",
+    "ledger": 6351607,
+    "signedLedger": 6351601,
+    "debtAtSign": "1000000036",
+    "reviewLedger": 6351606,
+    "debtAtReview": "1000000212",
+    "debtAtExecution": "1000000248",
+    "refund": "4999752",
+    "dealerPayout": "2501234567",
+    "remainingCollateral": "348773483",
+    "residualDebt": "0",
+    "residualShares": "0",
+    "walletUsdc": "0",
+    "networkFee": {
+      "label": "Network fee",
+      "payer": "GCES3DGVPZOQPBFUPPUNYXT6TFCWFV5I4KWEVD5ASYSLDOBW2R2M2RSW",
+      "feeBump": false,
+      "stroops": "2466069",
+      "debitStroops": "2836408",
+      "refundStroops": "370339",
+      "rentStroops": "2434648"
+    }
+  },
+  "observations": {
+    "atDraft": {
+      "ledger": 6351600,
+      "dRate": "1102356510580",
+      "bRate": "3427943663010",
+      "debtShares": "907147543",
+      "debt": "1000000001",
+      "collateralShares": "831402228",
+      "positionXdr": "AAAAEQAAAAEAAAADAAAADwAAAApjb2xsYXRlcmFsAAAAAAARAAAAAQAAAAEAAAADAAAAAAAAAAoAAAAAAAAAAAAAAAAxjjD0AAAADwAAAAtsaWFiaWxpdGllcwAAAAARAAAAAQAAAAEAAAADAAAAAwAAAAoAAAAAAAAAAAAAAAA2EfkXAAAADwAAAAZzdXBwbHkAAAAAABEAAAABAAAAAA==",
+      "borrower": {
+        "xlm": "97142842606",
+        "usdc": "0"
+      },
+      "dealer": {
+        "xlm": "100000000000",
+        "usdc": "11000000000"
+      }
+    },
+    "signedAt": {
+      "ledger": 6351601,
+      "dRate": "1102356549476",
+      "bRate": "3427945046483",
+      "debtShares": "907147543",
+      "debt": "1000000036",
+      "collateralShares": "831402228",
+      "positionXdr": "AAAAEQAAAAEAAAADAAAADwAAAApjb2xsYXRlcmFsAAAAAAARAAAAAQAAAAEAAAADAAAAAAAAAAoAAAAAAAAAAAAAAAAxjjD0AAAADwAAAAtsaWFiaWxpdGllcwAAAAARAAAAAQAAAAEAAAADAAAAAwAAAAoAAAAAAAAAAAAAAAA2EfkXAAAADwAAAAZzdXBwbHkAAAAAABEAAAABAAAAAA==",
+      "borrower": {
+        "xlm": "97142842606",
+        "usdc": "0"
+      },
+      "dealer": {
+        "xlm": "100000000000",
+        "usdc": "11000000000"
+      }
+    },
+    "before": {
+      "ledger": 6351606,
+      "dRate": "1102356743953",
+      "bRate": "3427951963885",
+      "debtShares": "907147543",
+      "debt": "1000000212",
+      "collateralShares": "831402228",
+      "positionXdr": "AAAAEQAAAAEAAAADAAAADwAAAApjb2xsYXRlcmFsAAAAAAARAAAAAQAAAAEAAAADAAAAAAAAAAoAAAAAAAAAAAAAAAAxjjD0AAAADwAAAAtsaWFiaWxpdGllcwAAAAARAAAAAQAAAAEAAAADAAAAAwAAAAoAAAAAAAAAAAAAAAA2EfkXAAAADwAAAAZzdXBwbHkAAAAAABEAAAABAAAAAA==",
+      "borrower": {
+        "xlm": "97142842606",
+        "usdc": "0"
+      },
+      "dealer": {
+        "xlm": "100000000000",
+        "usdc": "11000000000"
+      }
+    },
+    "simulationLedger": 6351606,
+    "after": {
+      "ledger": 6351607,
+      "dRate": "1102356782848",
+      "bRate": "3427953347367",
+      "debtShares": "0",
+      "debt": "0",
+      "collateralShares": "101743941",
+      "positionXdr": "AAAAEQAAAAEAAAADAAAADwAAAApjb2xsYXRlcmFsAAAAAAARAAAAAQAAAAEAAAADAAAAAAAAAAoAAAAAAAAAAAAAAAAGEH1FAAAADwAAAAtsaWFiaWxpdGllcwAAAAARAAAAAQAAAAAAAAAPAAAABnN1cHBseQAAAAAAEQAAAAEAAAAA",
+      "borrower": {
+        "xlm": "97140376537",
+        "usdc": "0"
+      },
+      "dealer": {
+        "xlm": "102501234567",
+        "usdc": "9999999752"
+      }
+    }
+  }
+}

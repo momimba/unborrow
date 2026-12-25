@@ -1,0 +1,31 @@
+.loading, .blank { padding: clamp(18px, 3vw, 28px); }
+.loading {
+  width: min(640px, var(--frame)); margin: 54px auto;
+  display: flex; align-items: center; gap: 10px; color: var(--label); font-size: 17px;
+}
+.loading::before {
+  content: ""; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--control-line); border-top-color: var(--link);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loading::before { animation: turn .9s linear infinite; }
+}
+@keyframes turn { to { transform: rotate(360deg); } }
+.blank {
+  display: grid; gap: 14px; justify-items: start; width: min(640px, var(--frame)); margin: 54px auto;
+}
+.blank h1 { font-size: 32px; }
+.settled { display: inline-flex; gap: .32em; align-items: center; }
+.settled svg { color: var(--emerald); }
+.note { display: grid; gap: 8px; font-size: 16px; overflow-wrap: anywhere; }
+.note:not(:empty) { padding: 4px 0 12px; }
+.note :global(.notice) { font-size: inherit; }
+.note code { color: var(--ink); }
+.note :global(.cancellation) { font-size: inherit; width: 100%; }
+.note :global(.cancellation) :global(.button) { width: 100%; }
+.note :global(.transaction-links) { width: 100%; justify-content: space-between; }
+.note :global(.transaction-links) code { font-size: 12px; }
+@media (max-width: 600px) {
+  .note { font-size: 15px; }
+  .loading, .blank { margin-block: 28px; }
+}

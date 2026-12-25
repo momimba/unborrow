@@ -1,0 +1,42 @@
+#local-review {
+  position:fixed; z-index:21; inset:auto auto max(8px,env(safe-area-inset-bottom)) 8px;
+  display:flex; align-items:center; gap:5px; font-size:13px;
+  color:var(--secondary); border-radius:12px; background:var(--surface);
+  box-shadow:0 3px 14px #0001; border:1px solid var(--control-line);
+}
+#local-review button { display:flex; align-items:center; padding:6px 10px; min-height:36px; gap:4px; font-size:13px; }
+#local-review button:hover { color:var(--link-hover); }
+#local-review button[aria-expanded=true] svg { transform:rotate(180deg); }
+#review-options {
+  position:absolute; bottom:calc(100% + 6px); left:0; width:min(248px, 100vw - 20px);
+  background:var(--surface); padding:12px; border-radius:14px; border:1px solid var(--control-line);
+  box-shadow:0 10px 24px #0002;
+}
+#review-options select { display:block; font:inherit; width:100%; margin-block:7px; color:var(--ink); background:var(--inset); padding:8px; border-radius:7px; border:0; }
+#review-options button { background:var(--accent-tint); color:var(--link-hover); border-radius:8px; justify-content:center; width:100%; }
+/* Keep the local switcher in the gutter, clear of the mobile card labels. */
+@media (max-width: 1120px) {
+  #local-review:has(> button[aria-expanded=false]):not(:has(> .text-button)) {
+    left: 0; border-left: none; border-radius: 0 11px 11px 0;
+  }
+  #local-review:not(:has(> .text-button)) > button[aria-expanded=false] {
+    width: 26px; min-height: 44px; padding: 0; gap: 0; justify-content: center;
+    font-size: 0; color: var(--link-hover);
+  }
+  #local-review > button[aria-expanded=false] svg { transform: rotate(90deg); }
+}
+#review-options .preview-nav { display:flex; gap:6px; }
+#review-options .fill-direct { margin-bottom:6px; }
+body:not(:has(textarea#other)) #review-options .fill-direct { display:none; }
+.demo-check { text-align:center; text-wrap:balance; font-size:15px; }
+#review-options p { font-size:13px; margin-block:8px; }
+#local-review[data-mode=demo] > button,
+#local-review[data-mode=archive] > button { color:var(--link-hover); }
+body:has(#local-review:is([data-mode=demo],[data-mode=archive])) .network { font-size:0; }
+body:has(#local-review:is([data-mode=demo],[data-mode=archive])) .network::after { content:"Demo"; font-size:14px; }
+body:has(#local-review[data-mode=archive]) #quote-desk [data-desk-card=end] details:nth-of-type(-n+2) > summary::before {
+  content:"Demo"; font-size:12px; font-weight:500; line-height:20px; padding:0 6px; border-radius:5px;
+  color:var(--link-hover); background:var(--accent-tint);
+}
+body:has(#local-review[data-mode=archive]) #quote-desk [data-desk-card=end] details > summary { gap:8px; }
+body:has(#local-review[data-mode=archive]) #quote-desk [data-desk-card=end] details > summary::after { margin-left:auto; }

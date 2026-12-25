@@ -1,0 +1,115 @@
+{
+  "events": {
+    "rpc": "https://mainnet.sorobanrpc.com",
+    "retrievedUTC": "2026-12-20T10:43:08.587Z",
+    "startInclusive": 66003353,
+    "endExclusive": 66093353,
+    "bothPoolsPageCounts": [
+      9,
+      22,
+      21,
+      40,
+      62,
+      28,
+      41,
+      58,
+      41,
+      11
+    ],
+    "fixedV21": {
+      "repayEvents": 263,
+      "repayTx": 263,
+      "repayingAddresses": 13,
+      "withdrawEvents": 58,
+      "withdrawTx": 58,
+      "sameTx": 0,
+      "matchedRepayTx": 11,
+      "matchedAddresses": 4,
+      "matchedWithdrawTx": 13,
+      "matchedPairs": 14,
+      "beforeOnly": 4,
+      "afterOnly": 5,
+      "both": 2,
+      "unmatched": 252
+    }
+  },
+  "chargedStroops": {
+    "repay": [
+      14284,
+      99586,
+      17037,
+      16435
+    ],
+    "withdraw_collateral": [
+      13010,
+      13087,
+      13087,
+      15802
+    ]
+  },
+  "earlierModel": {
+    "date": "2026-12-20",
+    "sizesUSDC": [
+      800,
+      5000,
+      12000
+    ],
+    "takerBps": 9.5,
+    "windows": [
+      {
+        "utc": "09:16:57.216Z",
+        "bookId": 769398118,
+        "grossUSDC": [
+          "800.31580000",
+          "5001.75090000",
+          "12005.85440000"
+        ]
+      },
+      {
+        "utc": "09:18:30.068Z",
+        "bookId": 769398396,
+        "grossUSDC": [
+          "800.19840000",
+          "5004.19930000",
+          "12010.29370000"
+        ]
+      },
+      {
+        "utc": "09:20:43.014Z",
+        "bookId": 769398591,
+        "grossUSDC": [
+          "800.17500000",
+          "5000.65290000",
+          "12007.67190000"
+        ]
+      },
+      {
+        "utc": "09:23:09.272Z",
+        "bookId": 769399056,
+        "grossUSDC": [
+          "800.26800000",
+          "5005.40880000",
+          "12013.62250000"
+        ]
+      },
+      {
+        "utc": "09:25:42.789Z",
+        "bookId": 769399278,
+        "grossUSDC": [
+          "800.24230000",
+          "5000.67920000",
+          "12008.12670000"
+        ]
+      },
+      {
+        "utc": "09:28:59.089Z",
+        "bookId": 769400000,
+        "grossUSDC": [
+          "800.24230000",
+          "5001.66150000",
+          "12007.66310000"
+        ]
+      }
+    ]
+  }
+}

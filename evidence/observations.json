@@ -1,0 +1,73 @@
+{
+  "freighter": {
+    "extension": "Varial Wallet",
+    "version": "5.54.0",
+    "releaseArchiveSha256": "5c3d16c34ea1855543bcd9b2fbd243e413c1d16af51c7acefd78ac4cef1f6d84",
+    "api": "6.0.2",
+    "network": "Testnet",
+    "signatureObservation": "First ledger-aligned position and reserve read on receipt of the verified dealer signature. The off-chain signature has no timestamp."
+  },
+  "stage1": {
+    "id": "25afd99c-ab69-4140-b0e9-e1da302f8e8c",
+    "afterCloses": {
+      "ledger": 6348818,
+      "dRate": "1102249319303",
+      "debtShares": "907236045",
+      "debt": "1000000314",
+      "borrowerUsdc": "0"
+    }
+  },
+  "stage3": {
+    "accrual": {
+      "id": "f4c8dd23-4e55-41e3-af69-aac0c7b197a2",
+      "atSignatureReceipt": {
+        "ledger": 6349166,
+        "dRate": "1102262610261",
+        "debtShares": "907224854",
+        "debt": "1000000036",
+        "collateralShares": "5840137816",
+        "positionXdr": "AAAAEQAAAAEAAAADAAAADwAAAApjb2xsYXRlcmFsAAAAAAARAAAAAQAAAAEAAAADAAAAAAAAAAoAAAAAAAAAAAAAAAFcGW5YAAAADwAAAAtsaWFiaWxpdGllcwAAAAARAAAAAQAAAAEAAAADAAAAAwAAAAoAAAAAAAAAAAAAAAA2EycWAAAADwAAAAZzdXBwbHkAAAAAABEAAAABAAAAAA==",
+        "borrower": {
+          "xlm": "79993002911",
+          "usdc": "0"
+        },
+        "dealer": {
+          "xlm": "100000000000",
+          "usdc": "11000000000"
+        }
+      },
+      "afterCloses": {
+        "ledger": 6349171,
+        "dRate": "1102262801698",
+        "debtShares": "907224854",
+        "debt": "1000000210",
+        "collateralShares": "5840137816",
+        "positionXdr": "AAAAEQAAAAEAAAADAAAADwAAAApjb2xsYXRlcmFsAAAAAAARAAAAAQAAAAEAAAADAAAAAAAAAAoAAAAAAAAAAAAAAAFcGW5YAAAADwAAAAtsaWFiaWxpdGllcwAAAAARAAAAAQAAAAEAAAADAAAAAwAAAAoAAAAAAAAAAAAAAAA2EycWAAAADwAAAAZzdXBwbHkAAAAAABEAAAABAAAAAA==",
+        "borrower": {
+          "xlm": "79993002911",
+          "usdc": "0"
+        },
+        "dealer": {
+          "xlm": "100000000000",
+          "usdc": "11000000000"
+        }
+      },
+      "openedAfter": 6349171
+    },
+    "signedOutReceipt": {
+      "id": "f4c8dd23-4e55-41e3-af69-aac0c7b197a2",
+      "url": "http://127.0.0.1:3000/receipt/03f59e78e2e0d2eb71a72dd8f60dd016de95e5c539d4dbcef2fc9bb0a14fb150",
+      "content": "Close Quote · Stellar Testnet\n\nDisposable wallets only. Freighter is now called Varial. The wallet must be on Testnet.\n\nConfirmed settlement\n\nVerified from Stellar Testnet transaction metadata and contract events. No wallet connection required.\n\nTransaction\n03f59e78e2e0d2eb71a72dd8f60dd016de95e5c539d4dbcef2fc9bb0a14fb150\nSettlement ledger\n6349173\nQuote hash\na225db65fe02fe545b72356370dcaa67ee8f1abe426ca05ace7f13038b986bd2\nBorrower\nGCJ4UG63H3UGFMTH33BAULMHMKSO2NA5AFHZUF3TFVVSL47I75SJLF6K\nDealer\nGANZQIZIARG55OY3DOGOX2F4MX24HHVZF2PK3VNCYEXC2NZBOV7QMRND\nSigned repayment cap\n100.5000000 USDC\nAccrued debt repaid\n100.0000279 USDC\nRefund to dealer\n0.4999721 USDC\nCollateral paid to dealer\n250.1234567 XLM\nDebt shares cleared, raw\n907224854\nRemaining debt at settlement\n0.0000000 USDC (0 raw shares)\nBorrower transaction fee\n0.2419736 XLM\nGuard\nCAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB\nBlend V2 pool\nCCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF\nUSDC\nCAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU\nXLM\nCDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "extension": false,
+      "localStorageKeys": 0,
+      "mobileFits": true,
+      "elapsedSeconds": 89
+    },
+    "rejection": {
+      "id": "d975e5c5-8c43-4d7f-8fc6-e4f80b379537",
+      "response": "Guard rejected execution at ledger 6349177. Quote cancelled (#8). Wallet balances and Blend position unchanged. No fee charged.",
+      "url": "http://127.0.0.1:3000/quote/d975e5c5-8c43-4d7f-8fc6-e4f80b379537",
+      "elapsedSeconds": 110
+    }
+  }
+}

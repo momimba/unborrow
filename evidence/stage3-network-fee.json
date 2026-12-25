@@ -1,0 +1,59 @@
+{
+  "horizon": "https://horizon-testnet.stellar.org/transactions/03f59e78e2e0d2eb71a72dd8f60dd016de95e5c539d4dbcef2fc9bb0a14fb150",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "txHash": "03f59e78e2e0d2eb71a72dd8f60dd016de95e5c539d4dbcef2fc9bb0a14fb150",
+  "ledger": 6349173,
+  "source": "GCJ4UG63H3UGFMTH33BAULMHMKSO2NA5AFHZUF3TFVVSL47I75SJLF6K",
+  "maxFeeStroops": "2783508",
+  "networkFee": {
+    "label": "Network fee",
+    "payer": "GCJ4UG63H3UGFMTH33BAULMHMKSO2NA5AFHZUF3TFVVSL47I75SJLF6K",
+    "feeBump": false,
+    "stroops": "2419736",
+    "debitStroops": "2782608",
+    "refundStroops": "362872",
+    "rentStroops": "2388316"
+  },
+  "borrower": "GCJ4UG63H3UGFMTH33BAULMHMKSO2NA5AFHZUF3TFVVSL47I75SJLF6K",
+  "fromLedgerExclusive": 6349171,
+  "throughLedger": 6349173,
+  "scanned": [
+    {
+      "sequence": 6349172,
+      "hash": "bad8102d7fd2fab2948df759c2c23ec65959c9c245adc2a7a892e7fe1abe3678",
+      "transactions": 16
+    },
+    {
+      "sequence": 6349173,
+      "hash": "0c8eefdb6677989316cabdca2b8cb7c1e82551535e67f8c59701e692eaf0196c",
+      "transactions": 20
+    }
+  ],
+  "changes": [
+    {
+      "ledger": 6349173,
+      "txHash": "03f59e78e2e0d2eb71a72dd8f60dd016de95e5c539d4dbcef2fc9bb0a14fb150",
+      "phase": "feeProcessing",
+      "from": "79993002911",
+      "to": "79990220303"
+    },
+    {
+      "ledger": 6349173,
+      "txHash": "03f59e78e2e0d2eb71a72dd8f60dd016de95e5c539d4dbcef2fc9bb0a14fb150",
+      "phase": "txChangesBefore",
+      "from": "79990220303",
+      "to": "79990220303"
+    },
+    {
+      "ledger": 6349173,
+      "txHash": "03f59e78e2e0d2eb71a72dd8f60dd016de95e5c539d4dbcef2fc9bb0a14fb150",
+      "phase": "postTxApplyFeeProcessing",
+      "from": "79990220303",
+      "to": "79990583175"
+    }
+  ],
+  "observedDebitStroops": "2419736",
+  "otherBorrowerMovements": [],
+  "unexplainedStroops": "0",
+  "poolToDealerStroops": "2501234567"
+}

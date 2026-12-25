@@ -1,0 +1,255 @@
+.trigger {
+  min-height: 44px; white-space: nowrap; font-size: 18px; font-weight: 500;
+  color: var(--link); text-underline-offset: .17em;
+}
+.trigger:hover { color: var(--link-hover); text-decoration: underline; }
+
+dialog.dialog {
+  --scene: 326px;
+  width: min(424px, 100% - 24px); padding: 22px;
+}
+/* The shared picker and this panel can load in either CSS chunk order. */
+.dialog[open] > h2 { font-size: 22px; line-height: 28px; }
+.dialog > :global(.tabs) { margin-top: 16px; font-size: 17px; }
+.dialog a:global(.primary):is(:hover, :focus-visible) { color: var(--primary-ink); text-decoration: none; }
+.dialog :is(.demo, .ice) { height: var(--scene); margin-block: 12px 16px; }
+.demo, .ice { font-size: 17px; line-height: 1.3; --coin-size: 18px; }
+.demo :global(.amount), .ice :global(.amount) { font-size: 17px; }
+.demo .position, .ice .closed { --coin-size: 20px; }
+.demo dt, .ice dt { color: var(--label); }
+.position > div, .ice dl > div {
+  display: grid; grid-template-columns: 1fr auto; align-content: center; align-items: baseline; gap: 6px;
+}
+.demo a, .status a {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 46px;
+  font-size: 16px; color: var(--link); font-weight: 500; text-decoration: none;
+}
+.demo a:hover, .status a:hover { color: var(--link-hover); text-decoration: underline; }
+
+/* Two fixed Sandbox quotes feed a single, stationary Blend position. */
+.demo {
+  display: grid; grid-template-rows: 46px 64px 1fr 132px;
+  --quote-gap: 8px;
+}
+.demo > a { justify-self: end; }
+.status span { font-size: 15px; color: var(--label); }
+.quotes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--quote-gap); }
+.quotes > div {
+  display: grid; justify-items: center; align-content: center; gap: 3px;
+  font-size: 15px; color: var(--label); border-radius: 12px; position: relative; isolation: isolate;
+}
+.quotes > div[aria-current] { color: var(--link-hover); overflow: clip; }
+.quotes > div[aria-current]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  --seat: color-mix(in srgb, var(--link) 10%, var(--surface));
+  background:
+    radial-gradient(ellipse 68% 60%, var(--seat) 45%, transparent),
+    radial-gradient(circle, color-mix(in srgb, var(--link) 24%, transparent) .75px, transparent 1.1px) center / 4px 4px,
+    var(--seat);
+}
+.demo:not([data-stage="quotes"]) .second { stroke: var(--link); stroke-opacity: .56; }
+.demo:not([data-stage="quotes"]) .first { stroke-opacity: .15; }
+.flow {
+  position: relative; display: grid; place-items: center; container-type: size;
+  font-size: 15px; line-height: 1.2; text-align: center;
+}
+/* Span the two card centers, including half the gap between the columns. */
+.flow > svg {
+  position: absolute; top: 0; left: calc(25% - var(--quote-gap) / 4);
+  width: calc(50% + var(--quote-gap) / 2); height: 100%; overflow: visible; pointer-events: none;
+}
+.flow > svg > path { vector-effect: non-scaling-stroke; stroke: var(--label); stroke-opacity: .4; }
+.flow .pulse { stroke-opacity: 0; }
+.flow > div {
+  grid-area: 1 / 1; position: relative; padding: 4px 10px;
+  background: var(--surface); color: var(--label); font-variant-numeric: tabular-nums;
+}
+.flow strong { display: block; color: var(--link-hover); font-weight: 500; }
+/* Leave the whole B branch visible while its value is in transit. */
+.flow > .leg { justify-self: start; width: 50%; padding-inline: 0; }
+.flow :global(.amount) { display: block; width: fit-content; margin: 2px auto 0; }
+@container (width < 260px) {
+  .flow > svg { display: none; }
+  .flow > .leg { justify-self: center; width: auto; }
+}
+.position { padding: 6px 16px; display: grid; grid-auto-rows: 1fr; background: var(--inset); border-radius: 14px; }
+.position > :last-child { border-top: 1px solid var(--line); font-size: 15px; }
+.demo[data-stage="closed"] dt:first-child { color: var(--ink); }
+.demo[data-stage="closed"] .position > :nth-child(2) { font-weight: 500; }
+.demo[data-stage="closed"] .position > :nth-child(2) :global(.amount) { font-size: 19px; }
+
+/* The loan can close while the pool stays On Ice. Keep the lattice frozen. */
+.ice {
+  --heading: 54px;
+  --status: 82px;
+  --ice-dot: #2457c6;
+  --ice-pitch: 4px;
+  --ice-rest: .7;
+  --ice-hold: .9;
+  --ice-wave: #143fa4;
+  --ice-crest: #c9e6ff;
+  position: relative; isolation: isolate; display: grid;
+  grid-template-rows: var(--heading) 1fr;
+  padding-inline: 20px; border-radius: 14px; background: #f8fbff;
+}
+:global([data-theme="dark"]) .ice {
+  --ice-dot: var(--link);
+  --ice-rest: .48;
+  --ice-hold: .8;
+  --ice-wave: #90bfff;
+  --ice-crest: #e3f3ff;
+  background: var(--inset);
+}
+.frost {
+  position: absolute; inset: 0; z-index: -1; overflow: clip; border-radius: inherit;
+  pointer-events: none; padding: 8px;
+  mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  mask-composite: exclude;
+}
+:global([data-theme="dark"]) .frost {
+  padding: 0; mask-composite: add;
+  mask-image: linear-gradient(90deg, black, transparent 20px, transparent calc(100% - 20px), black),
+    linear-gradient(black, transparent 14px, transparent calc(100% - 14px), black),
+    radial-gradient(ellipse 52% 22% at 0 0, black, transparent),
+    radial-gradient(ellipse 50% 24% at 100% 100%, black, transparent);
+}
+.frost::before, .wave {
+  position: absolute; inset: 0;
+  mask: radial-gradient(circle, black .8px, transparent 1.14px) center / var(--ice-pitch) var(--ice-pitch) round;
+}
+.frost::before { content: ""; background: var(--ice-dot); opacity: var(--ice-rest); }
+.ice:not([data-stage="opening"]) .frost::before { opacity: var(--ice-hold); }
+.wave { opacity: 0; }
+.wave rect { stroke: var(--ice-wave); stroke-width: 16; stroke-dasharray: .16 .84; }
+.wave rect + rect { stroke: var(--ice-crest); stroke-dasharray: .055 .945; }
+.heading { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.ice .heading h3 { display: inline-flex; align-items: center; gap: 6px; font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+.lock { color: var(--link); }
+.ice > [aria-live] { display: grid; grid-template-rows: 1fr var(--status); }
+.ice dl { display: grid; grid-auto-rows: 1fr; }
+.closed { border-top: 1px solid var(--line); }
+.closed dt { color: var(--ink); font-weight: 500; font-size: 21px; letter-spacing: -.01em; }
+.closed :global(.amount) { font-size: 21px; }
+.status {
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  border-top: 1px solid var(--line); text-align: center; text-wrap: balance;
+}
+.status strong { font-weight: 500; font-size: 18px; }
+.confirmed { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.check { color: var(--emerald); }
+/* The proof page supplies the outer card and its perimeter. Only the
+   standalone replay in the dialog needs its own frosted edge. */
+.ice.inline {
+  grid-template-rows: 32px 1fr; gap: var(--space); background: transparent; padding: 0;
+}
+.inline .heading { border: 0; }
+.inline.ice .heading h3 { font-size: 23px; letter-spacing: -.015em; }
+.inline.ice > [aria-live] {
+  grid-template-rows: minmax(var(--measurements), 1fr) auto var(--caption); gap: var(--space);
+}
+.inline dl { padding-inline: 16px; background: var(--inset); border-radius: 14px; }
+.inline dl > div + div { border-top: 1px solid var(--line); }
+.inline dl > div { align-items: center; }
+.inline .status { border: 0; color: var(--label); font-size: 15px; }
+.inline .status strong, .inline .closed dt { color: var(--ink); font-size: 16px; }
+@media (max-width: 600px) {
+  .inline.ice .heading h3 { font-size: 20px; }
+  .inline dl { padding-inline: 12px; }
+  .inline .status { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog [role="tabpanel"] > section[data-animate] { animation: appear 180ms ease-out; }
+  .demo[data-stage="quotes"]:where([data-animate]) .quotes > div { animation: appear 360ms var(--ease) backwards; }
+  .demo[data-stage="quotes"] .quotes > :last-child { animation-delay: 130ms; }
+  .demo[data-stage="selected"]:where([data-animate]) .quotes > div[aria-current]::before { animation: dock 320ms var(--ease); }
+  .flow :is(.first,.second) { transition: stroke-opacity 300ms ease; }
+  :where([data-animate]) .flow .pulse {
+    stroke: var(--link); stroke-width: 2.5; stroke-opacity: 1; stroke-linecap: round; stroke-dasharray: .19 1.1;
+    animation: send 720ms ease-in-out 160ms both;
+  }
+  .demo[data-phase="payout"] .pulse { animation-direction: reverse; }
+  :where([data-animate]) .leg { animation: leg 1150ms ease both; }
+  .demo[data-stage="closed"]:where([data-animate]) .position dd { animation: reveal 400ms var(--ease); }
+  .ice[data-stage="blocked"]:where([data-animate]) .frost::before { animation: freeze 460ms ease-out; }
+  :where([data-animate]) .wave { animation: flash 880ms linear; }
+  :where([data-animate]) .wave rect { animation: trace 880ms linear; }
+  :where([data-animate]) .check g { animation: appear 110ms ease-out backwards; }
+  :where([data-animate]) .settled { animation: reveal 450ms var(--ease); }
+  .demo:not([data-in-view]) :is(.quotes > div, .flow *, .position dd),
+  .demo:not([data-in-view]) .quotes > div[aria-current]::before,
+  .ice:not([data-in-view]) :is(.wave, .wave rect, .settled, .check g),
+  .ice:not([data-in-view]) .frost::before { animation-play-state: paused; }
+}
+@keyframes appear { from { opacity: 0; } }
+@keyframes dock { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes send { from { stroke-dashoffset: .21; } to { stroke-dashoffset: -1.02; } }
+@keyframes leg { 0%, 100% { opacity: 0; } 14%, 86% { opacity: 1; } }
+@keyframes reveal { from { opacity: .35; } }
+@keyframes freeze { from { opacity: var(--ice-rest); } }
+@keyframes flash { 0%, 100% { opacity: 0; } 10%, 90% { opacity: 1; } }
+@keyframes trace { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -1; } }
+
+@media (max-width: 440px) {
+  dialog.dialog { padding-inline: 16px; }
+  .demo { --quote-gap: 4px; }
+  .demo, .ice { font-size: 16px; }
+  .demo :global(.amount), .ice :global(.amount) { font-size: 16px; }
+  .quotes :global(.amount) { font-size: 15px; }
+  .position { padding-inline: 12px; }
+  .ice { padding-inline: 14px; }
+  .ice .closed :global(.amount) { font-size: 20px; }
+  .ice .heading h3 { font-size: 17px; }
+  .status strong { font-size: 16px; }
+  .status span { font-size: 14px; }
+}
+@media (max-width: 350px) {
+  dialog.dialog { padding-inline: 10px; }
+  .demo, .ice { font-size: 15px; }
+  .quotes :global(.amount) { font-size: 14px; }
+  .ice :global(.amount) { font-size: 15px; }
+  .ice { padding-inline: 10px; }
+  .confirmed { column-gap: 8px; }
+}
+@media (max-width: 300px) {
+  dialog.dialog, .ice { padding-inline: 8px; }
+  .ice { font-size: 14px; }
+  .ice dl > div { gap: 4px; }
+}
+@media (max-height: 580px) {
+  dialog.dialog {
+    --scene: clamp(184px, 100dvh - 136px, 300px);
+    max-height: calc(100dvh - 16px); padding-block: 6px;
+  }
+  .dialog[open] > h2 + button { top: 2px; outline-offset: -3px; }
+  .dialog .ice { --heading: 38px; --status: 48px; }
+  .dialog :is(.demo, .ice) { margin-block: 6px; }
+  .dialog .status, .dialog .status strong, .dialog .closed dt { font-size: 16px; }
+}
+@media (max-height: 580px) and (max-width: 419px) {
+  dialog.dialog { --scene: clamp(220px, 100dvh - 180px, 300px); }
+  .dialog .ice { --status: 68px; }
+  .demo { grid-template-rows: 46px 21% 1fr 40%; }
+  .flow > div { padding-block: 0; }
+  .flow :global(.amount) { margin-top: 0; font-size: 15px; }
+}
+@media (max-height: 580px) and (min-width: 420px) {
+  dialog.dialog[open] {
+    width: min(620px, 100% - 24px); display: grid; align-items: center;
+    grid-template-columns: auto 1fr; column-gap: 16px; padding-inline: 14px;
+  }
+  .dialog[open] > h2 { padding: 0; font-size: 19px; }
+  .dialog > :global(.tabs) { margin: 0 44px 0 0; font-size: 16px; }
+  .dialog > [role="tabpanel"] { grid-column: 1 / -1; }
+  .dialog .settled .status { flex-direction: row; gap: 10px; }
+  .dialog .ice, .dialog .ice :global(.amount) { font-size: 16px; }
+  .demo { grid-template-rows: 46px 44px 1fr 56px; }
+  .quotes > div { gap: 0; }
+  .position { grid-template-columns: 1.1fr 1.1fr .8fr; padding: 3px; }
+  .position > div { grid-template-columns: 1fr; justify-items: center; gap: 1px; }
+  .position > :last-child { border: 0; }
+  .position > div dt, .position dd { font-size: 14px; }
+  .demo[data-stage] .position dd :global(.amount) { font-size: 15px; }
+  .flow > div { padding: 0 6px; font-size: 14px; }
+  .flow :global(.amount) { margin-top: 0; font-size: 15px; }
+}

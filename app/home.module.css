@@ -1,0 +1,329 @@
+.hero {
+  position: relative; display: grid; grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center; column-gap: clamp(24px, 3vw, 48px);
+  min-height: clamp(590px, 100svh - var(--bar), 840px);
+  padding-inline: max(var(--gutter), (100% - 1200px) / 2);
+  padding-block: clamp(32px, 5svh, 56px) clamp(56px, 9svh, 92px);
+  background: var(--canvas);
+}
+.field {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  /* Mirror the footer's 14% and 45% stops below the U, including the pointer trail. */
+  mask-image: linear-gradient(to top, transparent, #0002 calc(var(--field-fade) * 14 / 45),
+    #000 var(--field-fade), #000 95%, var(--field-top, #000));
+}
+:global([data-theme="light"]) .field { --field-top: transparent; }
+.stage {
+  position: relative; width: min(100%, 560px, max(400px, 76svh)); aspect-ratio: 1;
+  justify-self: end; pointer-events: none; color: var(--secondary);
+}
+.stage svg {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+  mask-image: radial-gradient(circle, black 1.15px, transparent 1.3px);
+  mask-size: 4px 4px;
+  /* Static fallback if scripting or the drawing surface is unavailable. */
+  transform: translate(-4%, 1.7%) skewY(7.5deg) scale(.955, 1.09);
+}
+.field:not([data-ready]) { visibility: hidden; opacity: 0; }
+.field[data-ready] + .stage svg { visibility: hidden; }
+/* Reserve the stage from first paint without flashing the flat stencil. */
+@media (scripting: enabled) {
+  .field[data-pending] + .stage svg { visibility: hidden; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .field[data-ready] { transition: opacity 540ms cubic-bezier(.26, .55, .3, 1); }
+  /* A live blur on a full desktop canvas can cost an entire frame. */
+  @media (max-width: 600px) {
+    .field[data-pending] { filter: blur(3px); }
+    .field[data-ready] { transition-property: opacity, filter; }
+  }
+  .hero:has(+ :target) .field[data-ready] { transition: none; }
+}
+@media (min-width: 861px) {
+  .pitch { margin-bottom: clamp(44px, 10.2svh, 92px); }
+}
+.pitch { position: relative; z-index: 1; width: fit-content; max-width: 100%; }
+.pitch h1 {
+  font-size: clamp(46px, 4.2vw, 60px); font-weight: 300; line-height: 1.16;
+  letter-spacing: -.033em; margin-bottom: 24px;
+}
+.pitch p { max-width: 35ch; font-size: clamp(18px, 1.45vw, 20px); line-height: 1.4; text-wrap: balance; }
+.heroActions { display: flex; align-items: center; gap: 26px; margin-top: 34px; }
+
+/* Let the copy resolve with the first HTML paint, independently of the canvas.
+   Starting styles run once, so a theme change or pointer exit cannot replay them. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (scripting: enabled) {
+  .pitch h1, .pitch p, .heroActions {
+    transition: opacity 360ms ease-out var(--entry, 0ms),
+      filter 460ms cubic-bezier(.22, .62, .32, 1) var(--entry, 0ms);
+  }
+  .pitch p { --entry: 55ms; }
+  .heroActions { --entry: 105ms; }
+  @starting-style {
+    .pitch h1 { opacity: .24; filter: blur(clamp(3px, .3vw, 4.5px)); }
+    .pitch p, .heroActions { opacity: .15; filter: blur(2.5px); }
+  }
+  .hero:has(+ :target) .pitch > *, .heroActions:is(:focus-within, :hover, :active) { transition: none; }
+}
+
+/* The link owns the stationary hit area and focus ring. The face moves as one piece. */
+.sandbox {
+  display: inline-flex; min-width: 158px; min-height: 52px; border-radius: 100px; text-decoration: none;
+}
+.sandboxFace {
+  flex: auto; position: relative; isolation: isolate; pointer-events: none;
+  --lift-shadow: rgb(10 31 76 / .32);
+  --face: #244dca;
+  --lit: #2255de;
+  --pressed: #1d43b6;
+  --tint: linear-gradient(115deg, #5499ff16, transparent 46%, #31109b1c);
+  --hover-face: linear-gradient(108deg, #88e2ff, #2c99ff 6%, #0c5aff 17%, #3452ff 51%, #5947ff 81%, #8873ff);
+  --hover-sheen: .66;
+  --shine: linear-gradient(112deg, transparent 7%, rgb(77 157 255 / .2) 28%,
+    rgb(152 223 255 / .56) 47%, rgb(166 211 255 / .48) 56%, rgb(137 146 255 / .16) 75%, transparent 93%);
+  --ice: #89e4ff;
+  --violet: #b6b1ff;
+  --inset-point: 6px;
+  --halo: drop-shadow(0 0 2px rgb(55 142 246 / .92)) drop-shadow(0 0 3px rgb(117 105 249 / .48));
+  --halo-lift: drop-shadow(0 0 1px #82bbffb3);
+  --orbit: 5.6s;
+  --fade: var(--color-duration, 260ms) ease;
+}
+:global([data-theme="dark"]) .sandboxFace {
+  --lift-shadow: rgb(0 0 0 / .66);
+  --face: var(--primary);
+  --lit: #e1edff;
+  --pressed: #cedef6;
+  --tint: linear-gradient(115deg, #ffffff61, transparent 50%, #a4bbec20);
+  --hover-face: linear-gradient(108deg, #5dc8ff, #92deff 10%, #ecfaff 21%, #fff 31% 68%,
+    #eeefff 78%, #a3acff 92%, #8d99fd);
+  --hover-sheen: .5;
+  --shine: linear-gradient(112deg, transparent 7%, rgb(117 162 231 / .18) 23%,
+    #fbfeff 47%, #fff 54%, rgb(243 250 255 / .54) 68%, rgb(166 181 234 / .14) 83%, transparent 93%);
+  --ice: #78dbff;
+  --violet: #a79bff;
+  --inset-point: -1px;
+  --halo: drop-shadow(0 0 2px #65cffa) drop-shadow(0 0 4px #8177fb);
+  --halo-lift: drop-shadow(0 0 2px #82bbffb3);
+}
+.sandboxFace::before, .sandboxFace::after, .reflections {
+  position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+}
+.sandboxFace::before {
+  content: ""; z-index: -3; background: var(--tint) var(--face);
+  transition: background-color var(--fade);
+}
+/* Crossfade the whole face below the moving reflections and the label. */
+.sandboxFace::after {
+  content: ""; z-index: -2; background: var(--hover-face);
+  opacity: 0; transition: opacity var(--fade);
+}
+.sandbox:focus-visible .sandboxFace::before { background-color: var(--lit); }
+@media (hover: hover) and (pointer: fine) {
+  .sandbox[data-pointer="hover"] .sandboxFace::after, .sandbox[data-pointer="hover"] .reflections { opacity: 1; }
+  /* Lift the rim and points without washing out the gradient beneath the sweep. */
+  .sandbox[data-pointer="hover"] .sheen { opacity: var(--hover-sheen); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .sandboxFace { transition: transform 220ms ease-out, box-shadow 220ms ease-out; }
+  .sandboxFace::after { box-shadow: inset 0 1px rgb(255 255 255 / .52); }
+  .sandbox[data-pointer="hover"] .sandboxFace {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 4px -2px var(--lift-shadow);
+  }
+}
+.sandbox:is(:active, [data-pointer="touch"]) .sandboxFace::before {
+  background-color: var(--pressed); transition-duration: var(--color-duration, 80ms);
+}
+.sandbox:active .sandboxFace::after { opacity: 0; transition-duration: var(--color-duration, 80ms); }
+
+.reflections { z-index: -1; display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Visibility controls the shared play state independently of hover. */
+  .reflections {
+    display: block; clip-path: inset(-12px); opacity: .66; transition: opacity var(--fade);
+  }
+  .sandbox[data-running] .reflections { --play: running; }
+  .heroActions:has(dialog[open]) .reflections { display: none; }
+  .sheen, .rimLight, .rimLight > span { position: absolute; inset: 0; border-radius: inherit; }
+  .sheen, .rimLight > span { overflow: hidden; }
+  .sheen { transition: opacity var(--fade); }
+  /* Two equal tiles slide by exactly one button width per cycle. */
+  .sheen::before {
+    content: ""; position: absolute; inset: 0 -100% 0 0;
+    background: var(--shine) 0 0 / 50% 100% repeat-x;
+    animation: face-pass 6.2s linear -.8s infinite;
+  }
+  /* Keep the sweep subdued under the white label and open it up toward the edges. */
+  :global([data-theme="light"]) .sheen {
+    mask-image: linear-gradient(#000, #0008 13%, #0004 22% 78%, #0008 87%, #000),
+      linear-gradient(to right, #0009, transparent calc(50% - 2.8em) calc(50% + 2.8em), #0009);
+  }
+  /* The mask cuts a fixed-width rim. The outer span casts just its local glow. */
+  .rimLight { filter: var(--halo); transition: filter var(--fade); }
+  :global([data-theme="dark"]) .rimLight { inset: -1.5px; }
+  @media (hover: hover) and (pointer: fine) {
+    .sandbox[data-pointer="hover"] .rimLight { filter: var(--halo) var(--halo-lift); }
+  }
+  .rimLight > span {
+    padding: 2px;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  .rimLight > span::before, .reflections i {
+    position: absolute;
+    offset-path: inset(0 round 100px);
+  }
+  .rimLight > span::before {
+    content: ""; width: clamp(104px, 60%, 150px); height: 48px;
+    background: linear-gradient(90deg, transparent, var(--violet) 25% 38%, #c4eeff 49%, var(--ice) 57% 75%, transparent);
+    mask-image: radial-gradient(ellipse closest-side, #000 55%, transparent);
+    animation: rim-pass var(--orbit) linear infinite;
+  }
+  /* Use the same perimeter fraction for placement and timing. Each point peaks as the rim passes. */
+  .reflections i {
+    width: 2px; height: 2px; border-radius: 50%; opacity: 0;
+    background: currentColor; box-shadow: 0 0 1px currentColor, 0 0 4px currentColor; color: var(--ice);
+    offset-distance: calc(var(--at) * 100%);
+    animation: catch-light var(--orbit) linear infinite;
+    animation-delay: calc((var(--at) - 1.22) * var(--orbit));
+  }
+  .reflections i:nth-of-type(1) { --at: .05; --drift: 4px; }
+  .reflections i:nth-of-type(2) { --at: .21; --drift: -3px; width: 2.5px; height: 2.5px; color: #f4fcff; }
+  .reflections i:nth-of-type(3) { --at: .37; --drift: 5px; color: var(--violet); }
+  .reflections i:nth-of-type(4) { --at: .55; --drift: -2px; }
+  .reflections i:nth-of-type(5) { --at: .72; --drift: 3px; color: #f4fcff; }
+  .reflections i:nth-of-type(6) { --at: .9; --drift: -4px; color: var(--violet); }
+  .sheen::before, .rimLight > span::before, .reflections i { animation-play-state: var(--play, paused); }
+  @supports not ((mask-composite: exclude) and (offset-path: inset(0 round 100px))) {
+    .rimLight, .reflections i { display: none; }
+  }
+}
+@keyframes face-pass {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+@keyframes rim-pass {
+  to { offset-distance: 100%; }
+}
+@keyframes catch-light {
+  0% { opacity: 0; transform: translateY(var(--inset-point)); }
+  6%, 40% { opacity: .58; }
+  17%, 27% { opacity: .72; }
+  22% { opacity: 1; }
+  46%, 100% { opacity: 0; transform: translate(var(--drift), calc(var(--inset-point) - 5px)); }
+}
+
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: min(540px, 100%); grid-template-rows: auto 1fr; place-content: center;
+    row-gap: clamp(24px, 4svh, 44px); padding-block: clamp(48px, 10svh, 96px) clamp(24px, 4svh, 44px);
+  }
+  .stage { width: min(100%, clamp(280px, 42svh, 420px)); justify-self: center; }
+  .pitch h1 { font-size: min(10.6vw, 52px); }
+}
+@media (max-width: 600px) {
+  .pitch h1 { margin-bottom: 18px; }
+  .pitch p { max-width: 26ch; }
+  .heroActions { margin-top: 26px; gap: 22px; }
+  .sandbox { min-width: 146px; min-height: 48px; }
+}
+
+.desk {
+  --pad: clamp(22px, 2.1vw, 30px);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; font-size: 16px;
+}
+.desk h3 { font-weight: 500; font-size: 27px; letter-spacing: -.025em; }
+.deskTerms { display: grid; gap: 12px; font-size: 17px; line-height: 1.35; }
+.deskTerms :global(.amount) { font-size: inherit; --coin-size: 22px; }
+.deskTerms code, .stack code { color: var(--ink); }
+.deskTerms dt, .workspace label { color: var(--label); }
+.deskTerms dd { margin-inline-start: auto; font-size: 19px; font-weight: 500; text-align: right; }
+.intro { padding: var(--pad); container-type: inline-size; display: flex; flex-direction: column; }
+.intro h3 { margin-bottom: 18px; }
+.deskTerms > div {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px 10px;
+  padding: 14px 18px; border-radius: 14px; min-height: 64px; background: var(--inset);
+}
+.workspace { padding: var(--pad); min-width: 0; overflow-wrap: anywhere; }
+.stack { display: grid; gap: 18px; justify-items: start; }
+.stack > * { min-width: 0; width: 100%; }
+.stack > button:not(:global(.wide)), .stack > :global(.tag) { width: fit-content; }
+.stack h3 + p { margin-top: 8px; }
+.stack p { font-size: 16px; }
+.stack .fieldError { margin-top: 8px; color: var(--error); }
+.workspace :global(.notice) { margin-top: 12px; }
+.stack .hint { margin-top: -8px; font-size: 16px; text-align: center; }
+.hint a { display: inline-flex; min-height: 44px; align-items: center; margin-block: -10px; }
+.setup {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start;
+  column-gap: 12px; padding-top: 16px; border-top: 1px solid var(--line);
+}
+.setup > button { font-size: 16px; min-height: 44px; padding-inline: 18px; }
+.setup :global(.accordion) { display: contents; }
+.setup :global(.accordion) > button {
+  justify-self: end; width: fit-content; min-height: 44px; gap: 12px;
+  color: var(--label); font-size: 15px; user-select: none;
+}
+.setup :global(.accordion) > button:hover { color: var(--link-hover); }
+.setup :global(.fold) { grid-column: 1 / -1; }
+.setup :global(.fold) p { padding-top: 12px; font-size: 15px; }
+@media (max-width: 425px) {
+  .setup { column-gap: 6px; }
+  .setup > button { font-size: 14px; padding-inline: 10px; }
+  .setup :global(.accordion) > button { font-size: 14px; gap: 5px; }
+}
+.share { display: grid; gap: 4px; justify-items: start; }
+.quoteReview :global(.quote-details) > p { text-align: center; font-size: 15px; text-wrap: balance; }
+.quoteReview > button { justify-self: center; }
+.quoteReview :global(.cancellation) { justify-items: stretch; text-align: center; gap: 8px; font-size: 15px; }
+.quoteActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 16px; }
+.quoteActions :global(.button) { font-size: 16px; padding-inline: 8px; }
+.quoteReview :global(.quote-details .accordion) { border-block: 0; }
+.quoteReview :global(.accordion) > button { font-size: 16px; font-weight: 500; min-height: var(--review-row, 48px); }
+
+@media (min-width: 941px) {
+  .deskTerms { flex: 1; grid-auto-rows: 1fr; }
+  .desk[data-quote] .intro > dl { display: grid; grid-auto-rows: 1fr; flex: 1; }
+  .desk[data-quote] .intro > dl + dl { flex-grow: .65; }
+  /* Match the three terms to the three disclosure headings. Expanded
+     content stays in the right column, outside the shared row rhythm. */
+  .desk[data-quote=OPEN] { --review-row: 46px; }
+  .desk[data-quote=OPEN] .intro > dl + dl { flex: none; padding: 16px 0 0; }
+  .desk[data-quote=OPEN] .intro > dl + dl > div { min-height: var(--review-row); }
+  .desk[data-quote=OPEN] .quoteReview :global(.parties) > div { min-height: 64px; }
+}
+@media (min-width: 941px) and (max-height: 850px) {
+  .desk { --pad: clamp(20px, 1.65vw, 24px); }
+}
+@media (max-width: 940px) {
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  .desk[data-entry] > [data-desk-card=start] { order: 1; }
+  .desk[data-quote] { gap: 16px; --pad: 16px; }
+  .desk[data-quote] .intro { padding-bottom: 6px; }
+  .desk[data-quote] .intro h3 { margin-bottom: 10px; }
+  .quoteReview { gap: 10px; }
+  .quoteActions { margin: 8px 0 12px; }
+}
+@media (max-width: 600px) {
+  .desk { --pad: 18px; }
+  .desk h3 { font-size: 24px; }
+  .deskTerms { font-size: 15px; gap: 8px; }
+  .deskTerms > div { min-height: 52px; padding: 10px 12px; }
+  .deskTerms dd { font-size: 16px; }
+  .deskTerms :global(.amount) { --coin-size: 18px; }
+}
+@media (max-width: 380px) {
+  .workspace, .intro { padding-inline: 15px; }
+  .quoteActions { gap: 6px; }
+  .quoteActions :global(.button) { font-size: 15px; }
+}
+@media (max-width: 600px) and (max-height: 700px) {
+  .desk[data-quote] { --pad: 12px; gap: 12px; }
+  .desk[data-quote] .intro { padding-bottom: 4px; }
+  .desk[data-quote] .intro h3 { margin-bottom: 6px; }
+  .quoteReview { gap: 6px; }
+  .quoteReview :global(.parties) { padding-block: 2px; margin-bottom: 8px; }
+  .quoteReview :global(.parties) > div { min-height: 36px; }
+  .quoteActions :global(.button) { min-height: 44px; }
+}

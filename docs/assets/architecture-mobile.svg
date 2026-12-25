@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 501" width="500" height="696" role="img" aria-labelledby="name detail">
+  <title id="name">From a request for quotes to one verified close</title>
+  <desc id="detail">Borrower and dealer wallets use the Quote Desk. The app compares signed offers off chain. The borrower selects one and signs. The Soroban Guard calls Blend V2 atomically. The receipt reader decodes finalized XDR for comparison with Stellar Expert.</desc>
+  <style>
+    svg { --paper:#f5f8fe; --panel:#fff; --highlight:#e6eeff; --line:#b8c9e2; --ink:#10233e; --muted:#445b79; --blue:#2155ca; --ok:#047454; }
+    @media (prefers-color-scheme:dark) {
+      svg { --paper:#111b2b; --panel:#19263a; --highlight:#1b3358; --line:#465d7a; --ink:#eef5ff; --muted:#b3c5dc; --blue:#91bcff; --ok:#63deb2; }
+    }
+    text { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; font-size:16px; fill:var(--ink); font-variant-numeric:tabular-nums; }
+    .bold { font-weight:650; }
+    .heading { font-size:18px; font-weight:650; letter-spacing:-.4px; }
+    .tag { font:600 12px ui-monospace,Menlo,Consolas,monospace; letter-spacing:1px; fill:var(--blue); }
+    .caption { font-size:14px; fill:var(--muted); }
+    .blue { fill:var(--blue); }
+    .ok { fill:var(--ok); }
+    .hair,.arrow,.guide { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .hair,.guide { stroke:var(--line); stroke-width:1.5; }
+    .guide { stroke-width:2; stroke-dasharray:.1 6; }
+    .arrow { stroke:var(--blue); stroke-width:2; }
+    .box { fill:var(--panel); stroke:var(--line); }
+    .band { fill:var(--highlight); }
+  </style>
+  <defs>
+    <path id="wallet" d="M8 0h3v3h-3zM12 0h3v3h-3zM16 0h3v3h-3zM20 0h3v3h-3zM4 4h3v3h-3zM0 8h3v3h-3zM4 8h3v3h-3zM8 8h3v3h-3zM12 8h3v3h-3zM16 8h3v3h-3zM20 8h3v3h-3zM24 8h3v3h-3zM0 12h3v3h-3zM24 12h3v3h-3zM0 16h3v3h-3zM12 16h3v3h-3zM16 16h3v3h-3zM20 16h3v3h-3zM24 16h3v3h-3zM0 20h3v3h-3zM12 20h3v3h-3zM24 20h3v3h-3zM0 24h3v3h-3zM12 24h3v3h-3zM16 24h3v3h-3zM20 24h3v3h-3zM24 24h3v3h-3zM0 28h3v3h-3zM4 28h3v3h-3zM8 28h3v3h-3zM12 28h3v3h-3zM16 28h3v3h-3zM20 28h3v3h-3zM24 28h3v3h-3z"/>
+    <path id="quote" d="M0 0h3v3h-3zM4 0h3v3h-3zM8 0h3v3h-3zM12 0h3v3h-3zM16 0h3v3h-3zM0 4h3v3h-3zM16 4h3v3h-3zM0 8h3v3h-3zM8 8h3v3h-3zM12 8h3v3h-3zM16 8h3v3h-3zM20 8h3v3h-3zM24 8h3v3h-3zM0 12h3v3h-3zM8 12h3v3h-3zM16 12h3v3h-3zM24 12h3v3h-3zM0 16h3v3h-3zM4 16h3v3h-3zM8 16h3v3h-3zM12 16h3v3h-3zM16 16h3v3h-3zM24 16h3v3h-3zM8 20h3v3h-3zM24 20h3v3h-3zM8 24h3v3h-3zM12 24h3v3h-3zM16 24h3v3h-3zM20 24h3v3h-3zM24 24h3v3h-3z"/>
+    <path id="guard" d="M0 0h3v3h-3zM12 0h3v3h-3zM24 0h3v3h-3zM0 4h3v3h-3zM4 4h3v3h-3zM8 4h3v3h-3zM12 4h3v3h-3zM16 4h3v3h-3zM20 4h3v3h-3zM24 4h3v3h-3zM0 8h3v3h-3zM24 8h3v3h-3zM0 12h3v3h-3zM16 12h3v3h-3zM24 12h3v3h-3zM0 16h3v3h-3zM8 16h3v3h-3zM12 16h3v3h-3zM24 16h3v3h-3zM4 20h3v3h-3zM20 20h3v3h-3zM8 24h3v3h-3zM16 24h3v3h-3zM12 28h3v3h-3z"/>
+    <path id="blend" d="M12 0h3v3h-3zM4 4h3v3h-3zM8 4h3v3h-3zM12 4h3v3h-3zM16 4h3v3h-3zM20 4h3v3h-3zM0 8h3v3h-3zM4 8h3v3h-3zM20 8h3v3h-3zM24 8h3v3h-3zM4 12h3v3h-3zM8 12h3v3h-3zM12 12h3v3h-3zM16 12h3v3h-3zM20 12h3v3h-3zM12 16h3v3h-3zM0 20h3v3h-3zM4 20h3v3h-3zM20 20h3v3h-3zM24 20h3v3h-3zM4 24h3v3h-3zM8 24h3v3h-3zM12 24h3v3h-3zM16 24h3v3h-3zM20 24h3v3h-3zM12 28h3v3h-3z"/>
+    <path id="stamp" d="M0 0h3v3h-3zM4 0h3v3h-3zM8 0h3v3h-3zM12 0h3v3h-3zM16 0h3v3h-3zM0 4h3v3h-3zM16 4h3v3h-3zM20 4h3v3h-3zM0 8h3v3h-3zM20 8h3v3h-3zM0 12h3v3h-3zM8 12h3v3h-3zM12 12h3v3h-3zM16 12h3v3h-3zM20 12h3v3h-3zM0 16h3v3h-3zM20 16h3v3h-3zM0 20h3v3h-3zM8 20h3v3h-3zM12 20h3v3h-3zM16 20h3v3h-3zM20 20h3v3h-3zM0 24h3v3h-3zM20 24h3v3h-3zM0 28h3v3h-3zM4 28h3v3h-3zM8 28h3v3h-3zM12 28h3v3h-3zM16 28h3v3h-3zM20 28h3v3h-3z"/>
+    <pattern id="dots" patternUnits="userSpaceOnUse" width="7" height="7">
+      <circle cx="3" cy="3" r="1" fill="var(--line)"/>
+    </pattern>
+  </defs>
+  <rect width="360" height="501" rx="16" fill="var(--paper)"/>
+  <text x="17" y="28" class="tag">WALLETS</text>
+  <rect x="89" y="18" width="254" height="11" fill="url(#dots)"/>
+  <text x="53" y="66" class="bold" text-anchor="middle">Borrower</text>
+  <path class="arrow" d="M102 61L123 61m-7 -5l7 5 -7 5M102 61l7 -5m-7 5l7 5"/>
+  <text x="180" y="67" class="bold" text-anchor="middle">Quote Desk</text>
+  <path class="arrow" d="M237 61L258 61m-7 -5l7 5 -7 5M237 61l7 -5m-7 5l7 5"/>
+  <text x="307" y="66" class="bold" text-anchor="middle">Dealers</text>
+  <path class="arrow" d="M180 80V90Q180 98 171 98H88Q79 98 79 108V124m-5 -7l5 7 5 -7"/>
+  <text x="341" y="102" class="tag" text-anchor="end">OFF-CHAIN RFQ</text>
+  <rect class="box" x="14" y="132" width="142" height="103" rx="10"/>
+  <use href="#quote" class="blue" transform="translate(76 145) scale(0.7)"/>
+  <text x="85" y="191" class="bold" text-anchor="middle">Compare offers</text>
+  <text x="85" y="215" class="caption" text-anchor="middle">Signed quotes</text>
+  <path class="arrow" d="M164 184L196 184m-7 -5l7 5 -7 5"/>
+  <rect class="box" x="204" y="132" width="142" height="103" rx="10"/>
+  <use href="#wallet" class="blue" transform="translate(266 145) scale(0.7)"/>
+  <text x="275" y="191" class="bold" text-anchor="middle">Select and sign</text>
+  <text x="275" y="215" class="caption" text-anchor="middle">Borrower approval</text>
+  <text x="17" y="271" class="tag">SOROBAN  /  ONE CLOSE</text>
+  <path class="arrow" d="M275 245L275 282m-5 -7l5 7 5 -7"/>
+  <rect class="box" x="14" y="290" width="142" height="103" rx="10"/>
+  <use href="#blend" class="blue" transform="translate(76 303) scale(0.7)"/>
+  <text x="85" y="349" class="bold" text-anchor="middle">Blend V2</text>
+  <text x="85" y="373" class="caption" text-anchor="middle">Repay, withdraw</text>
+  <path class="arrow" d="M196 342L164 342m7 -5l-7 5 7 5"/>
+  <rect class="box" x="204" y="290" width="142" height="103" rx="10"/>
+  <use href="#guard" class="blue" transform="translate(266 303) scale(0.7)"/>
+  <text x="275" y="349" class="bold" text-anchor="middle">Guard</text>
+  <text x="275" y="373" class="caption" text-anchor="middle">Check terms</text>
+  <path class="arrow" d="M85 402L85 424m-5 -7l5 7 5 -7"/>
+  <rect class="band" x="14" y="433" width="332" height="54" rx="10"/>
+  <use href="#stamp" class="blue" transform="translate(30 447) scale(0.83)"/>
+  <text x="68" y="456" class="bold">Receipt from finalized XDR</text>
+  <text x="68" y="476" class="caption">Compare with Stellar Expert</text>
+</svg>

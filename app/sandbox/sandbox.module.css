@@ -1,0 +1,86 @@
+.examples, .examples a { display: flex; align-items: center; }
+.examples { gap: 16px; }
+.examples a { gap: 4px; min-height: 34px; }
+.examples a:last-child { color: var(--label); }
+.examples a:hover { color: var(--link-hover); }
+.technical .withdrawal { margin-bottom: 8px; color: var(--ink); }
+.tracker { display: grid; align-content: center; gap: 10px; text-align: center; font-size: 16px; min-height: inherit; }
+.track {
+  --track: #bacbe1; --completed: #7594bc; --active: #2563eb;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;
+  list-style: none; padding: 0; width: 100%; height: 5px;
+}
+:global([data-theme="dark"]) .track {
+  --track: #414f63; --completed: #6a86ac; --active: #94bdff;
+}
+.track li { background: var(--track); border-radius: 2px; }
+.track li[data-complete=true] { background: var(--completed); }
+.track li[aria-current] { background: var(--active); }
+@media (prefers-reduced-motion: no-preference) {
+  .track li { transition: background-color var(--color-duration, 180ms) ease; }
+  .track li[data-complete=true] { animation: verified 360ms ease-out; }
+  .track li[aria-current] { position: relative; }
+  .track li[aria-current]::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: white; animation: active 1.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes verified { from { background-color: var(--emerald); } }
+@keyframes active { from { opacity: 0; } to { opacity: .18; } }
+.technical, .comparison { overflow-wrap: anywhere; min-width: 0; font-size: 15px; }
+.technical dl > div { font-size: 15px; line-height: 1.35; }
+.technical dl > div:has(code) { flex-wrap: wrap; }
+.technical dl > div:has(code) dd { margin-left: auto; }
+.transactions { padding-block: 12px; }
+.transactions > div:has(> dd > code) { grid-template-columns: minmax(0, 1fr); }
+.technical dl > div:has(:global(.amount)), .comparison dl > div,
+.snapshots :global(.detail-list) { font-size: 14px; line-height: 1.35; }
+.comparison .columns { padding-block: 12px; }
+.comparison dl > div { min-height: 38px; align-items: center; }
+.comparison dl > div:not(:has(:global(.amount))) { flex-wrap: wrap; }
+.comparison dd { margin-left: auto; }
+.technical :global(.xdr) p { font: 400 12px/1.5 var(--font-mono); color: var(--ink); margin-top: 6px; }
+
+.reference > div, .identity {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+.reference > div { min-height: 36px; margin-bottom: 12px; font-size: 17px; }
+.reference dt, .offer code, .metric { color: var(--label); }
+.reference code { font-size: 14px; }
+.reference :global(.amount) { font-size: 19px; }
+.offers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.offer {
+  min-width: 0; background: var(--inset);
+  border-radius: 14px; text-align: left; padding: 14px; display: flex; flex-direction: column;
+  line-height: 1.25; align-items: stretch;
+}
+.offer:disabled { opacity: 1; }
+.offer:enabled:hover { background: var(--accent-tint); }
+.offer[aria-pressed=true] {
+  background: var(--accent-tint); box-shadow: inset 0 0 0 1px var(--link);
+}
+.offer[aria-pressed=true] .identity { color: var(--link-hover); }
+.identity { font-size: 18px; font-weight: 500; }
+.identity small { font-size: 14px; color: var(--emerald); font-weight: 500; }
+.offer code { font-size: 12px; margin: 3px 0 10px; }
+.metric {
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center;
+  column-gap: 8px; min-height: 32px; font-size: 15px; text-wrap: balance;
+}
+.metric :global(.amount) { font-size: 16px; }
+.issue { color: var(--error); font-size: 14px; padding-block: 6px; }
+button.confirm:disabled { background: var(--inset); color: var(--label); border-color: transparent; }
+@container (max-width: 540px) {
+  .offers { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .offer { padding: 10px 12px; }
+  .offer code { margin: 2px 0 5px; }
+  .metric { min-height: 27px; }
+  .reference > div { margin-bottom: 8px; font-size: 16px; }
+  .reference :global(.amount) { font-size: 17px; }
+}
+/* Narrow single offers and the first few widths that fit a pair. */
+@container (width < 280px) or (540px < width < 580px) {
+  .offer { padding-inline: 9px; }
+  .metric { column-gap: 6px; font-size: 14px; }
+  .metric :global(.amount) { font-size: 15px; }
+}

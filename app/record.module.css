@@ -1,0 +1,141 @@
+.canvas { position: relative; isolation: isolate; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The dialog stays up until navigation commits. Ease in the destination
+     without moving its controls or animating any in-progress review. */
+  .canvas:has([data-verification-source], [aria-label="Settlement"][data-step="ready"]) {
+    animation: arrive 200ms ease-out;
+  }
+}
+@keyframes arrive { from { opacity: .58; } }
+.frame {
+  --pad: clamp(24px, 3.2vw, 40px);
+  --section: clamp(24px, 2.5vw, 32px);
+  width: min(1120px, var(--frame)); margin: auto; padding: 46px 0 68px;
+}
+.intro, .description, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
+.intro { justify-content: space-between; margin-bottom: 30px; }
+.intro h1 { font-size: 43px; }
+.frame:not([data-compact]):has(> .intro) { --pad: clamp(20px, 2vw, 24px); padding-top: 28px; }
+.frame:not([data-compact]) .intro { min-height: 44px; margin-bottom: 24px; }
+.frame:not([data-compact]) .intro h1 { font-size: 36px; font-weight: 500; letter-spacing: -.03em; }
+.frame:not([data-compact]) .actions a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; }
+.description { margin-top: 10px; color: var(--label); font-size: 18px; gap: 8px 14px; }
+.description code { color: var(--ink); }
+.actions { gap: 6px 22px; }
+.actions a, .actions button { font-size: 18px; font-weight: 500; text-decoration: none; }
+.actions a:hover { text-decoration: underline; }
+.copyRow :global(.text-button.copy) {
+  min-width: 6em; min-height: 44px; margin-block: -5px; justify-items: end;
+  background: transparent; color: var(--label); font-size: 15px;
+}
+.copyRow :global(.text-button.copy):focus-visible { outline-offset: 2px; }
+.copyRow :global(.text-button.copy):hover { color: var(--link-hover); }
+.copyRow :global(.text-button.copy[data-copied=true]) { color: var(--emerald); }
+.copyRow :global(.text-button.copy[data-feedback=true][data-copied=false]) { color: var(--error); }
+.frame h2, .balances thead th:first-child {
+  font: 500 23px/1.3 var(--font-text); letter-spacing: -.015em; color: var(--ink);
+}
+.frame h3 { font-weight: 500; font-size: 19px; line-height: 1.3; letter-spacing: -.01em; }
+.frame :global(.tag) { font-size: 16px; }
+.frame :global(.accordion) > button { font-weight: 500; min-height: 62px; }
+.frame :global(.fold) > div > :last-child { margin-bottom: 22px; }
+.frame :global(.fold) :focus-visible { outline-offset: -1px; }
+.frame :global(.amount), .frame :global(.digits) { font-weight: 400; }
+@media (min-width: 380px) {
+  .frame .display :global(.digits) { --digit-tracking: -.025em; font-weight: 300; }
+}
+.frame :global(.asset) { font-size: var(--asset-size, 16px); }
+.sheet { padding-inline: var(--pad); }
+.section { padding-block: var(--section); }
+.section + .section { border-top: 1px solid var(--line); }
+.fields, .identifiers { font-size: 18px; }
+.fields > div, .identifiers > div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px;
+  padding-block: 7px;
+}
+.fields dt, .identifiers dt, .balances tbody th { color: var(--label); font-weight: 400; }
+.fields dd, .identifiers dd { min-width: 0; overflow-wrap: anywhere; }
+.fields dd { text-align: right; flex-shrink: 0; max-width: 100%; }
+.fields :global(.term) { text-align: left; }
+.identifiers > div { display: grid; grid-template-columns: minmax(150px, 20%) minmax(0, 1fr); }
+.identifiers dd { line-height: 1.25; }
+.identifiers :global(.transaction-links) { justify-content: space-between; }
+.identifiers code { font-size: 14px; }
+.identifiers :global(.raw) { font-size: 16px; }
+.evidence :global(.transaction-links .raw) { color: var(--label); }
+.evidence :global(.transaction-links .raw:hover) { color: var(--ink); }
+.balances { border-collapse: collapse; width: 100%; text-align: right; font-size: 18px; }
+.balances th, .balances td { padding: 0; }
+.balances th:first-child { text-align: left; }
+.balances thead th { padding-bottom: 14px; }
+.balances tbody tr { border-top: 1px solid var(--line); }
+.balances tbody th, .balances td { height: 46px; padding-block: 6px; }
+.balances td { padding-left: 12px; }
+.balances :global(.term) { text-align: left; }
+.empty { max-width: 660px; margin: auto; padding: var(--pad); display: grid; gap: 16px; justify-items: start; }
+.empty h1 { font-size: 36px; }
+.empty p { overflow-wrap: anywhere; }
+.empty .actions { margin-top: 6px; }
+.frame[data-compact] { --pad: 28px; max-width: 640px; }
+.frame[data-compact] .intro { margin-bottom: 20px; }
+.frame[data-compact] .intro h1 { font-size: 38px; }
+.frame[data-compact] .description { font-size: 16px; margin-top: 6px; }
+.frame[data-compact] .actions { gap: 6px 16px; }
+.frame[data-compact] .actions :is(a, button) { font-size: 16px; }
+.frame[data-compact] :global(.accordion) > button { min-height: 52px; font-size: 16px; }
+.frame[data-compact] :global(.accordion) code { color: var(--ink); }
+.frame[data-compact] :global(.fold) > div > :last-child { margin-bottom: 16px; }
+
+@media (max-width: 940px) {
+  .frame:not([data-compact]):has(> .intro) { max-width: 548px; }
+}
+@media (max-width: 860px) {
+  .frame { padding-block: 30px 44px; }
+  .intro { margin-bottom: 20px; }
+  .identifiers > div { grid-template-columns: 1fr; }
+  .evidence > div { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .evidence dd, .evidence :global(.transaction-links) { display: contents; }
+  .evidence :global(.raw) { grid-row: 1; grid-column: 2; padding-block: 4px; }
+  .evidence :global(.explorer) { grid-row: 2; grid-column: 1 / -1; line-height: 1.25; }
+  .identifiers code { font-size: 13px; }
+}
+@media (max-width: 600px) {
+  .frame:not([data-compact]):has(> .intro) { --pad: 16px; padding-top: 14px; }
+  .frame:not([data-compact]) .intro { margin-bottom: 18px; }
+  .frame:not([data-compact]) .intro h1 { font-size: 27px; }
+  .frame[data-compact] { --pad: clamp(14px, 4vw, 20px); }
+  .frame[data-compact] .intro { margin-bottom: 14px; gap: 6px 14px; }
+  .frame[data-compact] .intro h1 { font-size: 32px; }
+  .frame[data-compact] .actions :is(a, button) { font-size: 15px; }
+  .frame[data-compact] :global(.accordion) > button { min-height: 48px; }
+  .frame { --pad: 18px; --section: 20px; padding-block: 23px 40px; }
+  .intro { gap: 8px; margin-bottom: 16px; }
+  .intro h1, .empty h1 { font-size: 35px; }
+  .description { font-size: 17px; margin-top: 8px; gap: 6px 10px; }
+  .actions a, .actions button { font-size: 17px; }
+  .frame h2, .balances thead th:first-child { font-size: 20px; }
+  .frame h3 { font-size: 17px; }
+  .frame :global(.tag) { font-size: 15px; padding: 5px 10px; gap: 6px; }
+  .frame :global(.asset) { font-size: var(--asset-size, 15px); }
+  .frame :global(.accordion) > button { font-size: 17px; min-height: 54px; gap: 10px; }
+  .frame :global(.fold) > div > :last-child { margin-bottom: 16px; }
+  .sheet { border-radius: 16px; }
+  .fields, .identifiers { font-size: 17px; }
+  .identifiers code { font-size: 12.5px; }
+  .identifiers :global(.raw) { font-size: 15px; }
+  .balances { font-size: 16px; }
+  .balances thead th { padding-bottom: 11px; }
+  .balances tbody th, .balances td { height: 42px; }
+  .balances td { font-size: 14.5px; padding-left: 8px; }
+  .balances thead th:first-child { font-size: 18px; }
+}
+@media (max-width: 380px) {
+  .frame { --pad: 14px; }
+  .fields > div { column-gap: 8px; }
+  .balances td { font-size: 14px; padding-left: 8px; }
+  .balances tbody th { font-size: 15px; }
+}
+@media (max-width: 350px) {
+  .balances td { font-size: 13px; }
+  .balances tbody th, .frame :global(.asset) { font-size: 14px; }
+}

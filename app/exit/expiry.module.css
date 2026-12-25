@@ -1,0 +1,59 @@
+.row {
+  --width: 148px;
+  position: relative; border-top: 1px solid var(--line); padding-top: 10px;
+  color: var(--secondary); font-size: 15px;
+}
+.row summary {
+  min-height: 44px; width: fit-content; max-width: calc(100% - var(--width) - 6px);
+  justify-content: start; gap: 9px; line-height: 1.2; padding-inline-end: 4px; user-select: none;
+}
+.row details > summary::after {
+  content: ""; min-width: 0; width: 6px; height: 6px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg); transition: transform 200ms ease-out;
+}
+.row details[open] > summary::after { content: ""; transform: translateY(2px) rotate(225deg); }
+.row dl { display: grid; gap: 6px; padding-block: 9px 5px; font-size: 14px; }
+.row dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 12px; }
+.row dd { color: var(--ink); }
+.row .picker { position: absolute; top: 10px; right: 0; width: var(--width); }
+.picker button {
+  display: flex; width: 100%; align-items: center; justify-content: space-between;
+  min-height: 44px; padding-inline: 16px 13px; border-radius: 24px; font-size: 15px;
+  color: var(--ink); background: var(--inset); border: 1px solid var(--line);
+}
+.picker button:is(:hover, [aria-expanded=true]) { border-color: var(--line-hover); background: var(--accent-tint); }
+.picker svg { color: var(--label); transition: transform 180ms ease-out; }
+.picker button[aria-expanded=true] svg { transform: rotate(180deg); color: var(--link); }
+.picker ul {
+  margin: 0; padding: 4px; list-style: none; border: 1px solid var(--control-line);
+  position: absolute; inset: calc(100% + 6px) 0 auto; z-index: 3;
+  background: var(--surface); border-radius: 16px; box-shadow: 0 10px 32px rgb(7 20 44 / 15%);
+  transform-origin: right top; transform: translateY(-4px) scale(.96);
+  visibility: hidden; opacity: 0; transition: transform 190ms ease-out, opacity 180ms ease-out, visibility 190ms;
+}
+.picker ul[data-above] {
+  inset-block: auto calc(100% + 6px); transform-origin: right bottom; transform: translateY(4px) scale(.96);
+}
+.picker[data-popover-open=true] ul { opacity: 1; visibility: visible; transform: none; }
+.picker li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px;
+  min-height: 44px; border-radius: 12px; cursor: pointer; transition: background-color 140ms ease-out;
+}
+.picker li[aria-selected=true], .picker li svg { color: var(--link-hover); font-weight: 500; }
+.picker li[data-active=true] { background: var(--inset); color: var(--ink); }
+@media (max-width: 405px) {
+  .row { --width: 130px; font-size: 14px; }
+  .picker button { padding-inline: 12px 9px; font-size: 14px; }
+  .row summary { gap: 6px; }
+}
+/* Reserve the same space for either pool. The open list overlays the card. */
+.picker[data-compact] {
+  position: relative; flex: 0 0 126px; color: var(--secondary); font-size: 14px; white-space: nowrap;
+}
+.picker[data-compact] button { min-height: 36px; padding-inline: 12px 9px; font-size: inherit; font-weight: 500; }
+.picker[data-compact] ul { inset-inline: 0 auto; min-width: 144px; transform-origin: left top; }
+.picker[data-compact] ul[data-above] { transform-origin: left bottom; }
+@media (forced-colors: active) {
+  .picker li[data-active=true] { outline: 1px solid Highlight; }
+}

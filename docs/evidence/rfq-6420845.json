@@ -1,0 +1,58 @@
+{
+  "network": "Stellar Testnet",
+  "preflight": {
+    "ledger": 6420775,
+    "ledgerTime": "2026-12-24T15:52:14.000Z",
+    "borrowerSpendableUsdc": "0.0000000",
+    "directWithdrawals": [
+      {
+        "amount": "23.8095891",
+        "status": "REJECTED",
+        "fromPool": true,
+        "type": "InvalidHf",
+        "code": 1205
+      },
+      {
+        "amount": "25.2000000",
+        "status": "REJECTED",
+        "fromPool": true,
+        "type": "InvalidHf",
+        "code": 1205
+      },
+      {
+        "amount": "25.0000000",
+        "status": "REJECTED",
+        "fromPool": true,
+        "type": "InvalidHf",
+        "code": 1205
+      }
+    ],
+    "offers": [
+      {
+        "dealer": "Dealer 1",
+        "payoutXlm": "25.2000000",
+        "unsignedSimulation": "passed"
+      },
+      {
+        "dealer": "Dealer 2",
+        "payoutXlm": "25.0000000",
+        "unsignedSimulation": "passed"
+      }
+    ]
+  },
+  "settlement": {
+    "ledger": 6420845,
+    "closedAtUTC": "2026-12-24T15:58:04.000Z",
+    "txHash": "022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a",
+    "quoteHash": "2ccd7c64b4cd3f80155532cec6b351ebb4f59d87ee87d3472c7d0aaa3974c0ad",
+    "dealer": "Dealer 2",
+    "verificationSource": "live_rpc"
+  },
+  "balanceCheck": {
+    "ledger": 6421019,
+    "dealer1DeltaStroops": {
+      "xlm": "0",
+      "usdc": "0"
+    }
+  }
+}

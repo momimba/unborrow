@@ -1,0 +1,184 @@
+// No RPC, wallet, coordinator or .local files required. Verify only the
+// reviewed public files, with no arbitrary paths supplied by the manifest.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { lstatSync, readFileSync } from "node:fs";
+import { Address, hash, Keypair, scValToNative, StrKey, Transaction, xdr } from "@stellar/stellar-sdk";
+import { archivedRecord } from "../lib/archive.ts";
+import { addr, invocation } from "../lib/codec.ts";
+import { marketFor, v2, v21 } from "../lib/exit/market.ts";
+import { ice } from "../lib/on-ice.ts";
+import { decodeCancellation, txId, verifyEnvelope } from "../lib/proof.ts";
+import { bundledReceipts, receipt, verifySaved } from "../lib/receipts.ts";
+import { amount, GUARD, GUARD_WASM, NETWORK, POOL, POOL_WASM } from "../lib/terms.ts";
+
+const load = path => JSON.parse(readFileSync(path, "utf8"));
+const sums = readFileSync("records/archives.sha256", "utf8").trimEnd().split("\n");
+const seen = new Set();
+const decoded = new Map();
+const counts = { v2: 0, onIce: 0, v21: 0 };
+const v21Hash = "9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5";
+assert.equal(v21.guard, "CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC");
+assert.equal(v21.pool, "CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q");
+const secret = /\bS[A-Z2-7]{55}\b|vercel_blob_rw_|cq_sandbox|-----BEGIN [^\n]*PRIVATE KEY|Bearer\s|"(?:signedEntry|privateKey|secret|tokenHash|cookie|session|idempotency|borrowerKey|dealerKeys)"\s*:/;
+
+function checkRecord(saved) {
+  assert.deepEqual(Object.keys(saved).sort(), [
+    "envelopeXdr", "ledger", "network", "resultMetaXdr", "resultXdr", "status", "txHash",
+  ]);
+  assert.equal(saved.network, NETWORK);
+  const rec = archivedRecord(saved);
+  for (const k of ["envelopeXdr", "resultXdr", "resultMetaXdr"]) {
+    assert.equal(rec[k].toXdr("base64"), saved[k]);
+    assert(!secret.test(Buffer.from(saved[k], "base64").toString("latin1")));
+  }
+  const tx = new Transaction(rec.envelopeXdr, NETWORK);
+  assert.equal(txId(tx), saved.txHash);
+  assert.equal(tx.operations.length, 1);
+  assert.equal(tx.signatures.length, 1);
+  verifyEnvelope(tx, tx.source);
+  return { rec, tx };
+}
+
+for (const line of sums) {
+  const match = /^([a-f0-9]{64})  (evidence\/on-ice-rehearsal\.json|records\/(?:receipts\/[a-z0-9-]+|sandbox\/tight|guard-checks|on-ice-status)\.json)$/.exec(line);
+  assert(match, "Unknown artifact path");
+  const [, digest, path] = match;
+  assert(!seen.has(path) && lstatSync(path).isFile());
+  seen.add(path);
+  const bytes = readFileSync(path);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), digest, path);
+  assert(!secret.test(bytes.toString("utf8")), path);
+  if (!path.startsWith("records/receipts/")) continue;
+  const saved = load(path);
+  const { tx } = checkRecord(saved);
+  const { txHash: h } = saved;
+  assert(!decoded.has(h));
+  assert.deepEqual(saved, bundledReceipts.find(r => r.txHash === h));
+  assert.deepEqual(tx.operations[0].auth.map(e => e.credentials.type).sort(),
+    ["sorobanCredentialsAddressV2", "sorobanCredentialsSourceAccount"]);
+  const result = verifySaved(h, saved);
+  let lookups = 0;
+  assert.deepEqual(await receipt(h, true, async () => { lookups++; }), result);
+  assert.equal(lookups, 0);
+  assert.equal(result.verificationSource, "saved_archive");
+  assert.equal(result.residualDebt, "0");
+  assert.equal(result.residualShares, "0");
+  assert(BigInt(tx.fee) >= BigInt(result.networkFee.debitStroops));
+  assert.equal(BigInt(result.networkFee.debitStroops) - BigInt(result.networkFee.refundStroops), BigInt(result.fee));
+  assert.equal(BigInt(result.debtSpent) + BigInt(result.refund), BigInt(result.terms.cap));
+  const { guard, pool } = result.terms;
+  if (h === ice.hash) {
+    assert.equal(path, "records/receipts/on-ice.json");
+    assert.equal(guard, ice.guard);
+    assert.equal(pool, ice.pool);
+    counts.onIce++;
+  } else {
+    // Match the exact pair, including which archive may use it. A known
+    // Guard with another market's pool is never a valid combination.
+    const expected = h === v21Hash ? v21 : v2;
+    assert.equal(marketFor(saved.network, guard), expected);
+    assert.equal(pool, expected.pool);
+    if (expected === v21) {
+      assert.equal(path, "records/receipts/blend-v21-6425671.json");
+      assert.equal(digest, "d9fb01677f0f02583a8e1e62bbc8466e327dac24b32635c39b97cf10f362575b");
+      assert.equal(result.ledger, 6425671);
+      assert.equal(tx.fee, "520481");
+      assert.equal(result.terms.cap, "90500000");
+      assert.equal(result.debtSpent, "90003207");
+      assert.equal(result.refund, "496793");
+      assert.equal(result.payout, "225000000");
+      assert.equal(result.networkFee.stroops, "410694");
+      assert.equal(result.collateral.remaining, "135101530");
+      assert.deepEqual(result, load("docs/evidence/receipt-6425671.json"));
+      counts.v21++;
+    } else counts.v2++;
+  }
+  decoded.set(h, result);
+  console.log(path, result.ledger, h);
+}
+assert.deepEqual(counts, { v2: 15, onIce: 1, v21: 1 });
+assert.equal(seen.size, 21);
+assert.equal(decoded.size, 17);
+assert.equal(decoded.size, bundledReceipts.length);
+
+const guard = load("records/guard-checks.json");
+checkRecord(guard.cancellation);
+assert.equal(guard.guard, GUARD);
+assert.equal(guard.wasmHash, GUARD_WASM);
+assert.equal(decodeCancellation(archivedRecord(guard.cancellation)).txHash, guard.cancellation.txHash);
+assert.equal(guard.failures.length, 5);
+assert.deepEqual(guard.rejection.before, guard.rejection.after);
+assert.match(guard.rejection.error, /#8\)/);
+const tight = load("records/sandbox/tight.json");
+assert.equal(decoded.get(tight.after.txHash).quoteHash, tight.quoteHash);
+
+// The public counterparty address comes from the original RFQ observation.
+// Check the executed close for participation without exporting the other
+// quote, an auth entry, the quote-store rows or any session information.
+const losing = "GAF4GCXFYEZSPCFZ4MFUKT5LIBYVESCV7SU3V6D7ZXVLJNZKBSTQR6KJ";
+const rfq = load("records/receipts/rfq.json");
+const winner = decoded.get(rfq.txHash);
+assert.equal(winner.terms.dealer, "GCKKDZA6NWDQCEH4RXWUJE7NFF7TFDDC3ANUELCSMJNPRKKVUIUCGY72");
+assert.equal(winner.quoteHash, "48a4798f82de5b6dbeec32e9eff49c0fee9af228bb3a6773663333dc34aecc70");
+assert.notEqual(winner.networkFee.payer, losing);
+const op = archivedRecord(rfq).resultMetaXdr.value.operations[0];
+assert(!op.events.some(e => e.body.value.topics.some(t => t.equals(addr(losing)))));
+for (const change of op.changes) {
+  const row = change.type === "ledgerEntryRemoved" ? change.value : change.value.data;
+  if (row.type === "account" || row.type === "trustline")
+    assert(!row.value.accountId.equals(Keypair.fromPublicKey(losing).xdrAccountId()));
+}
+
+const rehearsal = load("evidence/on-ice-rehearsal.json");
+const { testnet, settlement, provenance } = rehearsal;
+assert.equal(provenance.publicPool, POOL);
+assert.equal(provenance.publicGuard, GUARD);
+assert.equal(provenance.guardWasmSha256, GUARD_WASM);
+assert.equal(provenance.blendWasmSha256, POOL_WASM);
+assert.equal(testnet.pool, ice.pool);
+assert.equal(testnet.guard, ice.guard);
+assert.equal(testnet.transactions.close.txHash, ice.hash);
+const close = decoded.get(ice.hash);
+assert.equal(close.ledger, testnet.transactions.close.ledger);
+assert.equal(close.quoteHash, ice.quote);
+for (const [raw, shown] of [
+  [close.fee, settlement.borrowerFeeXLM], [close.payout, settlement.dealerPayoutXLM],
+  [close.debtSpent, settlement.spentUSDC], [close.refund, settlement.refundUSDC],
+  [close.collateral.remaining, settlement.leftInBlendXLM], [close.residualDebt, settlement.residualUSDC],
+]) assert.equal(amount(raw), shown);
+assert.equal(close.residualShares, settlement.debtShares);
+
+// Validate the separately signed set_status operation and both actual
+// contract-instance changes. The rejected calls on the page are simulations.
+const { rec, tx } = checkRecord(load("records/on-ice-status.json"));
+assert.equal(rec.txHash, testnet.transactions.setOnIce.txHash);
+assert.equal(rec.ledger, testnet.transactions.setOnIce.ledger);
+assert(rec.ledger < close.ledger);
+const status = invocation(ice.pool, "set_status", [xdr.ScVal.scvU32(3)]);
+const [set] = tx.operations;
+assert.equal(set.type, "invokeHostFunction");
+assert(!set.source && set.func.invokeContract.equals(status.function.contractFn));
+assert.equal(set.auth.length, 1);
+assert(set.auth[0].credentials.type === "sorobanCredentialsSourceAccount" && set.auth[0].rootInvocation.equals(status));
+const meta = rec.resultMetaXdr.value;
+assert.equal(meta.operations.length, 1);
+const [{ changes, events }] = meta.operations;
+const success = new xdr.InvokeHostFunctionSuccessPreImage({ events, returnValue: meta.sorobanMeta.returnValue });
+assert.equal(rec.resultXdr.result.type, "txSuccess");
+assert.equal(rec.resultXdr.result.value[0].value.value.value.toString(), xdr.encodeBytes(hash(success.toXdr()), "hex"));
+assert.equal(events.length, 1);
+assert.equal(StrKey.encodeContract(events[0].contractId.toBytes()), ice.pool);
+assert.deepEqual(events[0].body.value.topics.map(t => scValToNative(t)), ["set_status", tx.source]);
+assert.equal(scValToNative(events[0].body.value.data), 3);
+assert.deepEqual(changes.map(c => c.type), ["ledgerEntryState", "ledgerEntryUpdated"]);
+for (const [i, change] of changes.entries()) {
+  const data = change.value.data.value;
+  assert.equal(Address.fromScAddress(data.contract).toString(), ice.pool);
+  assert.equal(data.key.type, "scvLedgerKeyContractInstance");
+  assert.equal(data.val.value.executable.wasmHash.toString(), POOL_WASM);
+  const fields = new Map(data.val.value.storage.map(k => [scValToNative(k.key), scValToNative(k.val)]));
+  assert.equal(fields.get("Admin"), tx.source);
+  assert.equal(fields.get("Config").status, i ? 3 : 0);
+}
+console.log("Verified", decoded.size, "closes (15 V2, 1 On Ice, 1 V2.1), isolated status change, cancellation and supporting observations offline.");

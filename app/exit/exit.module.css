@@ -1,0 +1,520 @@
+.columns {
+  --pad: clamp(22px, 2.1vw, 30px);
+  --form-gap: 16px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px; align-items: start; font-size: 16px;
+}
+.info, .panel, .form > *, .stack > * { min-width: 0; }
+.columns .panel, .info { padding: var(--pad); }
+.columns h3, .columns .panel h3 { font-weight: 500; font-size: 27px; letter-spacing: -.025em; }
+.columns h3 + p { margin-top: 9px; font-size: 16px; }
+.columns[data-checking] :is(.info, .panel) { display: flex; flex-direction: column; min-height: 210px; }
+.placeholder { flex: 1; display: grid; gap: 12px; margin-top: 18px; }
+.placeholder::before, .placeholder::after {
+  content: ""; min-height: 42px; background: var(--inset); border-radius: 12px;
+}
+.position .placeholder { grid-template-columns: repeat(2, 1fr); align-content: start; }
+.position .placeholder::before, .position .placeholder::after { min-height: 82px; }
+.intro > p, .columns .stack h3 + p { line-height: 1.4; }
+.marketPair, .balances {
+  display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap;
+}
+.marketPair > div, .balances > div {
+  padding: 16px; flex: 1 1 0; border-radius: 14px; background: var(--inset);
+}
+.marketPair dt, .balances dt { font-size: 15px; color: var(--secondary); }
+.marketPair dd { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 500; margin-top: 12px; }
+.marketPair :global(.coin), .entry :global(.coin) {
+  width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px var(--control-line);
+}
+.marketPair :global(.coin) { width: 32px; height: 32px; }
+.market { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; }
+.market > button { margin-left: auto; }
+.protocol {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 7px;
+  background: var(--inset); color: var(--secondary); font-size: 14px; line-height: 1.4; font-weight: 500;
+}
+.shortAddress { display: inline-flex; gap: 5px; align-items: center; }
+.utility {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: var(--secondary);
+  min-height: 38px; border-radius: 8px; font-size: 15px; font-weight: 500; text-decoration: none;
+}
+.utility:is(:hover, :focus-visible):not(:disabled) { color: var(--link-hover); }
+.market .utility { color: var(--link); }
+.info > .utility {
+  margin-top: var(--form-gap); min-height: 48px; width: 100%; background: var(--inset);
+  border-radius: 100px; color: var(--ink); font-size: 16px;
+}
+.info > .utility:is(:hover, :focus-visible):not(:disabled) { background: var(--accent-tint); }
+.balances { margin-top: 16px; }
+.balances > div { flex-basis: max-content; }
+.balances dd { margin-top: 6px; }
+.balances :global(.amount) { font-size: clamp(22px, 1.95vw, 28px); --coin-size: 23px; }
+.position > .rows { margin-top: 14px; border: 0; padding: 0; }
+.position > .rows > div { min-height: 42px; font-size: 17px; }
+.position > .rows > div + div { border-top: 1px solid var(--line); }
+.coverage, .stale {
+  display: flex; gap: 10px; align-items: center; margin-top: 14px; border-radius: 12px; padding: 12px 14px;
+  color: var(--amber); background: var(--amber-tint); font-weight: 500;
+}
+.coverage[data-covered=true] { color: var(--emerald); background: var(--emerald-tint); }
+.coverage[data-covered=dealer] { color: var(--secondary); background: none; padding-inline: 0; }
+.stale { background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); }
+.disclosure { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 8px; }
+.detailBody { display: flow-root; }
+.disclosure > summary { color: var(--ink); font-size: 16px; font-weight: 500; user-select: none; }
+.disclosure > summary::after {
+  content: ""; color: var(--label); width: 7px; min-width: 0; height: 7px; margin-right: 5px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg); transition: transform 200ms ease-out;
+}
+.disclosure[open] > summary::after { content: ""; transform: translateY(2px) rotate(225deg); }
+.groupTitle { font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 2px; margin-top: 14px; }
+.disclosure .rows { margin: 6px 0 0; padding: 0 0 10px; border: 0; border-bottom: 1px solid var(--line); }
+.disclosure .rows :is(dt,dd), .disclosure p { font-size: 15px; }
+.disclosure .rows :global(.amount) { font-size: 15px; }
+.disclosure p { margin-top: 10px; }
+.contracts { display: grid; gap: 14px; margin-top: 14px; }
+.contracts dt { font-size: 15px; color: var(--label); }
+.contracts dd { display: grid; align-items: center; grid-template-columns: 1fr auto; gap: 6px; margin-top: 2px; }
+.contracts code { font-size: 12.5px; }
+dialog.recovery { padding: 24px; width: min(440px, 100% - 32px); }
+dialog.recovery h2 { font-size: 23px; margin-bottom: 22px; }
+.recovery .lookup { font-size: 16px; }
+.lookup > h3 { margin-bottom: 20px; }
+.lookup > :global(.button) { margin-top: 12px; }
+.publicLookup { border-top: 1px solid var(--line); padding-top: 22px; }
+.inspect { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.inspect :global(.button) { min-height: 44px; padding: 8px 20px; font-size: 16px; font-weight: 500; }
+.panel {
+  padding: clamp(22px, 2.2vw, 32px);
+  font-size: 16px; overflow-wrap: anywhere;
+}
+.panel :is(h2,h3) { font-size: 27px; }
+.panel h3[tabindex] { scroll-margin-block-start: 28px; outline: none; }
+.panel :global(.notice), .panel > .error { margin-block: 12px; }
+.panel :global(.text-button) { font-size: 16px; }
+.stack, .form { display: grid; gap: 18px; }
+.stack { gap: 22px; }
+.lookup :global(.address-field):has(textarea:focus) { outline-offset: -2px; }
+:global([data-theme="light"]) .lookup :global(.address-field):has(textarea[aria-invalid=false]:not(:focus)) {
+  box-shadow: inset 0 0 0 1px #b5c5df;
+}
+:global([data-theme="light"]) .lookup :global(.address-field) textarea::placeholder { color: #35465e; }
+/* Keep two lines for a full key. Only the wider lookup can fit Paste alongside them. */
+@media (min-width: 941px) {
+  .columns[data-entry], .columns[data-paired]:not([data-unfolding], :has([data-uncertain])) { align-items: stretch; }
+  .info { display: flex; flex-direction: column; }
+  .columns[data-paired] .position > .rows { display: grid; flex: 1; }
+  .columns[data-paired] .position > :global(.spread),
+  .columns[data-paired] .stack > :global(.spread):first-child, .limits .title { min-height: 38px; }
+  .columns[data-paired] .panel { display: flex; flex-direction: column; }
+  .columns[data-paired] .panel > :is(.stack, .limits) { flex: 1; align-content: space-between; }
+  .columns[data-paired] .disclosure { padding-top: 10px; }
+  .marketPair { margin-top: 22px; display: grid; flex: 1; grid-template-rows: 1fr 1fr; }
+  .marketPair > div {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 22px; min-height: 76px;
+  }
+  .marketPair dt { font-size: 18px; }
+  .marketPair dd { margin-top: 0; gap: 12px; min-width: 102px; }
+  .marketPair :global(.coin) { width: 36px; height: 36px; }
+  .lookup :global(.address-field) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px;
+    padding-block: 8px 10px;
+  }
+  .lookup :global(.address-field .spread) { display: contents; }
+  .lookup :global(.address-field) label { font-size: 14px; line-height: 20px; }
+  .lookup :global(.address-field) button { grid-area: 1 / 2 / 3; align-self: center; }
+  .lookup :global(.address-field) textarea { min-width: 0; min-height: 44px; line-height: 1.3125; }
+}
+.lookup p, .form p, .dealer .panel p { font-size: 15px; line-height: 1.4; }
+.lookup > textarea {
+  display: block; resize: none; width: 100%; margin: 6px 0 8px; padding: 13px 15px;
+  background: var(--inset); border: 0; border-radius: 12px; field-sizing: content;
+  font: 400 16px/1.5 var(--font-mono); overflow-wrap: anywhere; min-height: calc(2lh + 26px);
+}
+.lookup > textarea:focus, .entry:focus-within {
+  outline: 2px solid var(--focus); outline-offset: 2px; background: var(--field-focus);
+}
+.entry:has([aria-invalid=true]) { box-shadow: inset 0 0 0 1px var(--error); }
+.error, .cancel { color: var(--error); }
+.cancel { width: fit-content; min-height: 40px; }
+.cancel:hover { text-decoration: underline; }
+.rows time { white-space: nowrap; }
+.rows dt { color: var(--label); font-size: 16px; }
+.rows { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
+.stack .rows { margin: 0; }
+.rows > div, .hint {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px;
+}
+.rows > div { min-height: 36px; padding-block: 5px; font-size: 16px; }
+.rows dd { margin-inline-start: auto; text-align: right; max-width: 100%; overflow-wrap: anywhere; }
+.rows :global(.amount), .hint :global(.amount) { font-size: inherit; }
+.form { gap: 14px; }
+.form label { display: block; }
+
+.entry {
+  display: flex; min-height: 54px; align-items: center; gap: 8px; margin-top: 7px;
+  background: var(--inset); border-radius: 12px; padding-inline: 14px;
+}
+.entry input {
+  outline: none; border: none; padding: 0; min-width: 0; flex: 1;
+  background: transparent; color: var(--ink); font: inherit; font-size: 21px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.entry input::placeholder { color: var(--quiet); }
+.entry > span { display: inline-flex; align-items: center; gap: 7px; }
+.hint { color: var(--label); font-size: 14px; min-height: 26px; padding-top: 4px; }
+.hint :global(.text-button) { font-size: 14px; min-height: 28px; margin-block: -3px; }
+.form .error { margin-top: 6px; }
+.invite {
+  display: grid; align-content: center; gap: 5px;
+  background: var(--inset); border-radius: 14px; padding: 16px;
+}
+.invite strong { font-size: 21px; font-weight: 500; }
+.requestKey {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 4px 12px; flex-wrap: wrap;
+}
+.requestKey dt { color: var(--label); }
+.requestKey dd { margin-left: auto; }
+.actions { display: grid; gap: 10px; }
+.requestHeading > div, .requestFooter, .requestFooter > div {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px;
+}
+.countBadge {
+  color: var(--link-hover); background: var(--accent-tint); padding: 3px 9px;
+  line-height: 1.4; font-weight: 500; font-size: 14px; border-radius: 7px;
+}
+.refresh { font-size: 15px; color: var(--secondary); min-height: 38px; margin-left: auto; }
+.refresh:hover, .refresh:focus-visible { color: var(--link-hover); }
+.refresh svg { display: none; }
+.stack:has(.invite) { gap: 16px; }
+@media (min-width: 941px) {
+  .columns[data-paired] .panel > .stack:has(.invite) {
+    align-content: stretch;
+    grid-template-rows: auto auto auto 1fr auto;
+  }
+  .columns:has(.invite) .balances > div, .invite { min-height: 98px; }
+  .stack:has(.invite) .actions { align-content: center; gap: 12px; }
+  .stack:has(.invite) .requestFooter { padding-top: 10px; }
+  .stack:has(.invite) .requestFooter > div { min-height: 44px; }
+}
+.stack.compared { gap: 16px; }
+.compared .actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr)); gap: 12px; }
+.compared .actions :global(.button) { font-size: 16px; padding-inline: 8px; font-weight: 500; gap: 8px; }
+.compared .actions + section { padding-top: 12px; border-top: 1px solid var(--line); }
+.requestFooter { border-top: 1px solid var(--line); padding-top: 12px; justify-content: space-between; }
+.requestFooter > div { gap: 2px; }
+.requestFooter .utility { color: var(--link); }
+.requestFooter .cancel { font-size: 15px; }
+.requestFooter .cancel:only-child { margin-inline: auto; }
+@media (max-width: 500px) {
+  .requestHeading .refresh { width: 40px; min-height: 40px; display: grid; place-items: center; }
+  .refresh svg { display: block; }
+  .refresh span { display: none; }
+  .requestHeading > div { column-gap: 6px; }
+  .countBadge { padding-inline: 7px; font-size: 13px; }
+  .compared .actions { gap: 10px; }
+  .requestFooter { column-gap: 4px; }
+  .requestFooter .utility, .requestFooter .cancel { font-size: 14px; }
+}
+@media (max-width: 365px) {
+  .requestFooter .utility svg { display: none; }
+}
+.columns h4 { margin: 0; font-size: 20px; font-weight: 500; }
+.position .disclosure + .disclosure { margin-top: 6px; }
+.columns[data-priority]:not([data-paired]) .position h3 { font-size: 23px; }
+.columns[data-priority] .position > .rows > div { font-size: 16px; }
+.columns[data-priority] .position .balances :global(.amount) { font-size: 20px; --coin-size: 19px; }
+@media (min-width: 941px) {
+  .columns[data-paired] .panel > .compared { align-content: stretch; grid-template-rows: auto auto 1fr; }
+  .compared .requestFooter { padding-top: 10px; min-height: 55px; }
+  .columns[data-paired][data-priority] .position > .rows { grid-auto-rows: 1fr; }
+  .columns[data-paired][data-priority] .position > .disclosure + .disclosure { margin-top: 0; }
+}
+.artifact { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow-y: auto; font-size: 13px; }
+.dealer {
+  width: min(548px, var(--frame)); margin: 0 auto; padding-block: clamp(24px, 5svh, 48px) 48px;
+  overflow-anchor: none;
+}
+.dealer > :global(.spread) { margin-bottom: 20px; }
+.dealer h1 { font-size: clamp(29px, 3vw, 36px); font-weight: 500; }
+.dealer > :global(.spread) button { font-size: 16px; }
+.dealer .panel > p { margin-top: 8px; }
+.dealer .columns { --pad: 24px; --section-gap: 14px; --funding-size: 175px; }
+.dealer .panel h2 { font-weight: 500; }
+.requestBadges { display: flex; align-items: center; gap: 8px; }
+.dealer:not([data-quoting]) .columns { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 941px) {
+  .dealer[data-quoting] { width: min(1120px, var(--frame)); }
+  .dealer .panel > :global(.spread), .pricing > :global(.spread) { min-height: 38px; }
+  .dealer [data-desk-card=start] [data-card-viewport] > div {
+    display: flex; flex-direction: column; min-width: 0;
+  }
+  .dealer [data-desk-card=start][data-moving] [data-card-viewport] > div { height: auto; }
+  .dealer .position { flex: 1; }
+  /* The left snapshot keeps its layout while the right panel rechecks funding. */
+  .dealer[data-quoting] .balances { margin-top: var(--section-gap); min-height: var(--funding-size); }
+  .dealer .balances > div { display: grid; align-content: center; }
+  .dealer .position .disclosure summary { min-height: 48px; }
+  .dealer .columns[data-paired]:has(details[open]) { align-items: start; }
+  .dealer .pricing { flex: 1; display: flex; flex-direction: column; }
+  .dealer .pricing .form { flex: 1; align-content: space-between; }
+  .dealer .pricing > :global(.button) { margin-top: auto; }
+}
+.status {
+  display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 7px;
+  color: var(--secondary); background: var(--inset); font-size: 14px; font-weight: 500;
+}
+.status[data-ready=true] { color: var(--emerald); background: var(--emerald-tint); }
+.connect { display: grid; gap: 12px; margin-top: 20px; }
+.disclosure .detailBody > .rows:last-child { padding-bottom: 0; border: 0; }
+.pricing { display: grid; gap: var(--section-gap); }
+.pricing .rows { margin: 0; padding: 0; border: 0; }
+.pricing > *, .pricing .form { min-width: 0; }
+.pricing p, .stack p { font-size: 15px; line-height: 1.4; }
+.responseNote { text-align: center; text-wrap: balance; }
+.responseNote > span { display: block; }
+.pricing .balanceCheck { margin-block: auto; }
+.pricing .balanceCheck > div { min-height: 46px; }
+.pricing .balanceCheck > div + div { border-top: 1px solid var(--line); }
+.pricing[data-result] {
+  display: flex; flex-direction: column; min-height: var(--offer-height, auto);
+}
+.pricing[data-result] > .funding { display: grid; min-height: var(--funding-size); }
+.pricing[data-result] > .funding .rows { display: grid; }
+.pricing[data-result] > .rows { margin-top: var(--section-gap); }
+.pricing[data-result] > .rows > div { min-height: 42px; }
+.pricing[data-result] .rows > div + div { border-top: 1px solid var(--line); }
+.pricing[data-result] > .responseNote { margin-block: auto; }
+.pricing[data-result] > :global(.button) { margin-top: 0; }
+.pricing[data-result] > :global(.spread):has(+ .responseNote) {
+  justify-content: center; margin-top: auto;
+}
+.pricing[data-result] > :global(.spread) + .responseNote { margin-top: 0; }
+.actionLabel { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+.actionLabel[data-confirming]::before {
+  content: ""; width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 50%; border-right-color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pricing[data-result] > *, .pricing .form { animation: offer-reveal 200ms ease-out; }
+  .actionLabel { animation: offer-reveal 140ms ease-out; }
+  .actionLabel[data-confirming]::before { animation: wallet-turn 760ms linear infinite; }
+}
+@keyframes wallet-turn { to { transform: rotate(360deg); } }
+@keyframes offer-reveal { from { opacity: .58; } }
+.pricing .entry { margin-top: 8px; border: 1px solid var(--line); min-height: 48px; }
+.pricing input::placeholder { font-size: 16px; color: var(--label); }
+.pricing .actions { grid-template-columns: minmax(0, 1fr) minmax(86px, 30%); gap: 8px 12px; }
+.pricing .actions :global(.button), .pricing[data-result] > :global(.button) {
+  padding-inline: 8px; font-size: 17px;
+}
+.limits button[type=submit], .pricing .actions :global(.button), .pricing[data-result] > :global(.button) {
+  transition-property: color, background-color, border-color, box-shadow, opacity;
+}
+.pricing .form { container: dealer-form / inline-size; }
+.pricing .form > :is(div:first-child, .rows) { transition: opacity 180ms ease-out; }
+.pricing .form[data-declining] > :is(div:first-child, .rows) { opacity: .68; }
+.funding { padding: 10px 16px; border-radius: 14px; background: var(--inset); }
+.readiness, .success, .simulation strong {
+  display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--emerald);
+}
+.readiness { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 8px; font-size: 15px; }
+.readiness:not([data-ready]) { color: var(--secondary); }
+.readiness[data-ready=false] { color: var(--amber); padding-block: 10px 3px; }
+.readiness > button { margin-left: auto; }
+.simulation {
+  --note-top: 9px; --row-gap: 10px; --inset-y: 14px; --note-lines: 1;
+  display: grid; grid-template-columns: minmax(0, 1fr) max(200px, 53%); align-items: center;
+  gap: var(--row-gap) 16px; padding: var(--inset-y) 16px;
+  background: var(--inset); border-radius: 14px;
+}
+/* Center the ledgers in the space used by the warning once a payout is entered. */
+.simulation:has(> [hidden]) {
+  font-size: 15px; line-height: 1.4;
+  padding-block: calc(var(--inset-y) + (var(--note-lines) * 1lh + var(--note-top) + 1px + var(--row-gap)) / 2);
+}
+.simulation strong { font-size: 16px; line-height: 1.3; transition: color 180ms ease-out; }
+.simulation strong:not([data-passed=true]) { color: var(--ink); }
+.simulation strong svg { flex: none; }
+.simulation strong:not([data-passed=true]) svg { width: 14px; height: 14px; color: var(--secondary); }
+.validity { display: grid; align-items: center; }
+.validity > * { grid-area: 1 / 1; }
+.validity > span { font-size: 14px; line-height: 1.4; text-align: center; text-wrap: balance; }
+.validity dl[aria-hidden=true] { visibility: hidden; }
+.simulation dl { display: grid; gap: 4px; font-size: 15px; line-height: 1.45; }
+.simulation dl > div { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.simulation dt { color: var(--label); }
+.simulation dd { font-variant-numeric: tabular-nums; }
+.simulation p {
+  display: flex; align-items: center; grid-column: 1 / -1; gap: 7px; padding-top: var(--note-top);
+  color: var(--secondary); border-top: 1px solid var(--line);
+  min-height: calc(var(--note-lines) * 1lh + var(--note-top) + 1px);
+}
+.simulation p[role=alert] { color: var(--error); }
+.simulation p svg { color: var(--amber); width: 15px; height: 15px; flex: none; align-self: flex-start; margin-top: 2px; }
+@container dealer-form (max-width: 442px) {
+  .simulation { --note-lines: 2; }
+}
+@container dealer-form (max-width: 418px) {
+  .simulation { grid-template-columns: minmax(0, 1fr); }
+}
+@container dealer-form (max-width: 290px) {
+  .actions button:disabled .actionLabel { font-size: clamp(14px, 5.4cqi, 17px); }
+}
+@media (max-height: 850px) {
+  .dealer[data-quoting] { padding-block: 24px 32px; }
+  .dealer > :global(.spread) { margin-bottom: 16px; }
+  .dealer .panel { padding-block: 18px; }
+  .dealer .columns { --section-gap: 10px; --funding-size: 147px; }
+  .pricing .form { gap: var(--section-gap); }
+  .pricing .rows > div { min-height: 30px; padding-block: 2px; }
+  .pricing .entry { margin-top: 5px; }
+  .pricing .funding { padding-block: 8px; }
+  .readiness { margin-top: 4px; padding-top: 4px; }
+  .simulation { --note-top: 8px; --inset-y: 10px; --row-gap: 8px; }
+}
+@media (max-width: 940px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .columns:is([data-entry], [data-priority]) > [data-desk-card=start],
+  .dealer[data-quoting] [data-desk-card=start] { order: 1; }
+  .utility, .cancel, .pricing > :global(.spread) { min-height: 44px; }
+}
+@media (max-width: 600px) {
+  .columns { --pad: 18px; }
+  .columns h3, .columns .panel h3 { font-size: 24px; }
+  .position > :global(.spread) { gap: 0 8px; }
+  .position .utility { font-size: 14px; gap: 5px; }
+  .position > .rows > div { font-size: 16px; }
+  .market { margin-top: 0; }
+  .balances, .marketPair { margin-top: 10px; gap: 8px; }
+  .balances > div, .marketPair > div { padding: 12px; }
+  .balances :global(.amount) { font-size: 20px; --coin-size: 18px; }
+  .marketPair dd { font-size: 19px; gap: 8px; }
+  .marketPair :global(.coin) { width: 25px; height: 25px; }
+  .panel { padding: 21px 18px; }
+  .lookup > textarea { min-height: calc(3lh + 26px); }
+  .lookup :global(.text-button) { min-height: 44px; }
+  .entry { padding-inline: 12px; }
+  .entry input { font-size: 18px; }
+  .rows > div { gap: 2px 8px; }
+  .dealer { padding-top: 24px; }
+  .dealer .columns { --pad: 18px; }
+  .dealer .panel h2 { font-size: 24px; }
+  .dealer .position h2 { font-size: 21px; }
+  .dealer > :global(.spread) button, .pricing :global(.spread) button { font-size: 14px; }
+  .pricing .rows dt, .pricing .rows dd, .pricing .rows :global(.amount) { font-size: 15px; }
+  .funding { padding-inline: 12px; }
+  .simulation { padding-inline: 12px; }
+  .pricing .actions { column-gap: 8px; }
+  .hint { gap: 4px 8px; }
+}
+@media (max-width: 380px) {
+  .columns { --pad: 15px; }
+  .panel { padding-inline: 15px; }
+  .entry input { font-size: 16px; }
+  .entry > span { gap: 5px; font-size: 15px; }
+  .dealer .columns { --pad: 14px; }
+  .pricing .funding { padding-inline: 10px; }
+  .pricing .funding .rows > div { column-gap: 5px; }
+  .pricing .funding .rows :is(dt, dd, :global(.amount)) { font-size: 14px; }
+}
+@media (max-height: 740px), (min-width: 941px) and (max-width: 1100px) and (max-height: 760px) {
+  .dealer[data-quoting] { padding-top: 12px; }
+  .dealer > :global(.spread) { margin-bottom: 12px; }
+  .dealer h1 { font-size: 27px; }
+  .dealer .panel { padding-block: 14px; }
+  .dealer .columns { --section-gap: 8px; --funding-size: 135px; }
+  .pricing .form { gap: var(--section-gap); }
+  .pricing .utility { min-height: 36px; }
+  .pricing .rows > div { padding-block: 1px; min-height: 26px; }
+  .pricing .entry { min-height: 44px; margin-top: 4px; }
+  .pricing .simulation { --note-top: 6px; --row-gap: 5px; --inset-y: 8px; }
+  .simulation dl { gap: 2px; }
+}
+@media (max-width: 940px) and (max-height: 740px) {
+  .pricing > :global(.spread) { min-height: 36px; }
+}
+@media (max-width: 600px) and (max-height: 680px) {
+  .dealer[data-quoting] { padding-top: 8px; }
+  .dealer > :global(.spread) { margin-bottom: 8px; }
+  .dealer .panel { padding-block: 10px; }
+  .pricing .simulation { --note-top: 4px; --row-gap: 3px; --inset-y: 6px; }
+  .pricing .simulation dl { gap: 0; font-size: 14px; }
+  .pricing .actions :global(.button), .pricing[data-result] > :global(.button) { min-height: 44px; }
+}
+
+.limits { display: grid; gap: var(--form-gap); }
+.limits > * { min-width: 0; }
+.title { display: flex; align-items: center; gap: 5px; }
+.limits label { display: block; font-size: 16px; line-height: 1.25; font-weight: 500; }
+.limits .entry { min-height: 50px; margin-top: 6px; border: 1px solid var(--line); }
+.limits .entry:focus-within { outline-offset: -1px; }
+.limits .entry input::placeholder { font-size: 17px; color: var(--label); opacity: .9; }
+.limits .entry > span { font-size: 15px; font-weight: 500; }
+.limits .entry input:disabled { opacity: 1; -webkit-text-fill-color: var(--ink); }
+.limits p { font-size: 14px; line-height: 1.35; }
+.validation { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.anchors {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between;
+  margin-block: 8px 4px; color: var(--secondary); font-size: 14px;
+}
+.anchors > div { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+.anchors strong, .hint strong, .retained strong { color: var(--ink); white-space: nowrap; font-weight: 500; }
+.retained {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2px 10px;
+  margin-top: 8px; padding: 8px 12px; font-size: 15px; border-radius: 10px; background: var(--accent-tint);
+}
+.retained strong { color: var(--link-hover); margin-left: auto; }
+.limits .hint { margin: 3px 0 2px; padding: 0; line-height: 1.25; color: var(--secondary); font-size: 15px; }
+.limits .hint button { font-size: 15px; font-weight: 500; }
+.limits .hint button:enabled { text-decoration: underline; text-underline-offset: 3px; }
+.feedback { text-align: center; }
+.feedback:not(:empty) { padding-top: 8px; }
+.feedback .error { margin-top: 0; }
+@media (min-width: 941px) and (max-height: 850px) {
+  .columns { --pad: clamp(20px, 1.65vw, 24px); --form-gap: 12px; }
+  .limits .entry { min-height: 46px; }
+  .limits .hint { margin-bottom: 0; }
+}
+/* Only the taller RFQ pairs need denser spacing. Keep their height intrinsic
+   so opening details or wrapping long amounts still grows the document. */
+@media (min-width: 941px) and (max-height: 900px) {
+  .columns { --desk-gap: clamp(4px, 8svh - 51px, 22px); }
+  .columns[data-paired][data-priority] :is(.panel, .info) {
+    padding-block: min(var(--pad), var(--desk-gap) + 8px);
+  }
+  .columns[data-paired][data-priority] .stack { gap: var(--desk-gap); }
+  .columns[data-priority] .requestFooter { padding-top: clamp(4px, var(--desk-gap) - 4px, 12px); }
+}
+@media (min-width: 941px) and (max-height: 850px) {
+  .columns:has(.compared, .limits) :is(.panel, .info) { padding-block: min(18px, var(--desk-gap) + 8px); }
+  .columns:has(.limits) { --form-gap: clamp(6px, var(--desk-gap), 12px); }
+  .columns[data-paired]:has(.limits, .requestHeading) .disclosure { padding-top: 4px; }
+  .columns:has(.limits) .position > .disclosure { margin-top: 10px; }
+  .coverage[data-covered=dealer] { margin-top: 6px; padding-block: 6px; }
+  .stale { margin-top: 6px; padding-block: 6px; }
+  .limits .entry { margin-top: 4px; }
+  .anchors { margin-block: 5px 2px; }
+  .retained { padding-block: 6px; margin-top: 5px; }
+  .stack.compared { gap: min(var(--desk-gap), 12px); }
+  .compared .actions + section { padding-top: 6px; }
+  .compared .requestFooter { padding-top: 4px; min-height: 45px; }
+}
+@media (min-width: 941px) and (max-height: 720px) {
+  .limits .hint { min-height: 22px; }
+  .limits .entry { min-height: 44px; }
+  .columns:has(.limits) .balances { margin-top: 8px; }
+  .columns:has(.limits) .balances > div { padding-block: 10px; }
+  .columns:has(.limits) .position > .rows { margin-top: 8px; }
+  .columns:has(.limits) .position > .rows > div { min-height: 38px; }
+}
+@media (max-width: 600px) {
+  .limits .entry input::placeholder { font-size: 16px; }
+  .anchors > div { width: 100%; justify-content: space-between; }
+  .anchors strong { margin-left: auto; }
+  .limits .hint { font-size: 14px; }
+  .limits .hint button { font-size: 14px; min-height: 36px; }
+}

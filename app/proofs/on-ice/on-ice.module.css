@@ -1,0 +1,123 @@
+.proof {
+  --pad: clamp(20px, 2vw, 24px); --section: 22px; font-size: 16px;
+  width: min(1120px, var(--frame)); padding-top: 28px;
+}
+.proof code, .proof time, .proof strong { color: var(--ink); }
+.proof h2 + p, .proof p + p, .proof :global(.spread) + p { margin-top: 8px; }
+.proof h3 { margin: 20px 0 6px; }
+.proof a { display: inline-flex; gap: 6px; align-items: center; text-decoration: none; font-weight: 500; }
+.proof a:not(:global(.button)):hover { text-decoration: underline; }
+.context { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 24px; }
+.context a { color: var(--label); font-size: 16px; min-height: 44px; }
+.context a:hover { color: var(--ink); }
+.context .headline {
+  order: -1; font-size: clamp(28px, 2.5vw, 36px); font-weight: 500;
+  letter-spacing: -.03em; line-height: 1.16; text-wrap: balance;
+}
+.overview {
+  --caption: 42px; --measurements: 180px; --space: 14px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-bottom: 40px;
+}
+.outcome, .playback { min-width: 0; display: grid; padding: 20px var(--pad) 14px; }
+.outcome { grid-template-rows: 32px minmax(var(--measurements), 1fr) auto var(--caption); gap: var(--space); }
+.outcome h2, .playback h3 { margin: 0; align-self: center; }
+.proof .overview :global(.button) { font-size: 17px; font-weight: 500; padding-inline: 8px; }
+.result {
+  background: var(--inset); border-radius: 14px; padding-inline: 16px;
+  display: grid; grid-auto-rows: 1fr;
+}
+.result > div {
+  display: grid; align-content: center; grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+}
+.result > div + div { border-top: 1px solid var(--line); }
+.result dt { font-weight: 500; font-size: 16px; line-height: 1.3; }
+.result dd:nth-child(2) { grid-area: 1 / 2 / 3; align-self: center; }
+.result dd:nth-child(3) { font-size: 14px; line-height: 1.3; color: var(--label); }
+.result > div:last-child { align-items: center; align-content: stretch; grid-template-rows: 1fr; }
+.result > div:last-child dd { grid-row: 1; }
+.result code { font-size: 16px; }
+.result :global(.amount) { font-size: 19px; line-height: 1.2; }
+.scope { align-self: center; font-size: 15px; text-align: center; text-wrap: balance; color: var(--label); }
+.details + .details, .details > section { border-top: 1px solid var(--line); }
+.details summary { gap: 10px; min-height: 48px; font-weight: 500; user-select: none; -webkit-user-select: none; }
+.details dl, .details .note { font-size: 16px; }
+.details dl > div { column-gap: 10px; }
+.details dl code { font-size: 13px; }
+.details :global(.digits) { color: var(--ink); }
+
+.matrix { width: 100%; margin-top: 24px; border-collapse: collapse; text-align: left; }
+.matrix th, .matrix td { padding: 14px 12px 14px 0; font-weight: 400; vertical-align: middle; }
+.matrix thead th { padding-block: 0 10px; color: var(--label); }
+.matrix tr > :last-child { padding-right: 0; }
+.matrix tbody tr { border-top: 1px solid var(--line); }
+.matrix th { width: 25%; }
+.matrix code { font-size: 14px; white-space: nowrap; }
+.matrix small, .matrix td:last-child { font-size: 16px; color: var(--label); }
+.matrix small, .matrix th :global(.amount) { display: block; margin-top: 3px; }
+.matrix th :global(.amount), .proof p :global(.amount) { font-size: 16px; }
+.note { padding-top: 16px; border-top: 1px solid var(--line); }
+.balances { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pad); margin-top: 20px; }
+.balances dl + dl { border-left: 1px solid var(--line); padding-left: var(--pad); }
+.balances :global(.amount) { font-size: 15px; }
+.trail {
+  display: flex; flex-wrap: wrap; gap: 0 var(--pad); padding: 10px 0;
+  list-style: none; border-top: 1px solid var(--line);
+}
+.trail a { min-height: 44px; }
+.trail code { font-size: 14px; }
+.archive { margin-block: 14px; }
+.commands {
+  display: flex; gap: 8px 12px; align-items: center;
+  justify-content: space-between; margin-top: 16px; background: var(--inset);
+  border-radius: 12px; padding: 16px;
+}
+.commands pre { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: 14px; }
+.commands code { font-size: inherit; line-height: 1.8; }
+.commands button { flex: none; }
+
+@media (max-width: 1000px) {
+  .matrix code { font-size: 13px; }
+  .commands { flex-direction: column; align-items: stretch; }
+  .commands button { align-self: flex-end; }
+}
+@media (max-width: 940px) {
+  .proof { max-width: 640px; }
+  .overview { grid-template-columns: minmax(0, 1fr); margin-bottom: 24px; }
+  .balances { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .balances dl + dl { padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); }
+  .matrix, .matrix tbody { display: block; }
+  .matrix thead { position: absolute; clip-path: inset(50%); height: 1px; overflow: hidden; }
+  .matrix tbody tr { display: grid; gap: 7px; padding-block: 16px; }
+  .matrix tr > * { padding: 0; }
+  .matrix tbody th {
+    display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; width: auto; gap: 3px 8px;
+  }
+  .matrix td { display: block; }
+  .matrix td[data-label] { text-align: right; }
+  .matrix td::before { content: attr(data-label); float: left; color: var(--label); }
+  .matrix th :global(.amount) { margin-top: 0; }
+  .matrix td:last-child { font-size: 15px; }
+}
+@media (max-width: 600px) {
+  .proof { --pad: 16px; padding-top: 14px; }
+  .context { flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 18px; }
+  .context a { min-height: 36px; }
+  .context .headline { order: 0; font-size: 27px; }
+  .overview { --space: 12px; }
+  .outcome, .playback { padding-block: 14px 12px; }
+  .result { padding-inline: 12px; }
+  .result dt { font-size: 15px; }
+  .result code { font-size: 13px; }
+  .scope { font-size: 14px; }
+  .details summary { min-height: 52px; }
+  .details dl code { font-size: 12.5px; }
+  .matrix { margin-top: 16px; }
+  .matrix th :global(.amount), .balances dl { font-size: 15px; }
+  .balances { margin-top: 12px; }
+  .trail { display: grid; }
+  .trail a { width: 100%; }
+  .trail code { margin-left: auto; }
+  .commands { padding: 12px; }
+  .commands pre { font-size: 12.5px; }
+}

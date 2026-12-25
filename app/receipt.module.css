@@ -1,0 +1,62 @@
+.back { color: var(--label); }
+.back:hover { color: var(--ink); }
+.details { border-top: 1px solid var(--line); font-size: 16px; }
+.details h2 { margin: 14px 0 6px; }
+.details p { font-size: 15px; }
+.details dl { padding-block: 10px; }
+.details dl + dl, .details dl + table, .details table + dl, .details dl + h2 { border-top: 1px solid var(--line); }
+.details dl + h2 { margin-top: 0; padding-top: 18px; }
+.details dl > div { align-items: baseline; font-size: 15px; padding-block: 6px; }
+.details dl > div:has(:global(.digits)), .details tbody :is(th, td), .details :global(.digits) {
+  font-size: 14px; line-height: 1.35;
+}
+.details .verification > div {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0 12px; min-height: 42px; padding-block: 4px;
+}
+.verification > div + div { border-top: 1px solid var(--line); }
+.verification dt { color: var(--label); }
+.verification dd { display: flex; min-width: 0; align-items: center; gap: 5px; margin-left: auto; }
+.verification dd > code { min-width: 0; text-align: right; line-height: 1.4; }
+.verification dd > code:only-child { line-height: 36px; }
+.verification :global(.explorer) { text-decoration: none; }
+.verification :global(.explorer:hover) { text-decoration: underline; }
+.verification :global(.copy) { flex-shrink: 0; }
+.details code { font-size: 13px; overflow-wrap: anywhere; }
+.details table { margin-block: 8px; font-variant-numeric: lining-nums tabular-nums; }
+.details table thead th { padding: 14px 0 10px; }
+.details table thead th:not(:first-child) { font-size: 13px; color: var(--label); }
+.details table tbody td { text-align: right; }
+.exports, .links {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  column-gap: 16px; font-size: 15px;
+}
+.exports { border-top: 1px solid var(--line); padding-top: 16px; row-gap: 8px; }
+.exports a[download] { margin-left: auto; }
+.exports a, .links a {
+  font-size: inherit; color: var(--label); text-decoration: none; display: inline-flex; align-items: center; min-height: 40px;
+}
+.details .exports a:global(.raw) { color: var(--label); }
+/* The accordion clips the outside of its content. Keep keyboard focus inside. */
+.details .exports a[download] {
+  padding-inline: 12px; border-radius: 9px; color: var(--ink); background: var(--inset);
+}
+.details .exports a[download]:focus-visible { outline-offset: -2px; }
+.links a:hover, .details .exports a:hover { color: var(--link-hover); text-decoration: underline; }
+@media (max-width: 520px) {
+  .details table, .details thead, .details tbody { display: block; }
+  .details tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; padding-block: 10px; }
+  .details tr th:first-child { grid-column: 1 / -1; }
+  .details table tr :is(th, td) { height: auto; padding: 0; }
+  .details tr > :nth-child(2) { text-align: left; }
+  .details table thead th:first-child { font-size: 15px; }
+}
+@media (max-width: 600px) {
+  .details code { font-size: 12.5px; }
+}
+@media (max-width: 389px) {
+  .details table tbody :is(th, td), .details table :global(.digits) { font-size: 13px; }
+  .details table :global(.amount) { font-size: 13px; }
+  .exports, .links { column-gap: 10px; font-size: 14px; }
+  .details .exports a[download] { padding-inline: 8px; }
+}

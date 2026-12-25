@@ -1,0 +1,93 @@
+/* Keep the decorative overhang out of the parent grid's scroll range. */
+.card {
+  contain: layout;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--sheet-shadow);
+  --glow: 100%;
+  background-color: var(--surface);
+}
+.card[data-desk-card] {
+  background-image: radial-gradient(ellipse 100% 350px at var(--glow) 0%, color-mix(in srgb, var(--link) 7%, transparent), transparent 85%);
+}
+.card[data-desk-card=start] { --glow: 0%; }
+.card[data-desk-card=single] { --glow: 50%; }
+.card:not([data-desk-card=single]), .viewport {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+}
+/* The window follows the frame. The layout inside it stays at its final
+   size, so changing the frame height never redistributes the rows. */
+.card[data-moving], .viewport { min-height: 0; }
+.card[data-moving] > .viewport { overflow: clip; border-radius: inherit; }
+.card[data-moving] > .viewport > div { height: var(--body-height); }
+.card summary { user-select: none; -webkit-user-select: none; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .card details::details-content {
+      transition-duration: 220ms, 190ms, 220ms;
+      transition-timing-function: ease-in-out, ease-out, linear;
+    }
+  }
+}
+
+/* Cut the panel and a quiet margin out of the texture, including at the
+   rounded corners. The panel stays opaque and owns every pointer event. */
+.perimeter {
+  --reach: min(19px, var(--gutter) - 2px, 5svh);
+  --pitch: 5px;
+  --rest: .14;
+  --light: .29;
+  position: absolute;
+  inset: calc(-1 * var(--reach));
+  padding: calc(var(--reach) - 4px);
+  border-radius: calc(20px + var(--reach));
+  pointer-events: none;
+  overflow: clip;
+  mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  mask-composite: exclude;
+}
+:global([data-theme="dark"]) .perimeter { --rest: .23; --light: .4; }
+.card[data-desk-card=start] > .perimeter { transform: scaleX(-1); }
+.dots {
+  position: absolute; inset: 0;
+  /* Mirror the two outer edges, tapering to clear space in the gutter. */
+  mask: radial-gradient(circle, #000 0 .8px, transparent 1.16px) center top / var(--pitch) var(--pitch),
+    linear-gradient(to right, transparent 10px, #0005 26px, #000 45%);
+  mask-composite: intersect;
+}
+.dots::before, .dots::after {
+  content: ""; position: absolute; inset: 0;
+}
+.card[data-desk-card=single] .dots { mask-image: radial-gradient(circle, #000 0 .8px, transparent 1.16px); }
+.dots::before { background: color-mix(in srgb, var(--link) 65%, var(--secondary)); opacity: var(--rest); }
+.perimeter::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset 0 0 calc(var(--reach) * .76) calc(var(--reach) * .12) var(--canvas);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dots::after {
+    inset-inline: -50%;
+    opacity: var(--light);
+    background: linear-gradient(122deg, transparent 29%, var(--link) 50%, transparent 71%);
+    animation: drift 11s ease-in-out infinite alternate paused;
+  }
+  .perimeter[data-in-view] .dots::after { animation-play-state: running; }
+  :global(html:has(dialog[open])) .perimeter .dots::after,
+  :focus-within > .perimeter .dots::after { animation-play-state: paused; }
+}
+@keyframes drift {
+  from { transform: translateX(-25%); }
+  to { transform: translateX(25%); }
+}
+@media (max-width: 940px) {
+  .perimeter { --reach: 11px; --pitch: 4px; padding: calc(var(--reach) - 2px); }
+  .dots { mask-image: radial-gradient(circle, #000 0 .7px, transparent 1.05px); }
+}
+@media (max-width: 600px) {
+  .card { border-radius: 16px; }
+}
+@media (forced-colors: active) {
+  .card[data-desk-card] { background-image: none; }
+  .perimeter { display: none; }
+}

@@ -1,0 +1,127 @@
+{
+  "testnet": {
+    "pool": "CAVKCSGLV5YTVOMCNDO5Q2LUXIVG62UJUKBTNNOU35QVQ74OOXQAXS4Q",
+    "guard": "CCE5QYVFDKNIMRVVIEUGPEPYWMXSCNZ3QSUG6ITYYVLNLY3MXLW4ZDPL",
+    "activeStatus": 0,
+    "onIceStatus": 3,
+    "transactions": {
+      "open": {
+        "ledger": 6367099,
+        "txHash": "b43e13b99d7942ac464cbc535653c24d212be032867d8b6e9685786df1215f9f",
+        "expert": "https://stellar.expert/explorer/testnet/tx/b43e13b99d7942ac464cbc535653c24d212be032867d8b6e9685786df1215f9f"
+      },
+      "setOnIce": {
+        "ledger": 6367100,
+        "txHash": "88fb05ac2a3aaa4c337c39aa9d086e8422a7a7558bdb92a281236ed228718eda",
+        "expert": "https://stellar.expert/explorer/testnet/tx/88fb05ac2a3aaa4c337c39aa9d086e8422a7a7558bdb92a281236ed228718eda"
+      },
+      "close": {
+        "ledger": 6367102,
+        "txHash": "94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930",
+        "expert": "https://stellar.expert/explorer/testnet/tx/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930"
+      }
+    }
+  },
+  "start": {
+    "collateralXLM": "285.0000000",
+    "debtUSDC": "100.0000003"
+  },
+  "simulations": {
+    "evidence": "RPC simulation",
+    "flashLoan": {
+      "operation": "flash_loan",
+      "amount": "100.5000000",
+      "asset": "USDC",
+      "invocationSha256": "4b732b363fcc1862f72089f78c581f6bcb86dc22627991e278f6defa8cf90da4",
+      "active": {
+        "result": "Success",
+        "events": 6,
+        "callback": true,
+        "repayment": true
+      },
+      "onIce": {
+        "result": "InvalidPoolStatus",
+        "code": 1206,
+        "innerCalls": 0
+      }
+    },
+    "borrow": {
+      "operation": "Borrow",
+      "amount": "1.0000000",
+      "asset": "USDC",
+      "invocationSha256": "1865fc065253b309b6032c5a49cc2c150f320a2f5175aed42553b93835cbc35a",
+      "active": {
+        "result": "Success"
+      },
+      "onIce": {
+        "result": "InvalidPoolStatus",
+        "code": 1206
+      }
+    },
+    "withdrawCollateral": {
+      "operation": "WithdrawCollateral",
+      "amount": "250.1234567",
+      "asset": "XLM",
+      "invocationSha256": "04b48313eb14a78bf1c07c53f14490e3967f5103f1b47e2faff41086b5300fca",
+      "active": {
+        "result": "InvalidHf",
+        "code": 1205
+      },
+      "onIce": {
+        "result": "InvalidHf",
+        "code": 1205
+      }
+    }
+  },
+  "close": {
+    "operation": "execute_close",
+    "active": "No close attempted",
+    "onIce": "Settled",
+    "evidence": "Finalized on Stellar Testnet",
+    "ledger": 6367102
+  },
+  "settlement": {
+    "residualUSDC": "0.0000000",
+    "debtShares": "0",
+    "agreedXLM": "250.1234567",
+    "dealerPayoutXLM": "250.1234567",
+    "spentUSDC": "100.0000009",
+    "maxUSDC": "100.5000000",
+    "refundUSDC": "0.4999991",
+    "leftInBlendXLM": "34.8765433",
+    "preFundedUSDC": "110.0000000",
+    "newBorrowingAtClose": false,
+    "collateralShares": "348765433",
+    "borrowerWalletBeforeUSDC": "0.0000000",
+    "borrowerWalletAfterUSDC": "0.0000000",
+    "borrowerFeeXLM": "0.2710253"
+  },
+  "provenance": {
+    "publicPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+    "publicGuard": "CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB",
+    "blendRelease": "pool_v2.0.0.wasm",
+    "blendCommit": "c19abee5b9be4f49e0cda9057e87d343e5dcc095",
+    "blendWasmSha256": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+    "guardWasmSha256": "c58ae7692016e22625e4f250304f939efe382d482ede0bbaa1a3bcf3fd84dd1b",
+    "fixedOraclePrices": true,
+    "syntheticBackstop": true
+  },
+  "mainnet": {
+    "name": "Fixed V2",
+    "readOnly": true,
+    "pool": "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD",
+    "ledger": 66113370,
+    "timestamp": "2026-12-21T13:03:56.000Z",
+    "status": 3,
+    "statusName": "On Ice"
+  },
+  "archive": {
+    "filename": "on-ice-evidence.zip",
+    "bytes": 3175293,
+    "sha256": "8011c4fd5adfa9c1f6042d8d683da6d23df83822386a74e5cc90963349932fbd",
+    "commands": [
+      "shasum -a 256 -c SHA256SUMS",
+      "node --permission --allow-fs-read=. proof/on-ice-spike/offline/verify.mjs"
+    ]
+  }
+}

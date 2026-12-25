@@ -1,0 +1,155 @@
+{
+  "method": "npm run measure:sandbox on a local Next.js production build against Stellar Testnet. Both groups include the tight loan, exact-output swap and withdrawal simulations, archive save, and final quote_status check. Before uses the five-ledger Sandbox wait and sequential setup.",
+  "units": "Milliseconds. Three completed browser runs per group. Position and receipt each pool seven warmed reads per run. Other fields have one observation per run.",
+  "timing": {
+    "position": "Live Blend snapshot with pinned reserves, position and wallet balances.",
+    "receipt": "GET signed-out tight receipt JSON, verified live_rpc.",
+    "quoteLoad": "GET active dealer-signed quote and verify its authorization.",
+    "prepare": "POST borrower prepare request to response headers.",
+    "reviewToSend": "Start of prepare through borrower review, on-chain recheck and signing, ending when the browser sends execute_close.",
+    "accrualWait": "Dealer signature response to start of prepare.",
+    "setupAndLoan": "Click to start of draft, including funded accounts and open loan.",
+    "draft": "POST draft incl. aligned pricing and withdrawal simulations.",
+    "confirm": "POST confirmation incl. proof and receipt storage.",
+    "sandbox": "Click to Position closed. Network timing and ledger boundaries vary. Components overlap."
+  },
+  "excluded": "One pre-optimization attempt stopped at dealer faucet HTTP 400 before opening a loan. No completion time. The earlier discovery and proof runs were outside the benchmark.",
+  "medianMs": {
+    "before": {
+      "position": 208,
+      "receipt": 200,
+      "quoteLoad": 210,
+      "prepare": 1430,
+      "reviewToSend": 1659,
+      "accrualWait": 23774,
+      "setupAndLoan": 31537,
+      "draft": 2681,
+      "confirm": 994,
+      "sandbox": 67896
+    },
+    "after": {
+      "position": 215,
+      "receipt": 205,
+      "quoteLoad": 211,
+      "prepare": 999,
+      "reviewToSend": 1394,
+      "accrualWait": 4327,
+      "setupAndLoan": 20952,
+      "draft": 3953,
+      "confirm": 590,
+      "sandbox": 37071
+    }
+  },
+  "before": [
+    {
+      "txHash": "baeedafc6e45cf272939bbe23f2a9d55f6f04ee49a04cead05eec4f5a0ee50d4",
+      "ledger": 6351741,
+      "signedLedger": 6351734,
+      "reviewLedger": 6351739,
+      "ms": {
+        "position": [203, 208, 207, 500, 203, 208, 208],
+        "receipt": [203, 202, 207, 216, 202, 185, 192],
+        "quoteLoad": 210,
+        "prepare": 1342,
+        "reviewToSend": 1551,
+        "accrualWait": 23774,
+        "setupAndLoan": 46048,
+        "draft": 2598,
+        "confirm": 994,
+        "sandbox": 82427
+      }
+    },
+    {
+      "txHash": "4c50bf9cb4d56e3c65ae4aedcd28e4d198ee72319d5e9d07d77c03e93ea7fb63",
+      "ledger": 6351768,
+      "signedLedger": 6351761,
+      "reviewLedger": 6351766,
+      "ms": {
+        "position": [212, 210, 203, 213, 196, 199, 208],
+        "receipt": [200, 185, 210, 178, 186, 181, 191],
+        "quoteLoad": 204,
+        "prepare": 1510,
+        "reviewToSend": 1740,
+        "accrualWait": 23790,
+        "setupAndLoan": 30171,
+        "draft": 2788,
+        "confirm": 946,
+        "sandbox": 66778
+      }
+    },
+    {
+      "txHash": "62a4e699935a1b94bd45bb044c87f94a77602c99ad41b49a968acec676631f13",
+      "ledger": 6351784,
+      "signedLedger": 6351777,
+      "reviewLedger": 6351782,
+      "ms": {
+        "position": [202, 214, 204, 214, 223, 218, 207],
+        "receipt": [185, 216, 225, 200, 192, 219, 295],
+        "quoteLoad": 218,
+        "prepare": 1430,
+        "reviewToSend": 1659,
+        "accrualWait": 23654,
+        "setupAndLoan": 31537,
+        "draft": 2681,
+        "confirm": 1042,
+        "sandbox": 67896
+      }
+    }
+  ],
+  "after": [
+    {
+      "txHash": "3c198c0fca478d5c2bec3f92966cab510fe5b6aeb4ad04383450c2499b99cab9",
+      "ledger": 6351817,
+      "signedLedger": 6351815,
+      "reviewLedger": 6351816,
+      "ms": {
+        "position": [245, 212, 245, 253, 200, 212, 244],
+        "receipt": [267, 216, 228, 229, 199, 205, 246],
+        "quoteLoad": 211,
+        "prepare": 988,
+        "reviewToSend": 1394,
+        "accrualWait": 4683,
+        "setupAndLoan": 24894,
+        "draft": 3953,
+        "confirm": 590,
+        "sandbox": 40621
+      }
+    },
+    {
+      "txHash": "c7e11273565d5a74ca271754ade4e7c3fffee05c5cc2c287a3fdceb289955da3",
+      "ledger": 6351827,
+      "signedLedger": 6351825,
+      "reviewLedger": 6351826,
+      "ms": {
+        "position": [215, 234, 216, 219, 213, 224, 218],
+        "receipt": [190, 191, 231, 183, 193, 201, 186],
+        "quoteLoad": 230,
+        "prepare": 999,
+        "reviewToSend": 1489,
+        "accrualWait": 4327,
+        "setupAndLoan": 20952,
+        "draft": 4249,
+        "confirm": 652,
+        "sandbox": 37071
+      }
+    },
+    {
+      "txHash": "411d9a47f61991b4ed949ffd057398decd9a1bee64ba97d02493c2e7bcbb6e31",
+      "ledger": 6351857,
+      "signedLedger": 6351855,
+      "reviewLedger": 6351856,
+      "ms": {
+        "position": [215, 215, 202, 208, 200, 203, 204],
+        "receipt": [225, 219, 224, 203, 190, 213, 205],
+        "quoteLoad": 206,
+        "prepare": 1059,
+        "reviewToSend": 1268,
+        "accrualWait": 3239,
+        "setupAndLoan": 14231,
+        "draft": 2501,
+        "confirm": 307,
+        "sandbox": 24499
+      }
+    }
+  ]
+}

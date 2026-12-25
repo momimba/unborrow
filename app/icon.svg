@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Unborrow</title>
+  <style>
+    svg { color: #2451c9; }
+    @media (prefers-color-scheme: dark) { svg { color: #c1d9ff; } }
+  </style>
+  <g fill="currentColor">
+    <path d="M3 3.5 H7.6 V15.9 H14.5 L10.9 20.5 H5.2 Q3 20.5 3 18.3 Z"/>
+    <path d="M16.4 3.5 H21 V18.3 Q21 20.5 18.8 20.5 H13.9 L16.4 17.3 Z"/>
+  </g>
+</svg>

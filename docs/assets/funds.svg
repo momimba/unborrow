@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 395" width="920" height="454" role="img" aria-labelledby="name detail">
+  <title id="name">One atomic close at ledger 6420845</title>
+  <desc id="detail">Dealer 2 sends 10.05 USDC to Blend V2. The pool returns 0.0499371 USDC and pays 25 XLM to that dealer. Net repayment is 10.0000629 USDC. The borrower keeps 15.0271960 XLM in Blend and pays a 0.0436238 XLM network fee.</desc>
+  <style>
+    svg { --paper:#f5f8fe; --panel:#fff; --highlight:#e6eeff; --line:#b8c9e2; --ink:#10233e; --muted:#445b79; --blue:#2155ca; --ok:#047454; }
+    @media (prefers-color-scheme:dark) {
+      svg { --paper:#111b2b; --panel:#19263a; --highlight:#1b3358; --line:#465d7a; --ink:#eef5ff; --muted:#b3c5dc; --blue:#91bcff; --ok:#63deb2; }
+    }
+    text { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; font-size:20px; fill:var(--ink); font-variant-numeric:tabular-nums; }
+    .bold { font-weight:650; }
+    .heading { font-size:23px; font-weight:650; letter-spacing:-.4px; }
+    .tag { font:600 15px ui-monospace,Menlo,Consolas,monospace; letter-spacing:1px; fill:var(--blue); }
+    .caption { font-size:17px; fill:var(--muted); }
+    .blue { fill:var(--blue); }
+    .ok { fill:var(--ok); }
+    .hair,.arrow,.guide { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .hair,.guide { stroke:var(--line); stroke-width:1.5; }
+    .guide { stroke-width:2; stroke-dasharray:.1 6; }
+    .arrow { stroke:var(--blue); stroke-width:2.5; }
+    .box { fill:var(--panel); stroke:var(--line); }
+    .band { fill:var(--highlight); }
+  </style>
+  <defs>
+    <path id="dealer" d="M8 0h3v3h-3zM12 0h3v3h-3zM16 0h3v3h-3zM4 4h3v3h-3zM8 4h3v3h-3zM12 4h3v3h-3zM16 4h3v3h-3zM20 4h3v3h-3zM4 8h3v3h-3zM8 8h3v3h-3zM12 8h3v3h-3zM16 8h3v3h-3zM20 8h3v3h-3zM8 12h3v3h-3zM12 12h3v3h-3zM16 12h3v3h-3zM4 20h3v3h-3zM8 20h3v3h-3zM12 20h3v3h-3zM16 20h3v3h-3zM20 20h3v3h-3zM0 24h3v3h-3zM4 24h3v3h-3zM20 24h3v3h-3zM24 24h3v3h-3zM0 28h3v3h-3zM4 28h3v3h-3zM20 28h3v3h-3zM24 28h3v3h-3z"/>
+    <path id="blend" d="M12 0h3v3h-3zM4 4h3v3h-3zM8 4h3v3h-3zM12 4h3v3h-3zM16 4h3v3h-3zM20 4h3v3h-3zM0 8h3v3h-3zM4 8h3v3h-3zM20 8h3v3h-3zM24 8h3v3h-3zM4 12h3v3h-3zM8 12h3v3h-3zM12 12h3v3h-3zM16 12h3v3h-3zM20 12h3v3h-3zM12 16h3v3h-3zM0 20h3v3h-3zM4 20h3v3h-3zM20 20h3v3h-3zM24 20h3v3h-3zM4 24h3v3h-3zM8 24h3v3h-3zM12 24h3v3h-3zM16 24h3v3h-3zM20 24h3v3h-3zM12 28h3v3h-3z"/>
+    <path id="borrower" d="M8 0h3v3h-3zM12 0h3v3h-3zM16 0h3v3h-3zM4 4h3v3h-3zM20 4h3v3h-3zM4 8h3v3h-3zM20 8h3v3h-3zM8 12h3v3h-3zM12 12h3v3h-3zM16 12h3v3h-3zM8 20h3v3h-3zM12 20h3v3h-3zM16 20h3v3h-3zM4 24h3v3h-3zM20 24h3v3h-3zM0 28h3v3h-3zM24 28h3v3h-3z"/>
+    <path id="check" d="M24 0h3v3h-3zM20 4h3v3h-3zM24 4h3v3h-3zM0 8h3v3h-3zM16 8h3v3h-3zM20 8h3v3h-3zM0 12h3v3h-3zM4 12h3v3h-3zM12 12h3v3h-3zM16 12h3v3h-3zM4 16h3v3h-3zM8 16h3v3h-3zM12 16h3v3h-3zM8 20h3v3h-3z"/>
+    <pattern id="dots" patternUnits="userSpaceOnUse" width="7" height="7">
+      <circle cx="3" cy="3" r="1" fill="var(--line)"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="395" rx="16" fill="var(--paper)"/>
+  <rect x="234" y="24" width="332" height="32" fill="url(#dots)"/>
+  <rect class="band" x="321" y="22" width="158" height="36" rx="8"/>
+  <text x="400" y="45" class="tag" text-anchor="middle">L6420845</text>
+  <use href="#dealer" class="blue" transform="translate(36 24) scale(1)"/>
+  <text x="78" y="48" class="heading">Dealer 2</text>
+  <text x="722" y="48" class="heading" text-anchor="end">Blend V2</text>
+  <use href="#blend" class="blue" transform="translate(737 24) scale(1)"/>
+  <path class="guide" d="M94 69V237M706 69V237"/>
+  <text x="400" y="91" text-anchor="middle"><tspan class="bold">10.05 USDC</tspan> repayment cap</text>
+  <circle class="blue" cx="94" cy="103" r="4.5"/>
+  <path class="arrow" d="M94 103H706m-10 -7L706 103l-10 7"/>
+  <text x="400" y="153" text-anchor="middle"><tspan class="bold">0.0499371 USDC</tspan> returned</text>
+  <circle class="blue" cx="706" cy="165" r="4.5"/>
+  <path class="arrow" d="M706 165H94m10 -7L94 165l10 7"/>
+  <text x="400" y="215" text-anchor="middle"><tspan class="bold">25 XLM</tspan> agreed payout</text>
+  <circle class="blue" cx="706" cy="227" r="4.5"/>
+  <path class="arrow" d="M706 227H94m10 -7L94 227l10 7"/>
+  <rect class="box" x="94" y="249" width="612" height="48" rx="12"/>
+  <use href="#check" class="ok" transform="translate(167 264) scale(0.85)"/>
+  <text x="415" y="280" text-anchor="middle"><tspan class="bold">10.0000629 USDC</tspan> repaid  ·  <tspan class="bold">0</tspan> debt shares</text>
+  <path class="guide" d="M32 316H768"/>
+  <use href="#borrower" class="blue" transform="translate(36 338) scale(1)"/>
+  <text x="78" y="362" class="heading">Borrower</text>
+  <path class="hair" d="M223 334V375M501 334V375"/>
+  <text x="250" y="349" class="bold">15.0271960 XLM</text>
+  <text x="250" y="373" class="caption">Kept in Blend</text>
+  <text x="530" y="349" class="bold">0.0436238 XLM</text>
+  <text x="530" y="373" class="caption">Net network fee</text>
+</svg>
