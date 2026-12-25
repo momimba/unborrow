@@ -1,6 +1,6 @@
 # Unborrow on Stellar Testnet
 
-[README](README.md) | [Contract IDs](#contract-ids) | [V2 RFQ](#v2-rfq) | [On Ice](#on-ice) | [V2.1](#blend-v21) | [Receipt registry](#receipt-registry) | [Verification](#verification) | [Release checklist](#release-checklist)
+[README](README.md) | [Contract IDs](#contract-ids) | [V2 RFQ](#v2-rfq) | [On Ice](#on-ice) | [V2.1](#blend-v21) | [Receipt registry](#receipt-registry) | [Verification](#verification) | [Production verification](#production-verification)
 
 **17 controlled Testnet closes through 24 December 2026 UTC.** Fifteen used Blend V2. One used an isolated On Ice pool. One used Blend V2.1 with a single dealer. The count covers transactions. A participant could take part in several closes. Public live submission is disabled. This record makes no Mainnet deployment or independent audit claim.
 
@@ -53,14 +53,14 @@ A dealer with pre-funded USDC then closed the position on-chain. No new borrowin
 
 ## Blend V2.1
 
-**24 December 2026, 22:40:14 UTC, [L6425671](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5)** | [Local saved receipt](http://127.0.0.1:3000/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) | [Verified JSON](docs/evidence/receipt-6425671.json) | [Finalized XDR](records/receipts/blend-v21-6425671.json)
+**24 December 2026, 22:40:14 UTC, [L6425671](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5)** | [Saved receipt](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) | [Verified JSON](docs/evidence/receipt-6425671.json) | [Finalized XDR](records/receipts/blend-v21-6425671.json)
 
 The borrower opened this position with 36 XLM collateral and 9 USDC principal. One pre-funded dealer signed the offer for a 15-minute RFQ. The dealer offered to repay up to 9.05 USDC for 22.5 XLM. This close did not compare rival prices. The separate two-dealer result is [L6420845](#v2-rfq).
 
 - **Before signing.** The offer was recorded at L6425637. The earliest eligible ledger was L6425642 and the first observed ready state was L6425643. Selection followed at L6425658. The enforce simulation ran at L6425661 and the status read at L6425664 returned 1. These are preflight observations. Blend’s shared Testnet mock oracle supplies test inputs only.
 - **Signed terms.** The [V2.1 CPU allowance](lib/exit/comparison.ts) adds 10,000 instructions and their cost of 3 stroops before fixing the hash. The [adapter](lib/exit/network.ts) verifies network compute settings. The resource and fee checks retain the 0.5 XLM RFQ ceiling. The signed maximum was 0.0520481 XLM and expiry was L6425732.
 - **Settlement.** Dealer `GDANVCWJIOW5FXWGMTZL2TJPJUKZQ4ZMLDF3QNJOSGSZXKIZHJPYXRDZ` funded the repayment. Raw debt shares fell from 87,336,876 to zero. The borrower retained 100,105,060 raw collateral shares. The verified quote hash is `cbd387a0573cac2da63a943b285abefc945aab305b053aa4401de01b4e34be59`.
-- **Provenance.** The [original projection](docs/evidence/receipt-6425671.json) reports `saved_archive`. It matches the independently decoded signed record. A separate [Testnet lookup](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) confirmed the same successful transaction and ledger. This candidate includes the receipt locally. The public route remains on the [post-deployment checklist](#post-deployment-checks).
+- **Provenance.** The [original projection](docs/evidence/receipt-6425671.json) reports `saved_archive`. It matches the independently decoded signed record. A separate [Testnet lookup](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) confirmed the same successful transaction and ledger. The [production check](#production-verification) confirmed that every field in the public JSON matched the original projection, including `verificationSource`.
 
 ## Settlement amounts
 
@@ -83,7 +83,7 @@ For V2.1, the dealer spent `9.0500000 − 0.0496793 = 9.0003207 USDC`. The borro
 
 ## Receipt registry
 
-Each ledger opens an archive-only receipt. For V2.1, [start the local app](README.md#how-to-run) first. The hash opens the matching Testnet transaction. Dates are in December 2026 UTC. Each JSON file contains the signed envelope, result and result metadata. All rows use the same [archive verifier](scripts/check-archives.mjs). Only successful closes in [records/receipts](records/receipts/) count toward the total.
+Each ledger links to a public receipt verified from the signed archive. The hash opens the matching Testnet transaction. Dates are in December 2026 UTC. Each JSON file contains the signed envelope, result and result metadata. All rows use the same [archive verifier](scripts/check-archives.mjs). Only successful closes in [records/receipts](records/receipts/) count toward the total.
 
 ### Blend V2 (15 closes)
 
@@ -115,7 +115,7 @@ Each ledger opens an archive-only receipt. For V2.1, [start the local app](READM
 
 | Ledger | UTC | XDR | Transaction hash on Stellar Expert |
 | ---: | --- | --- | --- |
-| [6425671](http://127.0.0.1:3000/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) | 24 Dec | [JSON](records/receipts/blend-v21-6425671.json) | [`9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5`](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) |
+| [6425671](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) | 24 Dec | [JSON](records/receipts/blend-v21-6425671.json) | [`9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5`](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) |
 
 ## Verification
 
@@ -160,24 +160,14 @@ The [Market Fit study](docs/market-fit.md) covers the 24 December 2026 Mainnet s
 
 ## Candidate checks
 
-Docker Linux amd64 passed a clean locked install, build, typecheck, 161 core tests, 17 archive checks and both Guard configurations. Native macOS arm64 passed 23 Guard tests and 304 Playwright cases, with two desktop-only cases skipped on mobile. [Commands and environments](README.md#how-to-run) describe the checks. The browser suites use fixtures for signing and exclude the two network-writing scenarios. These are local results. No Vercel deployment was performed.
+Docker Linux amd64 passed a clean locked install, build, typecheck, 161 core tests, 17 archive checks and both Guard configurations. Native macOS arm64 passed 23 Guard tests and 304 Playwright cases, with two desktop-only cases skipped on mobile. [Commands and environments](README.md#how-to-run) describe the checks. The browser suites use fixtures for signing and exclude the two network-writing scenarios. The [production checks](#production-verification) below cover the deployed site.
 
-## Release checklist
+## Production verification
 
-A separate authorization is required before committing, pushing, deploying or submitting the project. The existing public site runs the previous release.
+**25 December 2026 UTC.** Vercel built [Unborrow](https://unborrow.vercel.app/) from the 191 approved source files. The uploaded files matched the [release manifest](scripts/release.mjs). No dependency tree or prebuilt server bundle was uploaded.
 
-- [ ] Match the staged paths, modes and SHA-256 digests to the reviewed source archive. Include [LICENSE](LICENSE), [notices](public/third-party-notices.txt), the [market study](docs/market-fit.md), its [methodology and snapshot](docs/market-fit/method.md), tests and signed records. Preserve the local [review directory](public/review/index.html) for the [browser suite](tests/local-review.spec.ts).
-- [ ] Confirm the offline checks above and a clean source tree. After commit approval, record the commit ID and check its tree against the reviewed files. Check automatic deployment settings before any push.
-- [ ] In that checkout, run `npm run --silent release:manifest -- --files`. Compare its 191 deployment inputs with the approved path list and digests. Verify the source upload against [the allowlist](.vercelignore). Exclude the local review page, dependencies, all local configuration and generated builds.
-- [ ] Confirm the existing project and domain `unborrow.vercel.app`. Require `EXIT_TESTNET_SUBMISSION=disabled`, `SANDBOX_GLOBAL_DAILY_LIMIT=0`, `SANDBOX_WARM_DAILY_LIMIT=0` and `SANDBOX_POOL_AFTER=0`. Remove any temporary override from the proposed deployment configuration. Record the previous deployment ID for rollback. Deploy from source only after deployment approval.
+- **Runtime.** The production domain served the verified deployment. The runtime settings were `EXIT_TESTNET_SUBMISSION=disabled`, `SANDBOX_GLOBAL_DAILY_LIMIT=0`, `SANDBOX_WARM_DAILY_LIMIT=0` and `SANDBOX_POOL_AFTER=0`. No live override was present.
+- **Signed-out checks.** [Quote Desk](https://unborrow.vercel.app/#quote-desk), [Sandbox](https://unborrow.vercel.app/sandbox), [Proofs](https://unborrow.vercel.app/proofs) and [On Ice](https://unborrow.vercel.app/proofs/on-ice) worked in both themes at 1440 and 390 px. Guard checks showed all five recorded rejections. The [served notices](https://unborrow.vercel.app/third-party-notices.txt) matched the [source](public/third-party-notices.txt). The checked pages and assets contained no private deployment links or redirects.
+- **Receipts.** All [17 receipts](#receipt-registry) showed **Archive verified**. Each JSON download matched the local decoding of its signed record, including zero debt and zero debt shares. All 34 requests returned HTTP 200 on Node.js 26.x. No new transaction was submitted.
 
-## Post-deployment checks
-
-These checks remain open. Use a signed-out browser and read-only requests. Stop on any mismatch. Do not start a funded session, create a quote or sign a transaction.
-
-- [ ] Check the actual deployment ID, domain, runtime submission flag and both zero funding budgets. Verify there is no live override or reference to a private Preview host in public links, redirects or served assets.
-- [ ] Open [Unborrow](https://unborrow.vercel.app/), [Sandbox](https://unborrow.vercel.app/sandbox), [Proofs](https://unborrow.vercel.app/proofs) and [On Ice](https://unborrow.vercel.app/proofs/on-ice) in both themes on desktop and mobile. Expand Guard checks and verify five on-chain rejections. Confirm the [served notices](https://unborrow.vercel.app/third-party-notices.txt) match the [source](public/third-party-notices.txt).
-- [ ] Verify all [17 receipts](#receipt-registry) and all 17 JSON downloads anonymously. For each hash, use `/receipt/<hash>?source=saved_archive` and `/api/receipts/<hash>?source=saved_archive`. Match the signed record, market, ledger, amounts, net fee, zero debt and zero debt shares. Check archive provenance separately from any earlier RPC read.
-- [ ] Open the [V2.1 receipt](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive). Require **Archive verified** and compare the entire downloaded JSON with the [local verified receipt](docs/evidence/receipt-6425671.json). Match L6425671, the [V2.1 hash and contracts](#blend-v21), one dealer, 9.05 USDC cap, 9.0003207 USDC repaid, 0.0496793 USDC returned, 22.5 XLM payout, 13.5101530 XLM remaining and 0.0410694 XLM net fee.
-- [ ] Play the unlisted [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA) without signing in. Check playback manually if automation encounters a bot challenge.
-- [ ] Save the public URLs, deployment ID, UTC check time, downloaded JSON and checksums alongside the local verification report, outside the source tree. Keep the local originals. If RPC history expires, record the limit and use the signed archives. Never create a replacement transaction.
+To check the source list, run `npm run --silent release:manifest -- --files` in a clean checkout and compare `buildInputs` with the [allowlist](.vercelignore). To check a receipt, open its ledger in the registry, expand **Transaction details** and select **Download JSON**. Use `?source=saved_archive` on both `/receipt/<hash>` and `/api/receipts/<hash>`. Compare the market, ledger, amounts, net fee and balances with the [offline checks](#verification). The archive identifies the verification source separately from any earlier RPC response.

@@ -16,7 +16,7 @@ Unborrow supports **Blend V2 and V2.1** on Stellar Testnet. Borrowers and dealer
 2. [Open the V2 receipt](https://unborrow.vercel.app/receipt/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a?source=saved_archive). Check **Archive verified** and zero debt. Under **Transaction details**, match ledger 6420845 on Stellar Expert.
 3. [Check the On Ice proof](https://unborrow.vercel.app/proofs/on-ice). Compare the pool’s blocked flash loan in **Simulation comparison** with the confirmed close in **Settlement details**.
 
-**V2.1 evidence.** [Verify the V2.1 close on Stellar Expert](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5). One dealer received 22.5 XLM at L6425671. Compare the [saved receipt](docs/evidence/receipt-6425671.json) or [open it locally](http://127.0.0.1:3000/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) after starting the app.
+**V2.1 evidence.** [Open the V2.1 receipt](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) and expand **Transaction details**. One dealer received 22.5 XLM at [L6425671](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5). Compare the download with the [verified JSON](docs/evidence/receipt-6425671.json).
 
 ## Problem
 
@@ -126,7 +126,7 @@ Work for [Full Orbit (14–29 December 2026)](https://dorahacks.io/hackathon/ste
 
 - **Public Sandbox** shows illustrative terms. Testnet prices do not establish market value or dealer availability.
 - **On Ice** used an isolated pool with fixed prices and a synthetic backstop. External liquidity was untested.
-- **Blend V2.1** settled one single-dealer RFQ on Testnet. The shared Testnet mock oracle does not establish a market price. The new receipt is available locally and on Stellar Expert. Public routing remains a [post-deployment check](DEPLOYMENT.md#post-deployment-checks).
+- **Blend V2.1** settled one single-dealer RFQ on Testnet. The shared Testnet mock oracle does not establish a market price. The [public receipt matched the signed archive](DEPLOYMENT.md#production-verification).
 
 No Mainnet deployment or independent audit is claimed.
 
