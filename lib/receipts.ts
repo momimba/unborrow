@@ -16,6 +16,7 @@ import coldFinal from "../records/receipts/cold-final.json" with { type: "json" 
 import fullOrbit from "../records/receipts/full-orbit.json" with { type: "json" };
 import fullOrbit6420845 from "../records/receipts/full-orbit-6420845.json" with { type: "json" };
 import blendV21 from "../records/receipts/blend-v21-6425671.json" with { type: "json" };
+import rfq6438057 from "../records/receipts/rfq-6438057.json" with { type: "json" };
 import { archivedRecord } from "./archive.ts";
 import { admit } from "./admission.ts";
 import { AdmissionError } from "./http.ts";
@@ -26,7 +27,7 @@ import { check, NETWORK, RPC_URL } from "./terms.ts";
 // The release proofs survive both an RPC history reset and loss of quote storage.
 export const bundledReceipts: readonly SavedReceipt[] = [
   gate1, playwright, wallet, sandbox, onIce, rfq,
-  warmB, warmA, warmFinal, coldA, coldB, coldB2, coldFinal, tight, fullOrbit, fullOrbit6420845, blendV21,
+  warmB, warmA, warmFinal, coldA, coldB, coldB2, coldFinal, tight, fullOrbit, fullOrbit6420845, blendV21, rfq6438057,
 ];
 
 type Source = "live_rpc" | "live_horizon_fallback" | "saved_archive";

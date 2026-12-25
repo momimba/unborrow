@@ -1,8 +1,8 @@
 # Unborrow on Stellar Testnet
 
-[README](README.md) | [Contract IDs](#contract-ids) | [V2 RFQ](#v2-rfq) | [On Ice](#on-ice) | [V2.1](#blend-v21) | [Receipt registry](#receipt-registry) | [Verification](#verification) | [Production verification](#production-verification)
+[README](README.md) | [Contract IDs](#contract-ids) | [Public Marketplace RFQ](#public-marketplace-rfq) | [V2 RFQ](#v2-rfq) | [On Ice](#on-ice) | [V2.1](#blend-v21) | [Receipt registry](#receipt-registry) | [Verification](#verification) | [Production verification](#production-verification)
 
-**17 controlled Testnet closes through 24 December 2026 UTC.** Fifteen used Blend V2. One used an isolated On Ice pool. One used Blend V2.1 with a single dealer. The count covers transactions. A participant could take part in several closes. Public live submission is disabled. This record makes no Mainnet deployment or independent audit claim.
+**Public Marketplace RFQ is enabled on Stellar Testnet.** A borrower used [Quote Desk](https://unborrow.vercel.app/#quote-desk) to close a Blend V2 loan at [L6438057](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive) on 25 December 2026. The [archive](#receipt-registry) contains **18 controlled closes** through that date, including 16 Blend V2 closes, one isolated On Ice close and one Blend V2.1 close. The count measures transactions. The same wallets can participate more than once.
 
 ## Contract IDs
 
@@ -34,6 +34,18 @@ The [V2 deployment record](evidence/stage2-deployment.json) contains the Guard u
 - The desk accepts Admin Active (0) for V2 and Backstop Active (1) only for the pinned V2.1 pair. It checks eligibility during discovery and RFQ creation and repeats the V2.1 [preflight before dispatch](lib/exit/settlement.ts). **The Guard does not check pool status at execution.** A ledger can close after the last read.
 - A guaranteed refusal before dispatch is shown as **Not submitted**. Creating a new RFQ requires fresh eligibility and authorization. An unknown outcome stays **Pending** and can only be reconciled by the original transaction hash. The application never resends it.
 
+## Public Marketplace RFQ
+
+**25 December 2026, 15:52:24 UTC, [L6438057](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive)** | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) | [Verified JSON](docs/evidence/receipt-6438057.json) | [Finalized XDR](records/receipts/rfq-6438057.json)
+
+The borrower [added 24.9 XLM to an existing V2 position and borrowed 10 USDC](https://stellar.expert/explorer/testnet/tx/4330b4f02474c10a6912ecb3d51f3922b001ec911990ad2f85a817c2a9351772) at L6437958. The proceeds went to a separate Testnet account. The borrowing wallet held zero USDC. Both dealers held 10.05 USDC of the pool’s reserve asset.
+
+The public desk displayed two signed offers. Dealer 1 requested 10.05 XLM and Dealer 2 requested 10.04 XLM. The borrower selected Dealer 2. Only that offer appears in the finalized transaction, with quote hash `f30dbfb0d70ff1c85519fd6d2af6c31f5e73178fa43d73d323f6800af5236e87`. These controlled Testnet prices do not establish market rates.
+
+- Blend took 10.05 USDC from Dealer 2, refunded 0.0499481 USDC and released 10.04 XLM to the same dealer. Net repayment was **10.0000519 USDC**. The borrower’s signed fee limit was 0.1407052 XLM. The initial debit of 0.1406152 XLM less the 0.0294926 XLM fee refund yielded a **0.1111226 XLM** net fee.
+- The close cleared all 90,400,733 raw debt shares. The remaining 84,706,353 collateral shares were worth **29.9626393 XLM** at settlement. A separate read at L6438094 confirmed zero debt and the same collateral shares. Dealer 1 retained 10.05 USDC. Dealer 2 held 0.0499481 USDC.
+- [Testnet RPC](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getTransaction) returned `SUCCESS`. [Horizon](https://horizon-testnet.stellar.org/transactions/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) independently matched the envelope, result and fee. The [public archive JSON](https://unborrow.vercel.app/api/receipts/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive) matched every field decoded from the signed record.
+
 ## V2 RFQ
 
 **24 December 2026, 15:58:04 UTC, [L6420845](https://stellar.expert/explorer/testnet/tx/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a)** | [Saved receipt](https://unborrow.vercel.app/receipt/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a?source=saved_archive) | [Finalized XDR](records/receipts/full-orbit-6420845.json)
@@ -64,20 +76,20 @@ The borrower opened this position with 36 XLM collateral and 9 USDC principal. O
 
 ## Settlement amounts
 
-All three examples ended with **0.0000000 USDC outstanding and 0 raw debt shares**. Collateral is the value of the remaining Blend shares at the closing ledger.
+All four examples ended with **0.0000000 USDC outstanding and 0 raw debt shares**. Collateral is the value of the remaining Blend shares at the closing ledger.
 
-| Flow | V2 RFQ (L6420845) | On Ice (L6367102) | V2.1 (L6425671) |
-| --- | ---: | ---: | ---: |
-| Dealer repayment cap (USDC) | 10.0500000 | 100.5000000 | 9.0500000 |
-| Returned to dealer (USDC) | 0.0499371 | 0.4999991 | 0.0496793 |
-| Net repayment (USDC) | 10.0000629 | 100.0000009 | 9.0003207 |
-| Payout to dealer (XLM) | 25.0000000 | 250.1234567 | 22.5000000 |
-| Borrower collateral left in Blend (XLM) | 15.0271960 | 34.8765433 | 13.5101530 |
-| Borrower fee debit (XLM) | 0.0552216 | 0.3116584 | 0.0519581 |
-| Fee refund (XLM) | 0.0115978 | 0.0406331 | 0.0108887 |
-| Net network fee (XLM) | 0.0436238 | 0.2710253 | 0.0410694 |
+| Flow | Public V2 RFQ (L6438057) | V2 RFQ (L6420845) | On Ice (L6367102) | V2.1 (L6425671) |
+| --- | ---: | ---: | ---: | ---: |
+| Dealer repayment cap (USDC) | 10.0500000 | 10.0500000 | 100.5000000 | 9.0500000 |
+| Returned to dealer (USDC) | 0.0499481 | 0.0499371 | 0.4999991 | 0.0496793 |
+| Net repayment (USDC) | 10.0000519 | 10.0000629 | 100.0000009 | 9.0003207 |
+| Payout to dealer (XLM) | 10.0400000 | 25.0000000 | 250.1234567 | 22.5000000 |
+| Borrower collateral left in Blend (XLM) | 29.9626393 | 15.0271960 | 34.8765433 | 13.5101530 |
+| Borrower fee debit (XLM) | 0.1406152 | 0.0552216 | 0.3116584 | 0.0519581 |
+| Fee refund (XLM) | 0.0294926 | 0.0115978 | 0.0406331 | 0.0108887 |
+| Net network fee (XLM) | 0.1111226 | 0.0436238 | 0.2710253 | 0.0410694 |
 
-For the two-dealer V2 RFQ, `10.0500000 − 0.0499371 = 10.0000629 USDC` paid the accrued debt. The borrower paid Stellar `0.0552216 − 0.0115978 = 0.0436238 XLM`. This network expense includes rent and is separate from the 25 XLM dealer payout. The RFQ envelope’s maximum fee bid was 0.0553116 XLM.
+For the earlier V2 RFQ at L6420845, `10.0500000 − 0.0499371 = 10.0000629 USDC` paid the accrued debt. The borrower paid Stellar `0.0552216 − 0.0115978 = 0.0436238 XLM`. This network expense includes rent and is separate from the 25 XLM dealer payout. The RFQ envelope’s maximum fee bid was 0.0553116 XLM.
 
 For V2.1, the dealer spent `9.0500000 − 0.0496793 = 9.0003207 USDC`. The borrower paid `0.0519581 − 0.0108887 = 0.0410694 XLM` after the fee refund, including 0.0379278 XLM of rent. The signed maximum, initial debit and final fee are distinct amounts.
 
@@ -85,10 +97,11 @@ For V2.1, the dealer spent `9.0500000 − 0.0496793 = 9.0003207 USDC`. The borro
 
 Each ledger links to a public receipt verified from the signed archive. The hash opens the matching Testnet transaction. Dates are in December 2026 UTC. Each JSON file contains the signed envelope, result and result metadata. All rows use the same [archive verifier](scripts/check-archives.mjs). Only successful closes in [records/receipts](records/receipts/) count toward the total.
 
-### Blend V2 (15 closes)
+### Blend V2 (16 closes)
 
 | Ledger | UTC | XDR | Transaction hash on Stellar Expert |
 | ---: | --- | --- | --- |
+| [6438057](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive) | 25 Dec | [JSON](records/receipts/rfq-6438057.json) | [`4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708`](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) |
 | [6420845](https://unborrow.vercel.app/receipt/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a?source=saved_archive) | 24 Dec | [JSON](records/receipts/full-orbit-6420845.json) | [`022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a`](https://stellar.expert/explorer/testnet/tx/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a) |
 | [6419429](https://unborrow.vercel.app/receipt/b4bb119d7fc7681bf579f89b7ee11861f5aeea9bcf7e30e2cedd6f993a0663ab?source=saved_archive) | 24 Dec | [JSON](records/receipts/full-orbit.json) | [`b4bb119d7fc7681bf579f89b7ee11861f5aeea9bcf7e30e2cedd6f993a0663ab`](https://stellar.expert/explorer/testnet/tx/b4bb119d7fc7681bf579f89b7ee11861f5aeea9bcf7e30e2cedd6f993a0663ab) |
 | [6382475](https://unborrow.vercel.app/receipt/2bfd37cc81cac581acc589a07bc77c4bcdbe41e854598b5564cb081ce9990bca?source=saved_archive) | 22 Dec | [JSON](records/receipts/cold-final.json) | [`2bfd37cc81cac581acc589a07bc77c4bcdbe41e854598b5564cb081ce9990bca`](https://stellar.expert/explorer/testnet/tx/2bfd37cc81cac581acc589a07bc77c4bcdbe41e854598b5564cb081ce9990bca) |
@@ -126,10 +139,10 @@ npm run check:archives
 npm run check:guard
 ~~~
 
-1. The [manifest](records/archives.sha256) covers the 17 closes plus four supporting files for [Guard checks](records/guard-checks.json), the [status change](records/on-ice-status.json), a [tight position](records/sandbox/tight.json) and the [On Ice rehearsal](evidence/on-ice-rehearsal.json). The decoder checks hashes, signatures, authorizations, events, transfers, fee accounting and debt clearance.
+1. The [manifest](records/archives.sha256) covers the 18 closes plus four supporting files for [Guard checks](records/guard-checks.json), the [status change](records/on-ice-status.json), a [tight position](records/sandbox/tight.json) and the [On Ice rehearsal](evidence/on-ice-rehearsal.json). The decoder checks hashes, signatures, authorizations, events, transfers, fee accounting and debt clearance.
 2. The Guard check compares the included Wasm bytes with the upload, verifies both pinned market constructors and checks [five finalized rejections](evidence/stage2-verification.json) for missing borrower or dealer authorization, an impossible payout, a cancelled quote and a replay. Those failures, deployment transactions and other supporting records are excluded from the count.
 
-The [archive checks](scripts/check-archives.mjs) require the exact V2.1 hash, ledger, pair, asset and transfer path, signed fee, amount breakdown, zero debt and zero debt shares. [Negative tests](tests/receipts.test.mjs) reject crossed markets and substituted XDR. The On Ice exception is restricted to its original hash and isolated contracts.
+The [archive checks](scripts/check-archives.mjs) pin the signed XDR checksums, ledgers, contract pairs, fee bids, transfers and decoded JSON for the public V2 RFQ at L6438057 and V2.1 at L6425671. Every archived close must have zero debt and zero debt shares. [Negative tests](tests/receipts.test.mjs) reject crossed markets and substituted XDR. The On Ice exception is restricted to its original hash and isolated contracts.
 
 To reproduce the Guard binary, use [Rust 1.100.1](rust-toolchain.toml) with the `wasm32v1-none` target and [Stellar CLI 30.1.0](https://github.com/stellar/stellar-cli/releases/tag/v30.1.0). The optimized build matched the uploaded 8,906-byte Wasm byte for byte.
 
@@ -138,13 +151,13 @@ stellar contract build --locked --out-dir target/guard
 cmp target/guard/close_quote_guard.wasm evidence/close_quote_guard.wasm
 ~~~
 
-For a **read-only network comparison**, run `npm run check:receipts` while Testnet history is available. All 17 decoded records matched RPC on 24 December 2026 UTC. Horizon confirmed the signed envelopes, results and fees but omitted `result_meta_xdr`. It could not verify full metadata independently.
+For a **read-only network comparison**, run `npm run check:receipts` while Testnet history is available. All 18 decoded records matched RPC on 25 December 2026 UTC. Horizon confirmed the signed envelopes, results and fees but omitted `result_meta_xdr`. It could not verify full metadata independently.
 
 For L6425671 the archived envelope and result XDR matched RPC byte for byte. The metadata differed in the ordering of ledger changes and the node’s `core_metrics.invoke_time_nsecs` diagnostic. The decoded changes, events, amounts and fee accounting matched. The original signed record and its checksum are preserved. A separate RPC read at L6426249 confirmed the V2.1 instance configuration and both executable hashes. Saved evidence can be checked after history expires, but does not independently establish ledger consensus. Testnet resets can invalidate live links.
 
 ## Full Orbit work
 
-Work evidenced during the [14–29 December 2026 competition](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules), through 24 December UTC. Blend V2, Stellar and wallet software are existing integrations.
+Work evidenced during the [14–29 December 2026 competition](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules), through 25 December UTC. Blend V2, Stellar and wallet software are existing integrations.
 
 | Date in December (UTC) | Unborrow work and evidence |
 | --- | --- |
@@ -153,6 +166,7 @@ Work evidenced during the [14–29 December 2026 competition](https://dorahacks.
 | 22 | Recorded the [two-dealer close](records/receipts/rfq.json) at L6381316, followed by seven Sandbox closes using prepared and freshly opened positions. |
 | 24 | Recorded V2 closes at [L6419429](records/receipts/full-orbit.json) and [L6420845](records/receipts/full-orbit-6420845.json). Checked the [borrower’s selection](#v2-rfq) against the final receipt. |
 | 24 | Bound the same Guard Wasm to the V2.1 pool at [L6424626](evidence/v21-guard-6424626.json). Verified market isolation, the CPU reserve and one [single-dealer close](#blend-v21) at L6425671. |
+| 25 | Verified the [public Marketplace RFQ](#public-marketplace-rfq) from two signed offers through the on-chain Blend V2 close at L6438057 and saved the 18th receipt. |
 
 ## Mainnet screening
 
@@ -160,14 +174,15 @@ The [Market Fit study](docs/market-fit.md) covers the 24 December 2026 Mainnet s
 
 ## Candidate checks
 
-Docker Linux amd64 passed a clean locked install, build, typecheck, 161 core tests, 17 archive checks and both Guard configurations. Native macOS arm64 passed 23 Guard tests and 304 Playwright cases, with two desktop-only cases skipped on mobile. [Commands and environments](README.md#how-to-run) describe the checks. The browser suites use fixtures for signing and exclude the two network-writing scenarios. The [production checks](#production-verification) below cover the deployed site.
+A clean macOS arm64 checkout with Node 22.22.0 and npm 10.9.4 passed the locked install, production build, typecheck, 170 core tests, 18 archive checks and both Guard configurations. Chromium passed 306 tests, including all 18 receipt pages and JSON downloads. Two desktop-only cases skipped on mobile. At 1440 and 390 px the first link in Proofs opened L6438057 and the downloaded JSON matched the [verified record](docs/evidence/receipt-6438057.json). The local checks kept funding and live submission disabled. See [commands and environments](README.md#how-to-run).
 
 ## Production verification
 
-**25 December 2026 UTC.** Vercel built [Unborrow](https://unborrow.vercel.app/) from the 191 approved source files. The uploaded files matched the [release manifest](scripts/release.mjs). No dependency tree or prebuilt server bundle was uploaded.
+**25 December 2026 UTC.** [Unborrow](https://unborrow.vercel.app/) accepted the borrower’s signed close through Marketplace RFQ. Stellar Testnet confirmed the settlement at [L6438057](#public-marketplace-rfq).
 
-- **Runtime.** The production domain served the verified deployment. The runtime settings were `EXIT_TESTNET_SUBMISSION=disabled`, `SANDBOX_GLOBAL_DAILY_LIMIT=0`, `SANDBOX_WARM_DAILY_LIMIT=0` and `SANDBOX_POOL_AFTER=0`. No live override was present.
-- **Signed-out checks.** [Quote Desk](https://unborrow.vercel.app/#quote-desk), [Sandbox](https://unborrow.vercel.app/sandbox), [Proofs](https://unborrow.vercel.app/proofs) and [On Ice](https://unborrow.vercel.app/proofs/on-ice) worked in both themes at 1440 and 390 px. Guard checks showed all five recorded rejections. The [served notices](https://unborrow.vercel.app/third-party-notices.txt) matched the [source](public/third-party-notices.txt). The checked pages and assets contained no private deployment links or redirects.
-- **Receipts.** All [17 receipts](#receipt-registry) showed **Archive verified**. Each JSON download matched the local decoding of its signed record, including zero debt and zero debt shares. All 34 requests returned HTTP 200 on Node.js 26.x. No new transaction was submitted.
+- **Live requests.** Production uses `EXIT_TESTNET_SUBMISSION=enabled` and `EXIT_REQUEST_BACKEND=blob` with a dedicated sensitive `EXIT_REQUEST_KEY`. The borrower needs an eligible Blend position, an authorized USDC trustline with zero balance and enough XLM for fees. Each dealer must already hold the full repayment cap in the selected pool’s USDC.
+- **Sandbox.** The public demo compares two example offers locally. Automatic funding stays off. Production sets `SANDBOX_GLOBAL_DAILY_LIMIT`, `SANDBOX_WARM_DAILY_LIMIT`, `SANDBOX_POOL_AFTER`, `SANDBOX_GATE_TOTAL_LIMIT`, `SANDBOX_GATE_WARM_LIMIT`, `SANDBOX_GATE_COLD_LIMIT` and `SANDBOX_GATE_DIRECT_LIMIT` to `0`. The [local template](.env.example) also disables live submission.
+- **Receipts.** The original Testnet lookup showed **Live RPC verified** for [L6438057](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). The [saved JSON](https://unborrow.vercel.app/api/receipts/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive) came from private Blob before this receipt joined the source archive. The signed record and downloaded JSON agreed on the ledger, settlement amounts, fees and zero residual debt.
+- **Observed Blob usage.** Between 15:45 and 15:54 UTC the Production store went from 4 to 12 advanced operations (+8) and from 4 to 42 simple operations (+38). Transfer rose from 262 B to 348.81 kB (about 348.55 kB more). The window included one two-dealer RFQ, six HTTP 409 responses during verification, settlement and the first receipt view. Separate checks of the public pages and JSON followed the measurement. Other sessions can cost more or less.
 
 To check the source list, run `npm run --silent release:manifest -- --files` in a clean checkout and compare `buildInputs` with the [allowlist](.vercelignore). To check a receipt, open its ledger in the registry, expand **Transaction details** and select **Download JSON**. Use `?source=saved_archive` on both `/receipt/<hash>` and `/api/receipts/<hash>`. Compare the market, ledger, amounts, net fee and balances with the [offline checks](#verification). The archive identifies the verification source separately from any earlier RPC response.

@@ -113,10 +113,10 @@ test("B4: Gate 0 evidence binds the same deployment, configuration, source and a
   const state = baseline();
   const before = gateOneBaseline(pin, { state, version: "v1" }, now);
   const evidence = { ...gateZeroEvidence(pin, before), passed: true, checkedPayloads: true,
-    archives: 17, browserStorageWrites: 0, assetFingerprint: "a".repeat(64) };
+    archives: 18, browserStorageWrites: 0, assetFingerprint: "a".repeat(64) };
   verifyGateZero(pin, before, evidence);
   for (const change of [{ deployment: "dpl_other" }, { build: "1".repeat(64) }, { tree: "2".repeat(64) },
-    { configSha256: "3".repeat(64) }, { archives: 16 }, { browserStorageWrites: 1 }, { passed: false }])
+    { configSha256: "3".repeat(64) }, { archives: 17 }, { browserStorageWrites: 1 }, { passed: false }])
     assert.throws(() => verifyGateZero(pin, before, { ...evidence, ...change }));
   const changed = gateOneBaseline(pin, { state, version: "v2" }, now);
   assert.throws(() => verifyGateZero(pin, changed, evidence));

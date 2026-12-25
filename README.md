@@ -6,14 +6,18 @@
 
 Unborrow supports **Blend V2 and V2.1** on Stellar Testnet. Borrowers and dealers can connect **Varial** through [Stellar Wallets Kit](lib/wallet.ts).
 
-[Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [17 receipts](DEPLOYMENT.md#receipt-registry) | [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA) | [Pitch deck (PDF)](docs/pitch-deck.pdf)
+[Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [18 receipts](DEPLOYMENT.md#receipt-registry) | [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA) | [Pitch deck (PDF)](docs/pitch-deck.pdf)
+
+**Public Marketplace RFQ is live on Stellar Testnet.** On 25 December 2026, a borrower compared two signed offers on [Quote Desk](https://unborrow.vercel.app/#quote-desk) and closed a Blend V2 loan at [L6438057](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). The borrower had zero spendable USDC. Dealer 2 repaid 10.0000519 USDC for 10.04 XLM. The borrower kept 29.9626393 XLM in Blend with zero debt in that pool.
+
+To settle a request, connect a Testnet wallet with an eligible loan and invite a dealer who holds enough of the pool’s USDC to cover the full repayment cap. The borrower pays the network fee in XLM. Automatic funding is disabled. [Sandbox](https://unborrow.vercel.app/sandbox) uses demo offers and sends no transactions.
 
 ## Verify in 60 seconds
 
-**Stellar Testnet. Public live submission is disabled.** These checks need no account, wallet or signature.
+These checks need no account, wallet or signature.
 
 1. [Try the Sandbox](https://unborrow.vercel.app/sandbox). Click **Get quotes** and switch between the two demo dealers to compare how much XLM you’d keep. **View verified proofs** opens the separate Testnet archive.
-2. [Open the V2 receipt](https://unborrow.vercel.app/receipt/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a?source=saved_archive). Check **Archive verified** and zero debt. Under **Transaction details**, match ledger 6420845 on Stellar Expert.
+2. [Open the public RFQ receipt](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Check **Archive verified** and zero debt. Under **Transaction details**, match ledger 6438057 with [Stellar Expert](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) and compare the download with the [verified JSON](docs/evidence/receipt-6438057.json).
 3. [Check the On Ice proof](https://unborrow.vercel.app/proofs/on-ice). Compare the pool’s blocked flash loan in **Simulation comparison** with the confirmed close in **Settlement details**.
 
 **V2.1 evidence.** [Open the V2.1 receipt](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) and expand **Transaction details**. One dealer received 22.5 XLM at [L6425671](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5). Compare the download with the [verified JSON](docs/evidence/receipt-6425671.json).
@@ -22,7 +26,7 @@ Unborrow supports **Blend V2 and V2.1** on Stellar Testnet. Borrowers and dealer
 
 How do you repay a loan with collateral you can’t withdraw first?
 
-In this Testnet example, the borrower’s wallet had **0 spendable USDC**. A [direct withdrawal of 25 XLM](docs/evidence/rfq-6420845.json) failed Blend’s health check in simulation. The test showed how those same 25 XLM could pay a dealer to close the loan. It did not assess the borrower’s access to USDC elsewhere.
+In the earlier [Testnet example at L6420845](DEPLOYMENT.md#v2-rfq), the borrower’s wallet had **0 spendable USDC**. A [direct withdrawal of 25 XLM](docs/evidence/rfq-6420845.json) failed Blend’s health check in simulation. The test showed how those same 25 XLM could pay a dealer to close the loan. It did not assess the borrower’s access to USDC elsewhere.
 
 ## How it works
 
@@ -56,10 +60,11 @@ This diagram follows V2. V2.1 uses the same adapter and Guard code with a differ
 
 ## Verified Testnet results
 
-All [17 controlled Testnet closes](DEPLOYMENT.md#receipt-registry) ended with **zero USDC debt and zero debt shares**. Fifteen used V2, one used the isolated On Ice pool and one used V2.1. The table shows one example of each.
+All [18 controlled Testnet closes](DEPLOYMENT.md#receipt-registry) ended with **zero USDC debt and zero debt shares**. Sixteen used Blend V2, one used the isolated On Ice pool and one used V2.1.
 
 | Close on Stellar Expert | USDC repaid | XLM to dealer | XLM left in Blend | Net fee (XLM) |
 | --- | ---: | ---: | ---: | ---: |
+| [V2, public Marketplace RFQ (L6438057)](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) | 10.0000519 | 10.0400000 | 29.9626393 | 0.1111226 |
 | [V2, two dealers (L6420845)](https://stellar.expert/explorer/testnet/tx/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a) | 10.0000629 | 25.0000000 | 15.0271960 | 0.0436238 |
 | [On Ice (L6367102)](https://stellar.expert/explorer/testnet/tx/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930) | 100.0000009 | 250.1234567 | 34.8765433 | 0.2710253 |
 | [V2.1, one dealer (L6425671)](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) | 9.0003207 | 22.5000000 | 13.5101530 | 0.0410694 |
@@ -91,7 +96,7 @@ cp .env.example .env
 npm run dev
 ~~~
 
-Open [Proofs](http://127.0.0.1:3000/proofs), the [V2.1 receipt](http://127.0.0.1:3000/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) or the [V2 RFQ receipt](http://127.0.0.1:3000/receipt/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a?source=saved_archive). Stop the server with Ctrl+C before running the checks below in order.
+Open [Proofs](http://127.0.0.1:3000/proofs), the [V2.1 receipt](http://127.0.0.1:3000/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) or the [public V2 RFQ receipt at L6438057](http://127.0.0.1:3000/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Stop the server with Ctrl+C before running the checks below in order.
 
 ~~~sh
 npm run check:archives
@@ -110,8 +115,8 @@ The browser commands cover each local suite once. Keep ports 3219, 3100 and 3220
 
 | Acceptance environment | Result |
 | --- | --- |
-| Docker Linux amd64, Node 22.22.0, npm 10.9.4 | Clean locked install, production build and typecheck passed. **161/161** core tests, **17/17** archived closes and both Guard configurations passed offline. |
-| macOS arm64, Node 22.22.0, Playwright 1.66.0, Chromium | **247** app tests, **7** visual and receipt tests, **50** local review tests passed. Two desktop-only cases skip on mobile. **304 passed, 2 skipped, 0 failed.** |
+| macOS arm64, Node 22.22.0, npm 10.9.4, 25 December 2026 | Clean locked install, production build and typecheck passed. **170/170** core tests, **18/18** archived closes and both Guard configurations passed offline. All 18 decoded receipts also matched Testnet RPC. |
+| macOS arm64, Node 22.22.0, Playwright 1.66.0, Chromium | **248** app tests, **8** visual and receipt tests, **50** local review tests passed. Two desktop-only cases skip on mobile. **306 passed, 2 skipped, 0 failed.** |
 | macOS arm64, [Rust 1.100.1](rust-toolchain.toml), Stellar CLI 30.1.0 | `cargo test --locked` passed **23/23**. The rebuilt Guard matched the [uploaded Wasm](DEPLOYMENT.md#verification) byte for byte. |
 
 ## Market Fit
@@ -122,7 +127,7 @@ Collateral-funded loan management is already an established category. [DeFi Save
 
 ## Scope
 
-Work for [Full Orbit (14–29 December 2026)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) covered the Guard, borrower and dealer flows, and receipt verification. The Blend lending contracts already existed. [Evidence through 24 December UTC](DEPLOYMENT.md#full-orbit-work) includes wallet and Sandbox closes, the isolated On Ice rehearsal, a two-dealer V2 RFQ and a single-dealer V2.1 close.
+Work for [Full Orbit (14–29 December 2026)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) covered the Guard, borrower and dealer flows, and receipt verification. The Blend lending contracts already existed. [Evidence through 25 December UTC](DEPLOYMENT.md#full-orbit-work) includes wallet and historical Sandbox closes, the isolated On Ice rehearsal, a single-dealer V2.1 close and the [public two-dealer V2 RFQ](DEPLOYMENT.md#public-marketplace-rfq).
 
 - **Public Sandbox** compares example offers in the browser. Choosing a dealer sends no transaction and creates no receipt. Testnet prices do not establish market value or dealer availability.
 - **On Ice** used an isolated pool with fixed prices and a synthetic backstop. External liquidity was untested.
@@ -134,7 +139,7 @@ No Mainnet deployment or independent audit is claimed.
 
 | [Full Orbit criterion](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail#judging) | Where to check |
 | --- | --- |
-| Working product (30 points) | [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA), [RFQ settlement](DEPLOYMENT.md#v2-rfq) and [local startup](#how-to-run) |
+| Working product (30 points) | [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA), [public RFQ settlement](DEPLOYMENT.md#public-marketplace-rfq) and [local startup](#how-to-run) |
 | Innovation (25 points) | [Dealer-funded close while the pool was On Ice](DEPLOYMENT.md#on-ice) |
 | Market fit (25 points) | [Dated Mainnet screen (7 of 66 loans, 24,278.88 USDC), alternatives and economics model](docs/market-fit.md) |
 | Code quality (20 points) | [Guard checks](https://unborrow.vercel.app/proofs), [archive verifier](scripts/check-archives.mjs) and [tests](tests/) |

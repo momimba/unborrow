@@ -933,7 +933,7 @@ test("six signed dealers, full-size encrypted request and installed Blob SDK CAS
   t.diagnostic("Offline Blob SDK, six-dealer review ciphertext " + Buffer.byteLength(sealed) + " bytes");
 });
 
-test("pinned footprints cover 15 V2 and one V2.1 close, exclude On Ice and reject extra accounts and incorrect nonces", () => {
+test("pinned footprints cover 16 V2 and one V2.1 close, exclude On Ice and reject extra accounts and incorrect nonces", () => {
   let count = 0, newer = 0, onIce = 0;
   for (const saved of bundledReceipts) {
     const record = archivedRecord(saved);
@@ -960,6 +960,6 @@ test("pinned footprints cover 15 V2 and one V2.1 close, exclude On Ice and rejec
       newer++;
     }
   }
-  assert.equal(count, 15);
-  assert.deepEqual([newer, onIce, bundledReceipts.length], [1, 1, 17]);
+  assert.equal(count, 16);
+  assert.deepEqual([newer, onIce, bundledReceipts.length], [1, 1, 18]);
 });

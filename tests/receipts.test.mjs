@@ -29,6 +29,7 @@ const cases = new Map([
   ["b4bb119d7fc7681bf579f89b7ee11861f5aeea9bcf7e30e2cedd6f993a0663ab", 6419429],
   ["022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a", 6420845],
   [v21Hash, 6425671],
+  ["4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708", 6438057],
 ]);
 
 test("V2.1 verifies one exact close offline and rejects crossed pairs and substituted evidence", async () => {

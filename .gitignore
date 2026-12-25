@@ -82,6 +82,7 @@ records/receipts/*
 !records/receipts/gate2-sandbox.json
 !records/receipts/gate2-wallet.json
 !records/receipts/on-ice.json
+!records/receipts/rfq-6438057.json
 !records/receipts/rfq.json
 !records/receipts/run1-tight.json
 !records/receipts/stage3-playwright.json

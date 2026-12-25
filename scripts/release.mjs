@@ -39,7 +39,7 @@ const archive = readFileSync("records/archives.sha256", "utf8").trimEnd().split(
   assert.equal(hash(readFileSync(match[2])), match[1], match[2]);
   return match[2];
 });
-assert.equal(new Set(archive).size, 21);
+assert.equal(new Set(archive).size, 22);
 const build = [...approved, ...archive, ...tree.filter(p =>
   /^(app\/.+\.(tsx?|css)|app\/icon\.svg|lib\/.+\.ts)$/.test(p))].sort();
 assert.equal(build.length, new Set(build).size);

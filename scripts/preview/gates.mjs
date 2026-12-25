@@ -69,7 +69,7 @@ export function gateZeroEvidence(pin, baseline) {
 }
 
 export function verifyGateZero(pin, baseline, result) {
-  assert(result.passed === true && result.checkedPayloads === true && result.archives === 17 &&
+  assert(result.passed === true && result.checkedPayloads === true && result.archives === 18 &&
     result.browserStorageWrites === 0 && /^[a-f0-9]{64}$/.test(result.assetFingerprint));
   for (const [field, expected] of Object.entries(gateZeroEvidence(pin, baseline)))
     assert.equal(result[field], expected, "Gate 0 evidence does not match this authorization.");

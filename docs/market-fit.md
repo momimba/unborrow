@@ -43,7 +43,7 @@ The [median loan](market-fit/method.md#same-loan-same-endpoint) had 566.35 USDC 
 
 **No shared price savings.** With fixed prices and a static order book, assuming a 9.5 bps CEX taker fee, Unborrow cost **4.05 XLM more than staging** (about $0.48 or 8.5 bps of debt) before inventory, funding, rebalancing, risk and dealer margin. This modeled premium is neither a quote nor a tariff.
 
-[17 controlled Testnet closes](../DEPLOYMENT.md#receipt-registry) include 15 V2 (one [two-dealer example](../DEPLOYMENT.md#v2-rfq)), one [isolated On Ice rehearsal](../DEPLOYMENT.md#on-ice) and one [single-dealer V2.1 close](../DEPLOYMENT.md#blend-v21). Demand remains unvalidated.
+[18 controlled Testnet closes](../DEPLOYMENT.md#receipt-registry) include 16 V2 (one [two-dealer example](../DEPLOYMENT.md#v2-rfq)), one [isolated On Ice rehearsal](../DEPLOYMENT.md#on-ice) and one [single-dealer V2.1 close](../DEPLOYMENT.md#blend-v21). Demand remains unvalidated.
 
 A pilot would measure four outcomes.
 

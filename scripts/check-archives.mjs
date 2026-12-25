@@ -18,6 +18,7 @@ const seen = new Set();
 const decoded = new Map();
 const counts = { v2: 0, onIce: 0, v21: 0 };
 const v21Hash = "9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5";
+const publicRfqHash = "4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708";
 assert.equal(v21.guard, "CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC");
 assert.equal(v21.pool, "CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q");
 const secret = /\bS[A-Z2-7]{55}\b|vercel_blob_rw_|cq_sandbox|-----BEGIN [^\n]*PRIVATE KEY|Bearer\s|"(?:signedEntry|privateKey|secret|tokenHash|cookie|session|idempotency|borrowerKey|dealerKeys)"\s*:/;
@@ -92,14 +93,31 @@ for (const line of sums) {
       assert.equal(result.collateral.remaining, "135101530");
       assert.deepEqual(result, load("docs/evidence/receipt-6425671.json"));
       counts.v21++;
-    } else counts.v2++;
+    } else {
+      if (h === publicRfqHash) {
+        assert.equal(path, "records/receipts/rfq-6438057.json");
+        assert.equal(digest, "f92400b567443fa241a32f0ae2da122ac4895baed3f6e61698821e87e2629d6b");
+        assert.equal(result.ledger, 6438057);
+        assert.equal(result.quoteHash, "f30dbfb0d70ff1c85519fd6d2af6c31f5e73178fa43d73d323f6800af5236e87");
+        assert.equal(tx.fee, "1407052");
+        assert.equal(result.terms.cap, "100500000");
+        assert.equal(result.debtSpent, "100000519");
+        assert.equal(result.refund, "499481");
+        assert.equal(result.payout, "100400000");
+        assert.equal(result.networkFee.stroops, "1111226");
+        assert.equal(result.collateral.remaining, "299626393");
+        assert.deepEqual(result, load("docs/evidence/receipt-6438057.json"));
+      }
+      counts.v2++;
+    }
   }
   decoded.set(h, result);
   console.log(path, result.ledger, h);
 }
-assert.deepEqual(counts, { v2: 15, onIce: 1, v21: 1 });
-assert.equal(seen.size, 21);
-assert.equal(decoded.size, 17);
+assert(decoded.has(publicRfqHash));
+assert.deepEqual(counts, { v2: 16, onIce: 1, v21: 1 });
+assert.equal(seen.size, 22);
+assert.equal(decoded.size, 18);
 assert.equal(decoded.size, bundledReceipts.length);
 
 const guard = load("records/guard-checks.json");
@@ -181,4 +199,4 @@ for (const [i, change] of changes.entries()) {
   assert.equal(fields.get("Admin"), tx.source);
   assert.equal(fields.get("Config").status, i ? 3 : 0);
 }
-console.log("Verified", decoded.size, "closes (15 V2, 1 On Ice, 1 V2.1), isolated status change, cancellation and supporting observations offline.");
+console.log("Verified", decoded.size, "closes (16 V2, 1 On Ice, 1 V2.1), isolated status change, cancellation and supporting observations offline.");

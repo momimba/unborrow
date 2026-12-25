@@ -59,9 +59,10 @@ test("public Sandbox compares both demo offers without a worker, wallet or API",
   await main.getByRole("link", { name: "View verified proofs" }).click();
   await expect(page).toHaveURL(baseURL + "/proofs");
   await expect(page.getByRole("heading", { name: "Guard checks" })).toBeVisible();
-  await page.getByRole("button", { name: /17 archived Testnet receipts/i }).click();
+  await page.getByRole("button", { name: /18 archived Testnet receipts/i }).click();
   const receipts = page.getByRole("navigation", { name: "Archived receipts" }).getByRole("link");
-  await expect(receipts).toHaveCount(17);
+  await expect(receipts).toHaveCount(18);
+  await expect(receipts.first()).toContainText("L6438057");
   expect((await receipts.evaluateAll(links => links.map(a => a.getAttribute("href")))).sort())
     .toEqual(bundledReceipts.map(r => "/receipt/" + r.txHash + "?source=saved_archive").sort());
   expect((await context.cookies()).some(c => c.name === "cq_sandbox")).toBe(false);
