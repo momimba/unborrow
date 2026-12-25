@@ -1,8 +1,19 @@
-import { rpc, type xdr } from "@stellar/stellar-sdk";
+import { Networks, rpc, type xdr } from "@stellar/stellar-sdk";
 
 export const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 type RpcRead = "getLedgerEntries" | "getNetwork" | "getLatestLedger" | "getTransaction" | "simulateTransaction";
+
+// The SDK parses entries after _getLedgerEntries resolves. Identify errors
+// already reported by the raw read without retaining them or logging their text.
+const ledgerReadErrors = new WeakSet<Error>();
+
+function failedCheck(method: "getNetwork" | "getLedgerEntries",
+  code: "INVALID_NETWORK_RESPONSE" | "NETWORK_MISMATCH" | "LEDGER_DECODE_FAILED", start: number) {
+  if (typeof window === "undefined" && process.env.VERCEL_ENV === "production") {
+    console.warn(JSON.stringify({ event: "rpc.check", method, code, durationMs: Math.max(0, Date.now() - start) }));
+  }
+}
 
 // Only fixed labels, HTTP statuses and standard JSON-RPC codes may reach logs.
 function classify(error: unknown, sdk: boolean) {
@@ -49,6 +60,7 @@ async function readWithRetry<T>(method: RpcRead | undefined, read: () => Promise
       limit = Math.min(limit, retries);
       const retry = n < limit;
       if (method && typeof window === "undefined" && process.env.VERCEL_ENV === "production") {
+        if (method === "getLedgerEntries" && !retry && error instanceof Error) ledgerReadErrors.add(error);
         console.warn(JSON.stringify({ event: "rpc.read", method, code, attempt: n + 1,
           durationMs: Math.max(0, Date.now() - start), retry }));
       }
@@ -68,7 +80,24 @@ export class TestnetRpc extends rpc.Server {
   override _getLedgerEntries(...keys: xdr.LedgerKey[]) {
     return readWithRetry("getLedgerEntries", () => super._getLedgerEntries(...keys));
   }
-  override getNetwork() { return readWithRetry("getNetwork", () => super.getNetwork()); }
+  override async getLedgerEntries(...keys: xdr.LedgerKey[]) {
+    const start = Date.now();
+    try { return await super.getLedgerEntries(...keys); }
+    catch (error) {
+      if (error instanceof Error && !ledgerReadErrors.has(error))
+        failedCheck("getLedgerEntries", "LEDGER_DECODE_FAILED", start);
+      throw error;
+    }
+  }
+  override async getNetwork() {
+    const start = Date.now();
+    const result = await readWithRetry("getNetwork", () => super.getNetwork());
+    if (typeof result?.passphrase !== "string" || !result.passphrase)
+      failedCheck("getNetwork", "INVALID_NETWORK_RESPONSE", start);
+    else if (result.passphrase !== Networks.TESTNET)
+      failedCheck("getNetwork", "NETWORK_MISMATCH", start);
+    return result;
+  }
   override getLatestLedger() { return readWithRetry("getLatestLedger", () => super.getLatestLedger()); }
   override getTransaction(hash: string) { return readWithRetry("getTransaction", () => super.getTransaction(hash)); }
   override simulateTransaction(...args: Parameters<rpc.Server["simulateTransaction"]>) {

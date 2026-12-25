@@ -11,7 +11,7 @@ import { checking, comparison, loan, result as receipt, verified } from "./sandb
 import tight from "../records/sandbox/tight.json" with { type: "json" };
 import finalized from "../records/receipts/run1-tight.json" with { type: "json" };
 import { waitForAccrual } from "../lib/accrual.ts";
-import { checkOpenForSigning, server } from "../lib/chain.ts";
+import { assertTestnet, checkOpenForSigning, server } from "../lib/chain.ts";
 import { call } from "../lib/client.ts";
 import { applyIssues, bestOffer, checkCompetition, checkRefreshed, unavailable } from "../lib/competition.ts";
 import { checkDebit, feeBid, FeeIncrease, feeLimit } from "../lib/sandbox-fee.ts";
@@ -238,39 +238,98 @@ test("RPC timeout backoff is bounded even with mixed failures and excludes cance
   }
 });
 
-test("Production RPC diagnostics contain only the method, safe code and attempt metadata", async t => {
+function productionDiagnostics(t) {
   const prior = process.env.VERCEL_ENV;
   t.after(() => {
     if (prior === undefined) delete process.env.VERCEL_ENV;
     else process.env.VERCEL_ENV = prior;
   });
-  const rpc = new TestnetRpc("https://rpc.invalid/private");
+  process.env.VERCEL_ENV = "production";
   const logs = [];
   t.mock.method(console, "warn", (...args) => logs.push(args));
+  return () => logs.splice(0).map(args => {
+    assert.equal(args.length, 1);
+    const { durationMs, ...event } = JSON.parse(args[0]);
+    assert(Number.isSafeInteger(durationMs) && durationMs >= 0);
+    return event;
+  });
+}
+
+test("Production RPC diagnostics contain only the method, safe code and attempt metadata", async t => {
+  const rpc = new TestnetRpc("https://rpc.invalid/private");
+  const logs = productionDiagnostics(t);
   const failures = [{ code: "ECONNABORTED" }, { code: -32602 }, { code: "private-code" },
     { response: { status: 403, data: "private-response" } }, { code: "ECONNABORTED" }, { code: -32602 }];
   t.mock.method(rpc.httpClient, "post", async () => {
     throw { ...failures.shift(), message: "private-message", data: finalized.envelopeXdr };
   });
-  process.env.VERCEL_ENV = "production";
   await assert.rejects(rpc.getTransaction(finalized.txHash));
   await assert.rejects(rpc.getNetwork());
   await assert.rejects(rpc.getLatestLedger());
   process.env.VERCEL_ENV = "development";
   await assert.rejects(rpc.getNetwork());
   assert.equal(failures.length, 0);
-  assert.equal(logs.length, 4);
-  assert.deepEqual(logs.map(args => {
-    assert.equal(args.length, 1);
-    const { durationMs, ...event } = JSON.parse(args[0]);
-    assert(Number.isSafeInteger(durationMs) && durationMs >= 0);
-    return event;
-  }), [
+  assert.deepEqual(logs(), [
     { event: "rpc.read", method: "getTransaction", code: "ECONNABORTED", attempt: 1, retry: true },
     { event: "rpc.read", method: "getTransaction", code: -32602, attempt: 2, retry: false },
     { event: "rpc.read", method: "getNetwork", code: "UNKNOWN", attempt: 1, retry: false },
     { event: "rpc.read", method: "getLatestLedger", code: "HTTP_403", attempt: 1, retry: false },
   ]);
+});
+
+test("Production network checks distinguish invalid replies from a wrong passphrase without retries", async t => {
+  const logs = productionDiagnostics(t);
+  let result;
+  const post = t.mock.method(server.httpClient, "post", async (_, body) => {
+    assert.equal(body.method, "getNetwork");
+    return { data: { result } };
+  });
+  for (result of [undefined, {}, { passphrase: 42 }, { passphrase: "" }, { passphrase: "private-network" }]) {
+    const before = post.mock.calls.length;
+    await assert.rejects(assertTestnet());
+    assert.equal(post.mock.calls.length, before + 1);
+    assert.deepEqual(logs(), [{ event: "rpc.check", method: "getNetwork",
+      code: result?.passphrase === "private-network" ? "NETWORK_MISMATCH" : "INVALID_NETWORK_RESPONSE" }]);
+  }
+  result = { passphrase: NETWORK };
+  await assertTestnet();
+  process.env.VERCEL_ENV = "development";
+  result = { passphrase: "private-network" };
+  await assert.rejects(assertTestnet(), /Stellar Testnet RPC required/);
+  assert.deepEqual(logs(), []);
+});
+
+test("Production ledger decoding reports no raw entries, retries or duplicate transport errors", async t => {
+  const logs = productionDiagnostics(t);
+  const rpc = new TestnetRpc("https://rpc.invalid/private");
+  const entry = deploymentEntries()[0];
+  const key = xdr.LedgerKey.fromXdr(entry.key, "base64");
+  let result, failure;
+  const post = t.mock.method(rpc.httpClient, "post", async (_, body) => {
+    assert.equal(body.method, "getLedgerEntries");
+    if (failure) throw failure;
+    return { data: { result } };
+  });
+  for (result of [undefined, { entries: [{ private: finalized.envelopeXdr }] },
+    { entries: [{ key: entry.key, xdr: "invalid-xdr" }] }]) {
+    const before = post.mock.calls.length;
+    await assert.rejects(rpc.getLedgerEntries(key));
+    assert.equal(post.mock.calls.length, before + 1);
+    assert.deepEqual(logs(), [{ event: "rpc.check", method: "getLedgerEntries", code: "LEDGER_DECODE_FAILED" }]);
+  }
+  failure = Object.assign(new Error("private-provider-error"), { response: { status: 403 } });
+  await assert.rejects(rpc.getLedgerEntries(key), e => e === failure);
+  assert.deepEqual(logs(), [
+    { event: "rpc.read", method: "getLedgerEntries", code: "HTTP_403", attempt: 1, retry: false },
+  ]);
+  failure = undefined;
+  result = { latestLedger: 100, entries: [entry] };
+  assert((await rpc.getLedgerEntries(key)).entries[0].key.equals(key));
+  process.env.VERCEL_ENV = "development";
+  result = { entries: [{}] };
+  await assert.rejects(rpc.getLedgerEntries(key), /invalid ledger entry/);
+  assert.equal(post.mock.calls.length, 6);
+  assert.deepEqual(logs(), []);
 });
 
 test("the actual SDK retries a 429 lookup and coordinator retries GET only", async t => {
