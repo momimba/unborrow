@@ -180,7 +180,7 @@ test("the Sandbox deadline also bounds an unresponsive RPC", async t => {
 
 test("read retries are bounded and exclude validation, request and contract errors", async () => {
   for (const error of [{ response: { status: 429 } }, { status: 503 }, new TypeError("fetch failed"),
-    { cause: { code: "ECONNRESET" } }, new Error("timeout of 5000ms exceeded")]) {
+    { cause: { code: "ECONNRESET" } }, new Error("timeout of 5000ms exceeded"), new DOMException("", "TimeoutError")]) {
     const waits = [];
     let attempts = 0;
     const value = await retryRead(async () => { if (++attempts < 3) throw error; return 42; }, async ms => waits.push(ms));
@@ -188,11 +188,89 @@ test("read retries are bounded and exclude validation, request and contract erro
     assert.equal(value, 42);
   }
   for (const error of [new Error("Error(Contract, #1205)"), new Error("Bad XDR"), { status: 400 },
-    { status: 404 }, { name: "AbortError" }, { status: 500 }]) {
+    { status: 404 }, { name: "AbortError" }, { code: "ECONNABORTED" }, { status: 500 }]) {
     let calls = 0;
     await assert.rejects(retryRead(async () => { calls++; throw error; }, async () => {}));
     assert.equal(calls, error.status === 500 ? 3 : 1);
   }
+});
+
+test("the Stellar SDK retries a timed-out read once, never a submission", async t => {
+  const rpc = new TestnetRpc("https://rpc.invalid", { timeout: 12_000 });
+  const methods = [];
+  t.mock.method(globalThis, "fetch", async (_, init) => {
+    methods.push(JSON.parse(init.body).method);
+    if (methods.length === 2) return Response.json({ jsonrpc: "2.0", id: 1, result: { passphrase: NETWORK } });
+    // Let the installed SDK translate fetch's timeout into its own transport error.
+    throw new DOMException("private transport detail", "TimeoutError");
+  });
+  assert.equal((await rpc.getNetwork()).passphrase, NETWORK);
+  assert.deepEqual(methods, ["getNetwork", "getNetwork"]);
+  await assert.rejects(rpc.getLatestLedger(), { code: "ECONNABORTED" });
+  assert.deepEqual(methods.splice(2), ["getLatestLedger", "getLatestLedger"]);
+  await assert.rejects(rpc.sendTransaction({ toXdr: () => "mock-only" }), { code: "ECONNABORTED" });
+  assert.deepEqual(methods.slice(2), ["sendTransaction"]);
+});
+
+test("RPC timeout backoff is bounded even with mixed failures and excludes cancellations", async t => {
+  const rpc = new TestnetRpc("https://rpc.invalid");
+  const waits = [];
+  t.mock.method(globalThis, "setTimeout", (resolve, ms) => { waits.push(ms); queueMicrotask(resolve); });
+  let failures;
+  const post = t.mock.method(rpc.httpClient, "post", async () => { throw failures.shift(); });
+  for (const pair of [
+    [{ code: "ECONNABORTED" }, { status: 503 }],
+    [new DOMException("", "TimeoutError"), new DOMException("", "TimeoutError")],
+    [new Error("timeout of 12000 ms exceeded"), new Error("timeout of 12000ms exceeded")],
+    [{ status: 429 }, { name: "TimeoutError" }],
+  ]) {
+    failures = [...pair];
+    await assert.rejects(rpc.getNetwork(), e => e === pair[1]);
+    assert.deepEqual(waits.splice(0), [250]);
+  }
+  for (const error of [{ name: "AbortError", code: "ECONNABORTED" }, { code: "ERR_CANCELED" },
+    { response: { status: 400 } }, { code: -32602 }]) {
+    failures = [{ ...error, message: "timeout of 12000 ms exceeded" }];
+    const calls = post.mock.calls.length;
+    await assert.rejects(rpc.getNetwork());
+    assert.equal(post.mock.calls.length, calls + 1);
+    assert.deepEqual(waits, []);
+  }
+});
+
+test("Production RPC diagnostics contain only the method, safe code and attempt metadata", async t => {
+  const prior = process.env.VERCEL_ENV;
+  t.after(() => {
+    if (prior === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = prior;
+  });
+  const rpc = new TestnetRpc("https://rpc.invalid/private");
+  const logs = [];
+  t.mock.method(console, "warn", (...args) => logs.push(args));
+  const failures = [{ code: "ECONNABORTED" }, { code: -32602 }, { code: "private-code" },
+    { response: { status: 403, data: "private-response" } }, { code: "ECONNABORTED" }, { code: -32602 }];
+  t.mock.method(rpc.httpClient, "post", async () => {
+    throw { ...failures.shift(), message: "private-message", data: finalized.envelopeXdr };
+  });
+  process.env.VERCEL_ENV = "production";
+  await assert.rejects(rpc.getTransaction(finalized.txHash));
+  await assert.rejects(rpc.getNetwork());
+  await assert.rejects(rpc.getLatestLedger());
+  process.env.VERCEL_ENV = "development";
+  await assert.rejects(rpc.getNetwork());
+  assert.equal(failures.length, 0);
+  assert.equal(logs.length, 4);
+  assert.deepEqual(logs.map(args => {
+    assert.equal(args.length, 1);
+    const { durationMs, ...event } = JSON.parse(args[0]);
+    assert(Number.isSafeInteger(durationMs) && durationMs >= 0);
+    return event;
+  }), [
+    { event: "rpc.read", method: "getTransaction", code: "ECONNABORTED", attempt: 1, retry: true },
+    { event: "rpc.read", method: "getTransaction", code: -32602, attempt: 2, retry: false },
+    { event: "rpc.read", method: "getNetwork", code: "UNKNOWN", attempt: 1, retry: false },
+    { event: "rpc.read", method: "getLatestLedger", code: "HTTP_403", attempt: 1, retry: false },
+  ]);
 });
 
 test("the actual SDK retries a 429 lookup and coordinator retries GET only", async t => {

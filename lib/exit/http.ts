@@ -26,9 +26,10 @@ const diagnosticActions = [...reviewActions, "inspect", "preview", "offer", "dec
 
 function rejected(error: Rejection, action: unknown) {
   const step = typeof action === "string" && diagnosticActions.includes(action) ? action : "other";
-  if (error.status === 409 && process.env.VERCEL_ENV === "preview") {
+  const reason = error instanceof VerificationError ? error.reason : "conflict";
+  if (error.status === 409 && (process.env.VERCEL_ENV === "preview" ||
+    (process.env.VERCEL_ENV === "production" && reason === "rpc_read"))) {
     // Never log a body, a URL, free-form error text, or an arbitrary action.
-    const reason = error instanceof VerificationError ? error.reason : "conflict";
     console.warn(JSON.stringify({ event: "rfq.check", step, reason, status: 409 }));
   }
   let message = error.message;

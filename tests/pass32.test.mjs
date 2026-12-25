@@ -490,7 +490,7 @@ test("B3: integrated Pass A/B RFQ prepare() and recheck() enforce emission promo
     const sensitive = "private-RPC-body " + borrower + " " + signedEntry;
     const fail = async () => { throw new Error(sensitive); };
     t.mock.method(server, "getNetwork", fail);
-    async function verify(reason, overrides, pattern, action = "signing") {
+    async function verify(reason, overrides, pattern, action = "signing", expectLog = true) {
       const api = exitHandlers({ now: () => now, store, net: { ...net, enabled: () => true, ...overrides } });
       const body = { action, borrower, id: record.id, attempt: current.book.selection.id, txHash: selection.txHash };
       // Exercise the post-prompt caution via an obsolete attempt. No signed envelope.
@@ -504,7 +504,8 @@ test("B3: integrated Pass A/B RFQ prepare() and recheck() enforce emission promo
       assert.match(payload.error, pattern);
       for (const value of [borrower, signedEntry, dealer, record.id, selection.txHash, "private-RPC-body"])
         assert(!payload.error.includes(value));
-      assert.deepEqual(logs.splice(0), [[JSON.stringify({ event: "rfq.check", step: action, reason, status: 409 })]]);
+      const event = { event: "rfq.check", step: action, reason, status: 409 };
+      assert.deepEqual(logs.splice(0), expectLog ? [[JSON.stringify(event)]] : []);
     }
     const positionWith = changes => ({ current: async () => ({ ...live, position: { ...position, ...changes } }) });
     await verify("rpc_read", { current: testnet.current }, /Stellar Testnet/);
@@ -530,6 +531,16 @@ test("B3: integrated Pass A/B RFQ prepare() and recheck() enforce emission promo
     await verify("resources", {}, /Recheck selected offer.*hash/);
     extraInstructions = 0;
     await verify("conflict", {}, /original transaction hash.*Don’t sign or submit again/, "submit");
+    process.env.VERCEL_ENV = "production";
+    await verify("rpc_read", { current: testnet.current }, /Stellar Testnet/);
+    await verify("conflict", {}, /original transaction hash.*Don’t sign or submit again/, "submit", false);
+    const api = exitHandlers({ now: () => now, net: testnet, store: async () => ({ read: async () => ({ record }) }) });
+    const response = await api.dealer(new Request(origin + "/api/dealer/" + record.id, { method: "POST",
+      headers: { host, origin, "content-type": "application/json" },
+      body: JSON.stringify({ action: "inspect", dealer }) }), record.id);
+    assert.equal(response.status, 409);
+    assert.deepEqual(await response.json(), { error: "Couldn’t read Stellar Testnet. Refresh the request status." });
+    assert.deepEqual(logs, [[JSON.stringify({ event: "rfq.check", step: "inspect", reason: "rpc_read", status: 409 })]]);
     assert.equal(current.book.envelope, wire);
   });
 
