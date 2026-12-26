@@ -35,6 +35,7 @@ target/
 *.p12
 *.pfx
 *.zip
+!/public/on-ice-summary-v1.zip
 *.tgz
 *.har
 *.log.*

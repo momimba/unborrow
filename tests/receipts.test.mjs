@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { xdr } from "@stellar/stellar-sdk";
 import { archivedRecord } from "../lib/archive.ts";
@@ -9,6 +10,42 @@ import { ice } from "../lib/on-ice.ts";
 import { decodeReceipt, decodeRecordedClose, settlementEvents } from "../lib/proof.ts";
 import { checkTerms, GUARD, USDC, XLM } from "../lib/terms.ts";
 import { isolateReceiptStore } from "./receipt-fixture.mjs";
+import summary from "../scripts/on-ice/summary.json" with { type: "json" };
+import { verifySummary } from "../scripts/on-ice/verify.mjs";
+import { pack } from "../app/proofs/on-ice/pack.ts";
+
+test("the documented On Ice command reports a completed check and its limits", () => {
+  const [node, ...args] = pack.commands[1].split(" ");
+  assert.equal(node, "node");
+  const result = execFileSync(process.execPath, args, {
+    cwd: new URL("../scripts/on-ice/", import.meta.url), encoding: "utf8",
+  });
+  assert.match(result, /^OK .*settlement arithmetic match at L6367102\./);
+  assert.match(result, /Signatures, ledger inclusion and simulations were not verified\./);
+});
+
+test("the public On Ice summary reconciles exactly with the saved receipt and excludes raw material", () => {
+  const saved = bundledReceipts.find(r => r.txHash === ice.hash);
+  const projection = verifySaved(ice.hash, saved);
+  verifySummary(summary);
+  verifySummary(summary, projection);
+  assert.throws(() => verifySummary(summary, { ...projection, fee: "0" }));
+  assert.throws(() => verifySummary(summary, { ...projection, txHash: "0".repeat(64) }));
+  assert.throws(() => verifySummary(summary, null));
+  for (const edit of [
+    s => { s.network = "Mainnet"; }, s => { s.change.after = 0; },
+    s => { s.close.ledger = s.change.ledger; }, s => { s.close.txHash = "0".repeat(64); },
+    s => { s.amounts.spent = "1000000008"; }, s => { s.amounts.residualShares = "1"; },
+    s => { s.amounts.refund = "04999991"; }, s => { s.amounts.remaining = "348765432"; },
+    s => { s.amounts.fee = "2710254"; }, s => { s.amounts.bRate = 1000000000000; },
+    s => { s.amounts.sharesBurned = "2501234566"; }, s => { s.close.envelopeXdr = "extra"; },
+    s => { s.amounts.borrower = "extra"; }, s => { s.other = true; },
+  ]) {
+    const copy = structuredClone(summary);
+    edit(copy);
+    assert.throws(() => verifySummary(copy), String(edit));
+  }
+});
 
 const v21Hash = "9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5";
 const cases = new Map([

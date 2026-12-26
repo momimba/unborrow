@@ -1,10 +1,13 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import proof from "../evidence/on-ice-rehearsal.json" with { type: "json" };
+import { pack } from "../app/proofs/on-ice/pack";
 import { checkLayout } from "./check-layout";
 import { balances, checking, closed, replay, verified } from "./sandbox-replay";
 
 const path = "/proofs/on-ice";
-const { archive, mainnet, provenance, settlement, simulations, testnet } = proof;
+const { mainnet, provenance, settlement, simulations, testnet } = proof;
 const settlementURL = "https://stellar.expert/explorer/testnet/tx/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930";
 const rect = (locator: Locator) => locator.evaluate(el => el.getBoundingClientRect().toJSON());
 
@@ -168,7 +171,10 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
           expect(await value.evaluate(n => n.scrollWidth <= n.clientWidth + 1)).toBe(true);
         }
         await page.locator("summary", { hasText: "Simulation comparison" }).click();
-        await page.locator("summary", { hasText: "Offline verification" }).click();
+        await page.locator("summary", { hasText: "Offline verification" }).press("Enter");
+        const download = page.getByRole("link", { name: "Download summary" });
+        await expect(download).toHaveAttribute("href", "/" + pack.filename);
+        await expect(download).toBeVisible();
         await expect(page.locator("#comparison")).toBeVisible();
         await layout(page);
         const copy = page.locator("#offline button.copy");
@@ -285,16 +291,33 @@ test("the comparison, settlement, contracts and offline commands match the archi
   )).toBeLessThanOrEqual(1);
   await offline.scrollIntoViewIfNeeded();
   await expect(offline).toBeInViewport();
-  await expect(offline).toContainText(archive.filename);
-  await expect(offline).toContainText(archive.bytes.toLocaleString("en-US"));
-  await expect(offline).toContainText(archive.sha256);
-  await expect(offline.locator("pre")).toHaveText(archive.commands.join("\n"), { useInnerText: true });
-  if (!process.env.NEXT_PUBLIC_ON_ICE_EVIDENCE_URL) await expect(offline.getByRole("link")).toHaveCount(0);
+  expect((await page.request.get("/" + proof.archive.filename)).status()).toBe(404);
+  expect(await page.content()).not.toContain(proof.archive.filename);
+  await expect(offline).not.toContainText(proof.archive.sha256);
+  await expect(offline).not.toContainText(proof.archive.commands[1]);
+  await expect(offline).toContainText("settlement arithmetic");
+  await expect(offline).toContainText("does not verify signatures");
+  await expect(offline).toContainText(pack.filename);
+  await expect(offline).toContainText(pack.bytes.toLocaleString("en-US"));
+  await expect(offline).toContainText(pack.sha256);
+  await expect(offline.getByRole("link", { name: "saved receipt" }))
+    .toHaveAttribute("href", "/receipt/" + testnet.transactions.close.txHash + "?source=saved_archive");
+  await expect(offline.locator("pre")).toHaveText(pack.commands.join("\n"), { useInnerText: true });
+  const link = offline.getByRole("link", { name: "Download summary" });
+  await expect(link).toHaveAttribute("href", "/on-ice-summary-v1.zip");
+  const started = page.waitForEvent("download");
+  await link.press("Enter");
+  const download = await started;
+  expect(download.suggestedFilename()).toBe(pack.filename);
+  const bytes = await readFile(await download.path());
+  expect(bytes.length).toBe(pack.bytes);
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe(pack.sha256);
+  await expect(page).toHaveURL(baseURL + path);
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: {
     writeText: async (text: string) => { Reflect.set(window, "copied", text); },
   } }));
   await page.getByRole("button", { name: "Copy verification commands" }).click();
-  expect(await page.evaluate(() => Reflect.get(window, "copied"))).toBe(archive.commands.join("\n"));
+  expect(await page.evaluate(() => Reflect.get(window, "copied"))).toBe(pack.commands.join("\n"));
   await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error("Denied"); }; });
   await offline.getByRole("button", { name: "Copied" }).click();
   await expect(offline.getByRole("button", { name: "Copy failed" })).toHaveAttribute("data-copied", "false");
@@ -302,7 +325,7 @@ test("the comparison, settlement, contracts and offline commands match the archi
   for (const href of new Set(links)) {
     const url = new URL(href);
     if (url.origin !== baseURL) continue;
-    const res = await page.request.get(url.pathname);
+    const res = await page.request.get(url.pathname + url.search);
     expect(res.status(), href).toBe(200);
     if (url.hash) expect(await res.text()).toContain('id="' + url.hash.slice(1) + '"');
   }

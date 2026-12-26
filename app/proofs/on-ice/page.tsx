@@ -7,6 +7,8 @@ import { Identifier, newTab } from "../../links";
 import OnIceReplay from "../../on-ice-replay";
 import { Field, rawShares } from "../../record";
 import record from "../../record.module.css";
+import { onIceExample } from "./example";
+import { pack } from "./pack";
 import styles from "./on-ice.module.css";
 
 export const metadata = {
@@ -14,7 +16,7 @@ export const metadata = {
   description: "A dealer-funded Blend V2 close on an isolated Stellar Testnet pool. Compare the simulations with the finalized settlement.",
 };
 
-const { testnet, simulations, close, settlement, provenance, mainnet, archive } = proof;
+const { testnet, simulations, close, settlement, provenance, mainnet } = proof;
 const { transactions } = testnet;
 const { flashLoan, borrow, withdrawCollateral } = simulations;
 
@@ -150,26 +152,19 @@ function Provenance() {
   </section>;
 }
 
-function evidenceURL() {
-  const url = URL.parse(process.env.NEXT_PUBLIC_ON_ICE_EVIDENCE_URL?.trim() ?? "");
-  if (!url || url.protocol !== "https:" || url.username || url.password || url.pathname === "/") return;
-  if (!/\.[a-z]{2,}$/.test(url.hostname) || /\.(localhost|local|test|invalid|example)$/.test(url.hostname) ||
-    /(^|\.)example\.(com|net|org)$/.test(url.hostname)) return;
-  return url.href;
-}
-
 function Offline() {
-  const url = evidenceURL();
-  const commands = archive.commands.join("\n");
+  const commands = pack.commands.join("\n");
   return <section id="offline" aria-labelledby="verify">
     <div className={record.section}>
       <div className="spread">
-        <h2 id="verify">Evidence archive</h2>
-        {url && <a href={url}>Download evidence</a>}
+        <h2 id="verify">Testnet summary</h2>
+        <a href={"/" + pack.filename} download={pack.filename}>Download summary</a>
       </div>
+      <p>Check file integrity, transaction references and settlement arithmetic offline.
+        The summary does not verify signatures, ledger inclusion or simulations.</p>
       <dl className={record.identifiers + " " + styles.archive}>
-        <Field label="Archive"><code>{archive.filename}</code> (<Digits value={archive.bytes.toLocaleString("en-US")} /> bytes)</Field>
-        <Field label={<strong>SHA-256</strong>}><code><Identifier value={archive.sha256} /></code></Field>
+        <Field label="Archive"><code>{pack.filename}</code> (<Digits value={pack.bytes.toLocaleString("en-US")} /> bytes)</Field>
+        <Field label={<strong>SHA-256</strong>}><code><Identifier value={pack.sha256} /></code></Field>
       </dl>
       <p>Compare the ZIP checksum before extracting. From the extracted folder, run both commands with
         {" "}<strong>Node.js 22.18</strong> or newer.</p>
@@ -177,6 +172,9 @@ function Offline() {
         <pre><code>{commands}</code></pre>
         <Copy label="Copy verification commands" caption="Copy commands" value={commands} />
       </div>
+      <p>To compare amounts with the{" "}
+        <Link prefetch={false} href={"/receipt/" + transactions.close.txHash + "?source=saved_archive"}>saved receipt</Link>,
+        follow the instructions in <code>NOTICE.txt</code>.</p>
     </div>
   </section>;
 }
@@ -196,7 +194,7 @@ export default function OnIceProof() {
         <div className={styles.overview}>
           <CompactFigures icons><Result /></CompactFigures>
           <DeskCard side="end" className="sheet" bodyClassName={styles.playback}>
-            <OnIceReplay inline />
+            <OnIceReplay example={onIceExample} inline />
           </DeskCard>
         </div>
         <DeskCard className={"sheet " + record.sheet}>

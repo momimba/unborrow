@@ -11,6 +11,7 @@ import { ice } from "../lib/on-ice.ts";
 import { decodeCancellation, txId, verifyEnvelope } from "../lib/proof.ts";
 import { bundledReceipts, receipt, verifySaved } from "../lib/receipts.ts";
 import { amount, GUARD, GUARD_WASM, NETWORK, POOL, POOL_WASM } from "../lib/terms.ts";
+import { verifySummary } from "./on-ice/verify.mjs";
 
 const load = path => JSON.parse(readFileSync(path, "utf8"));
 const sums = readFileSync("records/archives.sha256", "utf8").trimEnd().split("\n");
@@ -199,4 +200,8 @@ for (const [i, change] of changes.entries()) {
   assert.equal(fields.get("Admin"), tx.source);
   assert.equal(fields.get("Config").status, i ? 3 : 0);
 }
+// Cross-check the narrow public projection only after verifying both signed records.
+const summary = load("scripts/on-ice/summary.json");
+verifySummary(summary, close);
+assert.deepEqual(summary.change, { txHash: rec.txHash, ledger: rec.ledger, before: 0, after: 3 });
 console.log("Verified", decoded.size, "closes (16 V2, 1 On Ice, 1 V2.1), isolated status change, cancellation and supporting observations offline.");

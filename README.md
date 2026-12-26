@@ -4,9 +4,11 @@
 
 **Close your loan without upfront USDC.** Dealers compete to repay your debt on **Blend V2 and V2.1** for a fixed XLM payout. You choose the offer and keep the remaining collateral in Blend.
 
+Unborrow runs on **Stellar Testnet**. The evidence comes from controlled runs. Independent dealer participation remains unvalidated.
+
 [Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [18 receipts](DEPLOYMENT.md#receipt-registry) | [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA) | [Pitch deck (PDF)](docs/pitch-deck.pdf)
 
-**[Public Marketplace RFQ](https://unborrow.vercel.app/#quote-desk)** is live on Stellar Testnet. A borrower compared two signed offers and [closed a V2 loan at L6438057](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive) on 25 December 2026.
+In a controlled Testnet run on 25 December 2026, a borrower compared two dealer offers on the [public Marketplace RFQ](https://unborrow.vercel.app/#quote-desk) and [settled the winning signed close on Blend V2 at L6438057](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive).
 
 With self-funded Testnet wallets, the dealer repays USDC and the borrower pays the XLM network fee. Auto-funding is off and [Sandbox](https://unborrow.vercel.app/sandbox) sends no transactions.
 
@@ -31,7 +33,7 @@ Before [L6420845](DEPLOYMENT.md#v2-rfq), the borrower’s wallet held **0 spenda
 Borrowers and dealers can connect **Varial** via [Stellar Wallets Kit](lib/wallet.ts).
 
 1. The borrower sends dealers a request for quotes (RFQ) with payout and fee limits for an eligible loan.
-2. Dealers must hold the full repayment cap in the pool’s USDC. The desk ranks eligible signed offers by XLM retained, then by maximum fee.
+2. Dealers must hold the full repayment cap in the pool’s USDC. Sandbox and Marketplace rank eligible offers by remaining collateral minus the maximum XLM network fee, in whole stroops. Ties favor the lower fee, then the lower quote hash. The fee comes from the borrower’s wallet and leaves the Blend balance unchanged.
 3. The borrower chooses an offer, reviews the simulation and signs.
 
 ## Why a Guard on top of Blend
@@ -94,10 +96,11 @@ At L6438057, the borrower had zero spendable USDC and chose Dealer 2. In the [V2
 
 ## Market Fit
 
-- **[Stellar Mainnet screen](docs/market-fit.md)** (Blend Fixed V2 and V2.1, 24 December 2026). **66 USDC loans → 10 structurally constrained → 7 passing wallet and signing prerequisites** (screening only, no Mainnet signatures requested). **8/10** constrained addresses had no USDC in the observed wallet. The seven owed **24,278.88 USDC**, including **13,203.04 USDC** across 3 Fixed V2 loans (On Ice at the snapshot).
-- **External category benchmark — [DeFi Saver](https://blog.defisaver.com/defi-saver-newsletter-november/).** Its 12 November 2026 report counted **$47M across 1,335 Repay transactions** since 1 October, including partial repayments. This volume does not measure Unborrow’s TAM.
+- **[Blend Mainnet, 24 December 2026](docs/market-fit.md).** Of 66 loans, 10 faced a withdrawal constraint. **8/10** associated wallets held no USDC. Outside funds were unknown. **7/66** passed the wallet and signing screen. No Mainnet signatures were requested. A local replay of private account rows reproduced the [published snapshot](docs/market-fit/snapshot.json) byte for byte.
+- **24,278.88 USDC of candidate debt.** Four active V2.1 loans accounted for 11,075.84 USDC and three On Ice V2 loans for 13,203.04 USDC. One loan represented **54.32%** of the total.
+- **[Modeled premium](docs/market-fit/sensitivity.md).** For the median loan, an atomic exit without upfront USDC cost **4.0508 XLM more** (about $0.48) than a two-stage exit in the model, before further dealer costs. Borrower demand and sustainable dealer economics remain unvalidated.
 
-Our [static median-case model](docs/market-fit.md#economics-and-pilot) showed **no shared price savings**. Dealer economics remain unvalidated.
+[DeFi Saver’s 12 November 2026 report](https://blog.defisaver.com/defi-saver-newsletter-november/) counted **$47M across 1,335 Repay transactions** since 1 October, including partial repayments. This category benchmark cannot establish Unborrow’s addressable market or willingness to pay.
 
 ## Scope
 
@@ -119,6 +122,18 @@ For [Full Orbit (14–29 December 2026)](https://dorahacks.io/hackathon/stellar-
 | Market fit (25 points) | [Mainnet screen, alternatives and economics](docs/market-fit.md) |
 | Code quality (20 points) | [Guard checks](https://unborrow.vercel.app/proofs), [archive verifier](scripts/check-archives.mjs) and [tests](tests/) |
 
+### On Ice summary
+
+The [Testnet summary](public/on-ice-summary-v1.zip) contains two transaction references and integer settlement figures. The [offline check](scripts/on-ice/NOTICE.txt) covers file integrity, the recorded references and settlement arithmetic. It can compare the figures with a separately saved receipt JSON. It does not authenticate signatures, prove inclusion in a ledger or replay simulations. The full rehearsal archive stays private.
+
+Reproduce the summary from the reviewed text files with Node.js 22.18+ from the repository root.
+
+~~~sh
+node scripts/on-ice/pack.mjs | cmp - public/on-ice-summary-v1.zip
+~~~
+
+`npm run check:archives` compares the summary with the verified status change and close. `npm run release:manifest` checks the rebuilt bytes against the ZIP and page checksum.
+
 ## How to run
 
 From the root of a fresh clone or extracted archive, use Node.js 22.18+ and npm in a POSIX shell. [Example settings](.env.example) disable funding and live submission. No credentials required.
@@ -134,9 +149,12 @@ Open [Proofs](http://127.0.0.1:3000/proofs), [V2.1 at L6425671](http://127.0.0.1
 ~~~sh
 npm run check:archives
 npm run check:guard
+npm run check:evidence
 npm run test:core
 npm run build
 npm run typecheck
+npm run release:manifest
+node docs/market-fit/replay.mjs
 npx playwright install --only-shell chromium
 export CLOSE_QUOTE_PUBLIC_URL='' CLOSE_QUOTE_SCREENSHOT_DIR=''
 npx playwright test -c playwright.exit.config.ts 'tests/(?!local-review[.]|receipts[.])'
@@ -146,12 +164,12 @@ npx playwright test -c playwright.review.config.ts
 
 Keep ports 3219, 3100 and 3220 free. Browser tests use fixture wallets. Receipt tests may read Testnet transactions. Live Sandbox and settlement scripts require separate approval.
 
-On 25 December 2026, **175/175** core tests passed offline at `dc0b6e8` (macOS arm64, Node 22.22.0, npm 10.9.4) with zero budgets and submission disabled.
+On 26 December 2026 we tested the [combined local candidate](DEPLOYMENT.md#candidate-checks) based on `6fb93faa` with all seven funding limits at zero and live submission disabled.
 
-| Earlier checks on macOS arm64 | Result |
+| Local checks on macOS arm64 | Result |
 | --- | --- |
-| [Release candidate](DEPLOYMENT.md#candidate-checks), Node 22.22.0, npm 10.9.4 | Clean locked install, production build and typecheck passed. **18/18** archives and both Guard configurations passed offline. All 18 decoded receipts matched Testnet RPC. |
-| Playwright 1.66.0, Chromium | **306 passed** (248 app, 8 visual and receipt, 50 local review), **2 skipped** on mobile (desktop-only), **0 failed**. |
+| Node 22.22.0, npm 10.9.4 | Clean locked install, production build, typecheck and **178/178** core tests passed. **18/18** archives and both Guard configurations passed offline. All 18 decoded receipts matched Testnet RPC. |
+| Playwright 1.66.0, Chromium | **308 passed** (250 app, 8 visual and receipt, 50 local review), **2 skipped** on mobile (desktop-only), **0 failed**. |
 | [Rust 1.100.1](rust-toolchain.toml), Stellar CLI 30.1.0 | `cargo test --locked` passed **23/23**. The rebuilt Guard matched the [uploaded Wasm](DEPLOYMENT.md#verification) byte for byte. |
 
 ## Next steps
@@ -171,4 +189,4 @@ Unborrow is independent of the Stellar Development Foundation.
 
 ## License
 
-The [Apache License 2.0](LICENSE) covers Unborrow’s original application code, tests and Rust Guard contract. Third-party components and fonts retain their own licenses. This grant excludes names, logos, other artwork, documentation and archived evidence. See [Third-party terms and scope](THIRD-PARTY.md) and the [notices](public/third-party-notices.txt).
+The [Apache License 2.0](LICENSE) covers Unborrow’s original code, including tests, [market-fit scripts](docs/market-fit/), the Rust Guard and our portions of its compiled Wasm. Names, logos, artwork, prose and archived data are outside this grant. See [code and Wasm terms](THIRD-PARTY.md#scope-of-apache-20). Third-party code, fonts and other materials retain their own terms. See [Third-party notices](public/third-party-notices.txt).

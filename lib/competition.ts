@@ -1,7 +1,9 @@
 import { Transaction } from "@stellar/stellar-sdk";
 import { checkCloseTx, verifyDraft, verifySigned } from "./auth.ts";
 import { assertTestnet, prepareClose, readPosition, unchanged } from "./chain.ts";
+import { quoteHash } from "./codec.ts";
 import { collateralAfter } from "./collateral.ts";
+import { compareTerms } from "./offer-ranking.ts";
 import { checkDebit, FeeIncrease, feeLimit } from "./sandbox-fee.ts";
 import {
   CAP, check, checkTerms, ISSUER, LIFETIME, NETWORK, payoff, POOL, type Quote, SANDBOX_PAYOUTS,
@@ -14,7 +16,7 @@ export type Offer = {
   id: string;
   dealer: string;
   payout: string;
-} & ({ issue: OfferIssue } | { issue?: never; remaining: string; maxFee: string; simulationLedger: number });
+} & ({ issue: OfferIssue } | { issue?: never; tieBreaker: string; remaining: string; maxFee: string; simulationLedger: number });
 export type Comparison = {
   offers: Offer[];
   ledger: number;
@@ -66,17 +68,15 @@ export function offerIssue(error: unknown): OfferIssue {
   return "unavailable";
 }
 
-// Both settlements pay the fee from the borrower's wallet, outside Blend.
-// Compare conservative net XLM, never subtract the fee from the displayed Blend balance.
+// Keep the Sandbox badge conditional on two comparable, live simulations.
 export function bestOffer({ offers, ledger, expiryLedger, debt, debtShares, cap }: Comparison) {
   const [a, b] = offers;
   if (offers.length !== 2 || !a || !b || a.issue || b.issue || a.dealer === b.dealer || a.id === b.id ||
     BigInt(debtShares) <= 0n || BigInt(debt) <= 0n || BigInt(debt) > BigInt(cap) ||
     a.simulationLedger < ledger || b.simulationLedger < ledger ||
     Math.max(ledger, a.simulationLedger, b.simulationLedger) >= expiryLedger) return;
-  const left = BigInt(a.remaining) - BigInt(a.maxFee);
-  const right = BigInt(b.remaining) - BigInt(b.maxFee);
-  if (left !== right) return left > right ? a.id : b.id;
+  const order = compareTerms(a, b);
+  if (order) return order < 0 ? a.id : b.id;
 }
 
 export function unavailable(offer: Offer, issue: OfferIssue): Offer {
@@ -163,8 +163,10 @@ export async function inspectOffers(quotes: Quote[], previous?: Comparison,
       check(envelope.signatures.length === 0, "Unexpected borrower signature.");
       const { remaining } = collateralAfter(BigInt(ref.collateralShares), bRate, BigInt(payout));
       const maxFee = feeLimit(envelope, before.borrower.xlm);
+      // Sandbox IDs are random UUIDs. Use the same signed terms digest as Marketplace.
+      const tieBreaker = quoteHash(q.terms);
       envelopes.set(q.id, envelope);
-      return { ...terms, remaining, maxFee, simulationLedger };
+      return { ...terms, tieBreaker, remaining, maxFee, simulationLedger };
     } catch (error) {
       return { ...terms, issue: offerIssue(error) };
     }

@@ -16,15 +16,15 @@ export async function checkAmounts(page: Page) {
   // supporting metrics and technical rows always spell out the unit.
   const missing = await page.locator("main .amount").evaluateAll(nodes => nodes.filter(n => {
     const ticker = n.querySelector(":scope > .asset")?.textContent;
-    const color = ticker === "USDC" ? "#3376c2" : ticker === "XLM" ? "#fcfdf9" : null;
+    const src = ticker === "USDC" ? "/brands/usdc.png" : ticker === "XLM" ? "/brands/xlm.png" : null;
     const primary = n.closest('dl[data-primary], dl[aria-label="Position snapshot"], dl[aria-label="Loan position"], ' +
       'dl[aria-label="Settlement summary"], [aria-label="Dealer offers"], [aria-label="Rehearsal result"], ' +
       '[aria-label="Recorded On Ice position"], [aria-label="Recorded Sandbox settlement on Testnet"], [aria-labelledby="ice-title"]');
-    if (!color || !primary || n.closest(".fold, details, table")) {
+    if (!src || !primary || n.closest(".fold, details, table")) {
       return n.querySelector(".coin") || !n.querySelector(":scope > .digits + .asset");
     }
     const logo = n.querySelector(':scope > svg.coin[aria-hidden="true"]');
-    return logo?.querySelector("circle")?.getAttribute("fill") !== color ||
+    return logo?.querySelector("image")?.getAttribute("href") !== src ||
       !n.querySelector(":scope > .digits + .coin + .asset");
   }).map(n => n.textContent));
   expect(missing).toEqual([]);

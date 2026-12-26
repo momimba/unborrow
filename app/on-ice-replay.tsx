@@ -2,25 +2,13 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
-import proof from "../evidence/on-ice-rehearsal.json";
+import type { onIceExample } from "./proofs/on-ice/example";
 import { CompactFigures, Quantity } from "./figures";
 import { SettlementCheck } from "./icons";
 import { newTab } from "./links";
 import { Field } from "./record";
 import { useReplayMotion } from "./use-visible-motion";
 import styles from "./how-it-works.module.css";
-
-const { start, simulations, close, settlement, testnet } = proof;
-const { flashLoan, withdrawCollateral } = simulations;
-
-// The pool status and collateral requirement are distinct simulation failures.
-// Only the confirmed, dealer-funded close changes the displayed balances.
-if (flashLoan.onIce.result !== "InvalidPoolStatus" ||
-    withdrawCollateral.active.result !== "InvalidHf" || withdrawCollateral.onIce.result !== "InvalidHf" ||
-    close.onIce !== "Settled" || close.ledger !== testnet.transactions.close.ledger ||
-    settlement.residualUSDC !== "0.0000000" || settlement.debtShares !== "0") {
-  throw new Error("On Ice evidence does not match the recorded example");
-}
 
 function Lock() {
   return <svg className={styles.lock} width="18" height="18" viewBox="0 0 20 20" fill="none"
@@ -31,7 +19,8 @@ function Lock() {
   </svg>;
 }
 
-export default function OnIceReplay({ inline = false }: { inline?: boolean }) {
+export default function OnIceReplay({ example, inline = false }: { example: typeof onIceExample; inline?: boolean }) {
+  const { start, settlement, close } = example;
   const [stage, setStage] = useState<"opening" | "blocked" | "closed">("opening");
   const surface = useReplayMotion(stage);
   const sandbox = useRef<HTMLAnchorElement>(null);
@@ -78,7 +67,7 @@ export default function OnIceReplay({ inline = false }: { inline?: boolean }) {
         <div className={styles.status}>
           {closed ? <>
             <strong className={styles.confirmed}><SettlementCheck className={styles.check} />{inline ? `Confirmed at L${close.ledger}` : "Loan closed"}</strong>
-            {!inline && <a href={testnet.transactions.close.expert} {...newTab}>Settlement transaction</a>}
+            {!inline && <a href={close.expert} {...newTab}>Settlement transaction</a>}
           </> : stage === "blocked" ? <>
             <strong>Withdrawal blocked</strong>
             <span>Collateral requirement (simulation)</span>

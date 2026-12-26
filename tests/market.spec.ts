@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { verifyDraft } from "../lib/auth.ts";
-import { amount, check, NETWORK, UNIT } from "../lib/terms.ts";
+import { amount, check, NETWORK, RATE, UNIT } from "../lib/terms.ts";
 import { v2, v21, type BlendMarket } from "../lib/exit/market.ts";
 import { checkSelection } from "../lib/exit/rules.ts";
 import type { Draft, OwnerRequest } from "../lib/exit/types.ts";
@@ -869,6 +869,46 @@ for (const [width, height, theme] of [[1440, 900, "light"], [941, 800, "dark"], 
         expect(f.actions).not.toContain("select");
         expect(f.prompts).toEqual(prompts);
         expect(f.state.writes).toBe(writes);
+        expect(f.state.sends).toBe(0);
+      } finally { await f.finish(); }
+    });
+
+for (const [width, theme] of [[1440, "light"], [390, "dark"]] as const)
+  test(width + "px Best terms accounts for each wallet fee without reducing Blend collateral",
+    async ({ browser, baseURL }) => {
+      const f = scenario(browser, baseURL!, width, 900, theme);
+      try {
+        f.state.enabled = false;
+        f.state.input.debtShares = 90_909_090n;
+        f.state.input.collateralShares = 55n * UNIT;
+        f.state.input.collateral.data.b_rate = RATE;
+        // The 10% resource reserve and inclusion bid bring these to 0.14 and 0.05 XLM.
+        f.state.dealerFees.set(f.dealers[0], 1_271_818);
+        f.state.dealerFees.set(f.dealers[1], 453_636);
+        const owner = await f.visit("owner");
+        const path = await start(owner, { payout: "25.01", cap: "10.05", fee: "0.5" });
+        for (const [actor, payout] of [["one", "25"], ["two", "25.01"]] as const) {
+          const d = await f.visit(actor);
+          await dealer(d, path, theme);
+          await priceOffer(d, payout);
+          await b(d, "Sign offer").click();
+          await expect(d.locator("main")).toContainText("Offer recorded");
+        }
+        f.advance();
+        await b(owner, "Compare offers").click();
+        const region = desk(owner).getByLabel("Dealer comparison");
+        const [a, best] = f.dealers.map(address => region.getByRole("article", { name: "Dealer " + dealerId(address) }));
+        await expect(a).toContainText("30.0000000 XLM");
+        await expect(a).toContainText("0.1400000 XLM");
+        await expect(best).toContainText("29.9900000 XLM");
+        await expect(best).toContainText("0.0500000 XLM");
+        await expect(best).toContainText("Best terms");
+        await expect(region.getByText("Best terms")).toHaveCount(1);
+        await b(owner, "How offers are ranked").press("Enter");
+        await expect(owner.getByRole("tooltip")).toContainText("Your wallet pays the fee");
+        await owner.keyboard.press("Escape");
+        await checkLayout(owner, "Net XLM comparison");
+        expect(f.actions).not.toContain("select");
         expect(f.state.sends).toBe(0);
       } finally { await f.finish(); }
     });

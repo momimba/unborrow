@@ -841,13 +841,13 @@ test("finalized failure cannot be retried, unselected movement remains a separat
   }
 });
 
-test("exact price, retention priority, gross tie and deterministic quote digest tie", () => {
+test("exact price, net retention, fee and deterministic quote digest ties", () => {
   assert.equal(price("3210000000", "1320000000"), "2.4318182");
   assert.equal(price("9223372036854775807", "1"), "9223372036854775807.0000000");
   const row = { dealer: "a", outcome: "eligible", hash: "b", gross: "1024", retained: "999" };
   const sorted = [row, { ...row, outcome: "over budget", retained: "1005" }, { ...row, hash: "c", retained: "1000" },
     { ...row, hash: "d", gross: "1023" }, { ...row, hash: "a" }].sort(rank);
-  assert.deepEqual(sorted.map(r => r.hash), ["c", "d", "a", "b", "b"]);
+  assert.deepEqual(sorted.map(r => r.hash), ["d", "c", "a", "b", "b"]);
 });
 
 test("creation cannot replace the scoped cookie during review or an uncertain transaction", async t => {

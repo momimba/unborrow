@@ -71,7 +71,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800],
         const caption = dialog.getByText("XLM requested by each dealer");
         await expect(caption).toBeVisible();
         await expect(caption.locator("svg")).toHaveCount(0);
-        await expect(offers.locator("svg.coin path").first()).toHaveCSS("stroke", "rgb(23, 41, 37)");
+        await expect(offers.locator('svg.coin image[href="/brands/xlm.png"]')).toHaveCount(2);
         await expect(amounts).toHaveText([...payouts, "100.0000098 USDC", "285.0003470 XLM"]);
         await expect(dialog.locator("dl dd").last()).toHaveText("906,368,177");
         await dialog.evaluate(el => Promise.allSettled(el.getAnimations({ subtree: true }).map(a => a.finished)));
@@ -106,8 +106,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800],
           await expect(flow.getByText(label)).toBeVisible();
           await expect(flow.locator(".amount")).toHaveText([amount]);
           await expect(flow.locator(".amount .coin")).toHaveCount(1);
-          if (phase === "repayment") await expect(flow.locator(".amount .coin g path").first())
-            .toHaveCSS("stroke", "rgb(255, 255, 255)");
+          await expect(flow.locator(".amount .coin image")).toHaveAttribute("href",
+            phase === "repayment" ? "/brands/usdc.png" : "/brands/xlm.png");
           await expect(pulse).toHaveAttribute("d", branch!);
           await expect(pulse).toHaveCSS("animation-direction", reduced || phase === "repayment" ? "normal" : "reverse");
           expect(await quoteBoxes()).toEqual(stationary);

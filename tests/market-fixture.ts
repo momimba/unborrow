@@ -30,7 +30,8 @@ export function marketFixture(directory: string, scenario: Scenario, market: Ble
     enabled: true, active: true, invalid: false, loseReply: false, loseSend: false, miss: false, changed: false,
     alternative: undefined as ReturnType<typeof inputs> | undefined,
     input: inputs(borrower, scenario.time), used: new Set<string>(), accounts,
-    fee: 2500000, instructions: 500000, sequence: "55555", nonce: 71n, fixedNonce: false, crossed: 0,
+    fee: 2500000, dealerFees: new Map<string, number>(), instructions: 500000,
+    sequence: "55555", nonce: 71n, fixedNonce: false, crossed: 0,
     envelope: undefined as Transaction | undefined, record: undefined as rpc.Api.GetSuccessfulTransactionResponse | undefined,
     saved: undefined as rpc.Api.GetSuccessfulTransactionResponse | undefined,
     beforeSwap: undefined as (() => Promise<void>) | undefined,
@@ -84,7 +85,8 @@ export function marketFixture(directory: string, scenario: Scenario, market: Ble
       else state.enforces++;
       check(!state.simulateFailure && tx.signatures.length === 0, "Refused simulation.");
       const ledger = state.input.ledger + (state.crossed-- > 0 ? 1 : 0);
-      const sim = simulation(tx, ledger, mode, state.fixedNonce ? state.nonce : state.nonce++, state.fee, state.instructions);
+      const sim = simulation(tx, ledger, mode, state.fixedNonce ? state.nonce : state.nonce++,
+        state.fee, state.instructions, state.dealerFees);
       if (state.extraAuth) sim.result.auth.push(state.extraAuth);
       return sim;
     },

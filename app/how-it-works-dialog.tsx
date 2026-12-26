@@ -89,7 +89,7 @@ function Competition({ record }: { record: RecordedClose }) {
 function Replays({ record }: { record: RecordedClose }) {
   const [example, setExample] = useState<typeof examples[number]>(examples[0]);
   return <Tabs items={examples} label="Recorded examples" selected={example} onSelect={setExample}>
-    {example === examples[0] ? <Competition record={record} /> : <OnIceReplay />}
+    {example === examples[0] ? <Competition record={record} /> : <OnIceReplay example={record.onIce} />}
   </Tabs>;
 }
 

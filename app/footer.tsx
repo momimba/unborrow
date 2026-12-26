@@ -156,9 +156,7 @@ function HomeFooter() {
   return <footer className={styles.footer}>
     <canvas className={styles.field} ref={field} aria-hidden="true" />
     <div className={styles.utilities}>
-      <a href="https://stellar.org/" {...newTab}>
-        <span className={styles.stellar} role="img" aria-label="Stellar" />
-      </a>
+      <span className={styles.credit}>Built on Stellar</span>
       <Link href="/proofs" prefetch={false}>
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -13,7 +13,9 @@ import finalized from "../records/receipts/run1-tight.json" with { type: "json" 
 import { waitForAccrual } from "../lib/accrual.ts";
 import { assertTestnet, checkOpenForSigning, server } from "../lib/chain.ts";
 import { call } from "../lib/client.ts";
+import { collateralAfter } from "../lib/collateral.ts";
 import { applyIssues, bestOffer, checkCompetition, checkRefreshed, unavailable } from "../lib/competition.ts";
+import { rank as marketRank } from "../lib/exit/comparison.ts";
 import { checkDebit, feeBid, FeeIncrease, feeLimit } from "../lib/sandbox-fee.ts";
 import { retryRead, TestnetRpc } from "../lib/retry.ts";
 import { submit } from "../lib/submit.ts";
@@ -28,13 +30,38 @@ const q = {
   terms: { debtShares: initial.debtShares, cap: "1005000000", expiryLedger: 200 },
 };
 
+test("Best terms in Sandbox and Marketplace use the same net stroops, fee and quote hash", () => {
+  const [a, b] = comparison.offers;
+  function checkPair(remainingA, maxFeeA, remainingB, maxFeeB, winner) {
+    const pair = [
+      { ...a, tieBreaker: "0".repeat(64), remaining: remainingA, maxFee: maxFeeA },
+      { ...b, tieBreaker: "f".repeat(64), remaining: remainingB, maxFee: maxFeeB },
+    ];
+    for (const offers of [pair, pair.toReversed()]) {
+      assert.equal(bestOffer({ ...comparison, offers }), winner.id);
+      const market = offers.map(({ dealer, tieBreaker, remaining, maxFee }) =>
+        ({ dealer, hash: tieBreaker, retained: remaining, gross: maxFee, outcome: "eligible" }));
+      assert.equal(market.toSorted(marketRank)[0].dealer, winner.dealer);
+    }
+  }
+  checkPair("300000000", "1400000", "299900000", "500000", b); // 29.86 vs 29.94 XLM
+  checkPair("300000000", "600000", "299900000", "500000", b); // lower fee on equal net
+  checkPair("300000000", "600000", "300000000", "600000", a); // hash, not Sandbox UUID
+  // Rounding the burn up and the remaining shares down costs B one stroop.
+  // Subtracting the payout directly from 45 XLM would incorrectly award B the tie.
+  const after = payout => collateralAfter(300_000_000n, 3n * RATE / 2n, payout).remaining;
+  assert.equal(after(150_100_000n), "299899999");
+  checkPair(after(150_000_000n), "600000", after(150_100_000n), "500000", a);
+  checkPair("9007199254740992", "500000", "9007199254740993", "500000", b);
+});
+
 test("competition requires two live dealers and compares remaining XLM net of each fee limit", () => {
   const [a, b] = comparison.offers;
   const rank = (...offers) => bestOffer({ ...comparison, offers });
   assert.equal(rank(a, b), b.id);
   assert.equal(rank(b, a), b.id);
   const tied = { ...a, remaining: b.remaining };
-  assert.equal(rank(tied, b), undefined);
+  assert.equal(rank(tied, b), a.tieBreaker < b.tieBreaker ? a.id : b.id);
   assert.equal(rank(tied, { ...b, maxFee: String(BigInt(b.maxFee) + 1n) }), a.id);
   assert.equal(rank(a), undefined);
   assert.equal(rank(a, { ...b, dealer: a.dealer }), undefined);
@@ -44,7 +71,7 @@ test("competition requires two live dealers and compares remaining XLM net of ea
   assert.equal(bestOffer({ ...comparison, debt: String(BigInt(comparison.cap) + 1n) }), undefined);
   assert.equal(bestOffer({ ...comparison, debt: "0" }), undefined);
   assert.equal(bestOffer({ ...comparison, debtShares: "0" }), undefined);
-  for (const issue of ["expired", "changed", "cancelled", "funds", "cap", "unavailable"]) {
+  for (const issue of ["expired", "changed", "cancelled", "funds", "cap", "unavailable", "fee"]) {
     assert.equal(rank(a, unavailable(b, issue)), undefined);
     assert.equal(rank(unavailable(a, issue), b), undefined);
   }

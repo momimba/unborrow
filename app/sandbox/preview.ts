@@ -46,7 +46,8 @@ export function sandboxFixture(id: string) {
     ledger: ready.before.ledger, debt: ready.before.debt, debtShares: terms.debtShares,
     expiryLedger: terms.expiryLedger, cap: terms.cap,
     offers: SANDBOX_PAYOUTS.map((payout, i) => ({
-      id: i ? id : "other", dealer: i ? terms.dealer : StrKey.encodeEd25519PublicKey(new Uint8Array(32).fill(42)),
+      id: i ? id : "other", tieBreaker: i ? result.quoteHash : "other",
+      dealer: i ? terms.dealer : StrKey.encodeEd25519PublicKey(new Uint8Array(32).fill(42)),
       payout: String(payout), maxFee: tx.fee, simulationLedger: ready.simulationLedger,
       remaining: collateralAfter(BigInt(ready.before.collateralShares), BigInt(ready.before.bRate), payout).remaining,
     })),

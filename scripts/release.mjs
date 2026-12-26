@@ -4,9 +4,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
+import { pack } from "../app/proofs/on-ice/pack.ts";
+import { summaryZip } from "./on-ice/pack.mjs";
 
 const { values } = parseArgs({ options: {
   "dry-run": { type: "string" }, stage: { type: "string" }, files: { type: "boolean" },
@@ -16,7 +18,9 @@ const hash = (data, algorithm = "sha256") => createHash(algorithm).update(data).
 const tree = [...new Set(git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
   .split("\0").filter(p => p && existsSync(p)))].sort();
 assert.equal(realpathSync(git("rev-parse", "--show-toplevel").trim()), process.cwd());
+const onIceZip = "public/on-ice-summary-v1.zip";
 const approved = [
+  onIceZip,
   "package.json",
   "package-lock.json",
   "next.config.ts",
@@ -26,6 +30,8 @@ const approved = [
   "public/brands/blend-white.png",
   "public/brands/stellar-black.png",
   "public/brands/stellar-white.png",
+  "public/brands/usdc.png",
+  "public/brands/xlm.png",
   "public/varial-mark.svg",
   "public/third-party-notices.txt",
   "fonts/Overused-Grotesk-main/OverusedGrotesk-Light.woff2",
@@ -57,6 +63,12 @@ const rows = new Map(tree.map(p => {
   }
   return [p, [p, mode, bytes.length, hash(bytes)]];
 }));
+// Next serves even Git-ignored files under public. Allow only the regenerated summary.
+assert.equal("public/" + pack.filename, onIceZip);
+assert.deepEqual(readdirSync("public", { recursive: true }).filter(p => /[.]zip$/i.test(p)), [pack.filename]);
+assert.deepEqual(tree.filter(path => /[.]zip$/i.test(path)), [onIceZip]);
+assert.deepEqual(rows.get(onIceZip), [onIceZip, 0o100644, pack.bytes, pack.sha256]);
+assert.equal(hash(summaryZip()), pack.sha256, "Rebuild the public summary from the reviewed inputs");
 for (const path of build) {
   assert(rows.has(path), "Missing or ignored input " + path);
   assert(!/(^|\/)\.|[\r\n]|(^|\/)secrets\//.test(path), "Unsafe input path");

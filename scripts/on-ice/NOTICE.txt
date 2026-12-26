@@ -1,0 +1,36 @@
+Unborrow | On Ice settlement summary v1
+
+This independent summary covers an isolated Stellar Testnet pool with fixed
+prices and a synthetic backstop. The two transaction references identify the
+status change from Admin Active (0) to On Ice (3) and the close at L6367102.
+
+Compare the ZIP SHA-256 with the value on /proofs/on-ice before extracting.
+In the extracted directory, using Node.js 22.18 or newer, run
+
+    shasum -a 256 -c SHA256SUMS
+    node --permission --allow-fs-read=. verify.mjs
+
+Expect four checksum matches and an OK line for L6367102 from Node.
+SHA256SUMS covers summary.json, verify.mjs, NOTICE.txt and LICENSE.
+The verifier checks the recorded references, USDC repayment and refund,
+zero residual debt and shares, XLM payout, shares burned and retained,
+and the separate wallet fee. Amounts use integer units of 0.0000001 XLM
+or USDC. Shares are raw units. Both reserve indices use a scale of 10^12.
+
+Optional comparison
+
+On the saved receipt, open Transaction details and choose Download JSON.
+Save the file as receipt.json in the extracted directory.
+The verifier reads only local files and makes no requests.
+
+    node --permission --allow-fs-read=. verify.mjs receipt.json
+
+This compares the settlement ID, ledger and selected amounts. A matching
+summary does not authenticate the supplied JSON. Neither command establishes
+signatures, ledger inclusion, contract execution or the simulation outcomes.
+The package contains no signed envelopes, provider responses, WASM or logs.
+
+The figures and transaction IDs are facts from the Unborrow Testnet records.
+The new summary verifier is provided under Apache License 2.0
+(see LICENSE). It uses built-in Node.js modules. No third-party software
+is bundled. Stellar and Blend belong to their respective owners.

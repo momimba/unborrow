@@ -100,7 +100,8 @@ export function Offers({ comparison: c, order, cap, busy, select, winner }: {
     <div className={ui.comparisonHeading}>
       <h4>Comparison</h4>
       <Help label="How offers are ranked">
-        Eligible offers with the most remaining XLM rank first. Ties use lower gross fees, then quote hash.
+        Eligible offers rank by remaining collateral minus the maximum network fee in XLM.
+        Your wallet pays the fee. Ties favor a lower fee, then a lower quote hash.
       </Help>
       <span className={ui.ledger}>
         <DottedTooltip tip={<When seconds={c.asOf} date />}>Ledger {c.ledger}</DottedTooltip>

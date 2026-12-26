@@ -2,6 +2,7 @@ import { SorobanDataBuilder, TransactionBuilder, type Transaction } from "@stell
 import { checkCloseTx } from "../auth.ts";
 import { quoteHash } from "../codec.ts";
 import { collateralAfter } from "../collateral.ts";
+import { compareTerms } from "../offer-ranking.ts";
 import { feeBid } from "../sandbox-fee.ts";
 import { check, earliestReview, positive, XLM_UNIT, type Quote } from "../terms.ts";
 import { VerificationError, type CheckReason } from "./errors.ts";
@@ -81,9 +82,10 @@ async function assess(net: MarketNetwork, read: MarketRead, request: DealerReque
 export function rank(a: OfferView, b: OfferView) {
   if (a.outcome !== "eligible" || b.outcome !== "eligible")
     return Number(b.outcome === "eligible") - Number(a.outcome === "eligible");
-  if (a.retained !== b.retained) return BigInt(a.retained!) > BigInt(b.retained!) ? -1 : 1;
-  if (a.gross !== b.gross) return BigInt(a.gross!) < BigInt(b.gross!) ? -1 : 1;
-  return a.hash! < b.hash! ? -1 : a.hash! > b.hash! ? 1 : 0;
+  return compareTerms(
+    { remaining: a.retained!, maxFee: a.gross!, tieBreaker: a.hash! },
+    { remaining: b.retained!, maxFee: b.gross!, tieBreaker: b.hash! },
+  );
 }
 
 export async function compare(r: ExitRecord, net: MarketNetwork, now: Clock, selected?: string) {

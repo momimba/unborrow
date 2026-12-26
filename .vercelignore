@@ -53,10 +53,12 @@
 !public/brands/blend-white.png
 !public/brands/stellar-black.png
 !public/brands/stellar-white.png
+!public/brands/usdc.png
+!public/brands/xlm.png
 !public/varial-mark.svg
 !public/third-party-notices.txt
 
-# Only reviewed, immutable public records. No quote store, raw run or ZIP.
+# Only reviewed, immutable public records. No quote store or raw run.
 !evidence
 !records
 !records/receipts
@@ -97,6 +99,7 @@ node_modules/
 **/*.pem
 **/*.key
 **/*.zip
+!public/on-ice-summary-v1.zip
 **/.DS_Store
 playwright/
 test-results/

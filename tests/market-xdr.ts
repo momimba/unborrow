@@ -38,8 +38,9 @@ function termsOf(tx: Transaction) {
 }
 
 export function simulation(tx: Transaction, ledger: number, mode: "record" | "enforce",
-  nonce: bigint, fee: number, instructions: number): Simulation {
+  nonce: bigint, defaultFee: number, instructions: number, dealerFees?: ReadonlyMap<string, number>): Simulation {
   const { t, auth } = termsOf(tx);
+  const fee = dealerFees?.get(t.dealer) ?? defaultFee;
   const source = new xdr.SorobanAuthorizationEntry({
     credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(), rootInvocation: expectedTree(t, "borrower"),
   });

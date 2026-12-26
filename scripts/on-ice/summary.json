@@ -1,0 +1,32 @@
+{
+  "network": "Stellar Testnet",
+  "change": {
+    "txHash": "88fb05ac2a3aaa4c337c39aa9d086e8422a7a7558bdb92a281236ed228718eda",
+    "ledger": 6367100,
+    "before": 0,
+    "after": 3
+  },
+  "close": {
+    "txHash": "94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930",
+    "ledger": 6367102
+  },
+  "amounts": {
+    "debtShares": "1000000000",
+    "dRate": "1000000008721",
+    "cap": "1005000000",
+    "spent": "1000000009",
+    "refund": "4999991",
+    "residualShares": "0",
+    "residualDebt": "0",
+    "agreed": "2501234567",
+    "payout": "2501234567",
+    "bRate": "1000000000000",
+    "sharesBefore": "2850000000",
+    "sharesBurned": "2501234567",
+    "sharesLeft": "348765433",
+    "remaining": "348765433",
+    "feeDebit": "3116584",
+    "feeRefund": "406331",
+    "fee": "2710253"
+  }
+}

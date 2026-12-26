@@ -11,19 +11,16 @@
   display: flex; align-items: center; justify-content: center; gap: clamp(20px, 2.5vw, 36px);
   width: var(--frame); margin-inline: auto; position: relative; z-index: 1;
 }
+.credit {
+  margin-inline-end: auto; font-size: clamp(14px, 1.42vw, 16px); font-weight: 400;
+  color: var(--secondary); white-space: nowrap;
+}
 .utilities a {
   display: inline-flex; align-items: center; gap: 6px;
   min-width: 44px; min-height: 44px; font-size: 17px; font-weight: 500;
   border-radius: 4px; color: var(--secondary); text-decoration: none;
 }
 .utilities a:is(:hover, :focus-visible) { color: var(--ink); }
-/* Use the complete original lockup as alpha. Its wider symbol fits the
-   same optical width as GitHub inside the shared 19px alignment box. */
-.stellar {
-  width: 66px; height: 19px; background-color: currentColor;
-  mask: url("/brands/stellar-black.png") center / contain no-repeat;
-  forced-color-adjust: none;
-}
 .wordmark {
   --face-top: #355479;
   --face-bottom: #294766;

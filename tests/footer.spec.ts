@@ -46,21 +46,18 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
       expect((await mark.boundingBox())!.width).toBeGreaterThan(width * .94);
       expect(await mark.evaluate(svg => svg.getAnimations({ subtree: true }).length)).toBe(0);
       await expect(footer).toHaveCSS("border-top-width", "0px");
-      await expect(footer.getByRole("link")).toHaveCount(3);
+      await expect(footer.getByRole("link")).toHaveCount(2);
       const stellar = footer.getByRole("link", { name: "Stellar" });
       const blend = footer.getByRole("link", { name: "Blend" });
       const proofs = footer.getByRole("link", { name: "Proofs" });
       const github = footer.getByRole("link", { name: "GitHub" });
-      await expect(stellar).toHaveAttribute("href", "https://stellar.org/");
+      await expect(stellar).toHaveCount(0);
+      const credit = footer.getByText("Built on Stellar", { exact: true });
+      await expect(credit).toBeVisible();
+      await expect(credit).toHaveCSS("color", secondary);
+      await expect(footer.locator('a[href="https://stellar.org/"]')).toHaveCount(0);
       await expect(blend).toHaveCount(0);
       await expect(footer.locator('img[alt="Blend"]')).toHaveCount(0);
-      await expect(stellar).toHaveAttribute("target", "_blank");
-      await expect(stellar).toHaveAccessibleDescription("Opens in a new tab");
-      const stellarLogo = stellar.getByRole("img");
-      await expect(stellarLogo).toHaveCSS("mask-image", /stellar-black\.png/);
-      await expect(stellarLogo).toHaveCSS("mask-size", "contain");
-      await expect(stellarLogo).toHaveCSS("background-color", secondary);
-      await expect(stellar).toHaveCSS("opacity", "1");
       await expect(proofs).toHaveAttribute("href", "/proofs");
       await expect(proofs).toHaveText("Proofs");
       const icon = proofs.locator('svg[aria-hidden="true"]');
@@ -83,36 +80,35 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
         await expect(github).toHaveCSS(prop, await proofs.evaluate((a, k) => getComputedStyle(a).getPropertyValue(k), prop));
       }
 
-      const [logo, documentIcon, gitIcon] = await Promise.all(
-        [stellar.getByRole("img"), icon, markGitHub].map(el => el.boundingBox()),
-      );
+      const [documentIcon, gitIcon] = await Promise.all([icon, markGitHub].map(el => el.boundingBox()));
       expect(gitIcon!.width).toBe(documentIcon!.width);
-      expect([logo!.height, gitIcon!.height]).toEqual([19, 19]);
-      expect([logo!.y, gitIcon!.y]).toEqual([documentIcon!.y, documentIcon!.y]);
-      const a = (await stellar.boundingBox())!, b = (await proofs.boundingBox())!, c = (await github.boundingBox())!;
+      expect(gitIcon!.height).toBe(19);
+      expect(gitIcon!.y).toBe(documentIcon!.y);
+      const a = (await proofs.boundingBox())!, b = (await github.boundingBox())!;
       const gap = b.x - a.x - a.width;
       expect(gap).toBeGreaterThanOrEqual(19);
       expect(gap).toBeLessThanOrEqual(37);
-      expect(c.x - b.x - b.width).toBeCloseTo(gap, 0);
-      expect((a.x + c.x + c.width) / 2).toBeCloseTo(width / 2, 0);
-      const separation = (await mark.boundingBox())!.y - b.y - b.height;
+      const label = (await credit.boundingBox())!;
+      expect(label.x + label.width + 19).toBeLessThanOrEqual(a.x);
+      expect(label.x).toBeCloseTo(width - b.x - b.width, 0);
+      expect(label.y + label.height / 2).toBeCloseTo(a.y + a.height / 2, 0);
+      const separation = (await mark.boundingBox())!.y - a.y - a.height;
       expect(separation).toBeGreaterThanOrEqual(4);
       expect(separation).toBeLessThanOrEqual(12);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      for (const link of [stellar, proofs, github]) {
+      for (const link of [proofs, github]) {
         await link.hover();
         await expect(link).toHaveCSS("text-decoration-line", "none");
         await expect(link).toHaveCSS("color", ink);
-        if (link === stellar) await expect(stellarLogo).toHaveCSS("background-color", ink);
       }
       await expect(markGitHub).toHaveCSS("fill", ink);
       await page.mouse.move(0, 0);
       await page.evaluate(() => scrollBy(0, -40));
       await expect(header).toBeInViewport({ ratio: 1 });
       await page.keyboard.press("Tab");
-      await stellar.focus();
-      for (const link of [stellar, proofs, github]) {
-        if (link !== stellar) await page.keyboard.press("Tab");
+      await proofs.focus();
+      for (const link of [proofs, github]) {
+        if (link !== proofs) await page.keyboard.press("Tab");
         await expect(link).toBeFocused();
         await expect(link).toHaveCSS("outline-width", "2px");
         await expect(link).toHaveCSS("text-decoration-line", "none");

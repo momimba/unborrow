@@ -2,6 +2,7 @@ import rfq from "../records/receipts/rfq.json";
 import { verifySaved } from "../lib/receipts.ts";
 import { amount, RATE, SANDBOX_PAYOUTS } from "../lib/terms.ts";
 import HowItWorksDialog from "./how-it-works-dialog";
+import { onIceExample } from "./proofs/on-ice/example";
 
 // Decode the pinned RFQ on the server. Only the winning quote was consumed.
 // A is the fixed Sandbox comparison, never a second payment or a live price.
@@ -13,6 +14,7 @@ if (result.quoteHash !== "48a4798f82de5b6dbeec32e9eff49c0fee9af228bb3a6773663333
 
 const { collateral } = result;
 const record = {
+  onIce: onIceExample,
   receipt: "/receipt/" + result.txHash + "?source=saved_archive",
   quoteA: amount(SANDBOX_PAYOUTS[0]),
   payout: amount(result.payout),

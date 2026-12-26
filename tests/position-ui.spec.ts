@@ -288,12 +288,23 @@ for (const width of [1440, 360]) {
     const fee = BigInt(a.maxFee) + BigInt(b.remaining) - BigInt(a.remaining);
     const show = (second: typeof b | { id: string; dealer: string; payout: string; issue: string }) =>
       send({ ...reviewing, comparison: { ...comparison, offers: [a, second] } });
+    await send({ ...reviewing, comparison: { ...comparison, offers: [
+      { ...a, remaining: "300000000", maxFee: "1400000" },
+      { ...b, remaining: "299900000", maxFee: "500000" },
+    ] } });
+    await expect(offers.getByRole("button").first()).toContainText("30.0000000 XLM");
+    await expect(offers.getByRole("button").last()).toContainText("29.9900000 XLM");
+    await expect(offers.getByRole("button").last()).toContainText("Best terms");
+    await expect(offers.getByRole("button", { pressed: true })).toHaveCount(0);
     await show({ ...b, maxFee: String(fee) });
     await expect(offers.getByText(/^Max fee debit /)).toHaveCount(2);
     await expect(card.getByText("Maximum fee debit")).toHaveCount(0);
-    await expect(card.getByText("Best terms")).toHaveCount(0);
+    await expect(offers.getByRole("button").first()).toContainText("Best terms");
+    await expect(card.getByText("Best terms")).toHaveCount(1);
     await checkAmounts(page);
     await checkLayout(page, "separate fee limits");
+    await show({ ...b, maxFee: String(fee - 1n) });
+    await expect(offers.getByRole("button").last()).toContainText("Best terms");
     await show({ ...b, maxFee: String(fee + 1n) });
     await expect(offers.getByRole("button").first()).toContainText("Best terms");
     await show({ id: b.id, dealer: b.dealer, payout: b.payout, issue: "changed" });
