@@ -98,6 +98,7 @@ At L6438057, the borrower had zero spendable USDC and chose Dealer 2. In the [V2
 
 - **[Blend Mainnet, 24 December 2026](docs/market-fit.md).** Of 66 loans, 10 faced a withdrawal constraint. **8/10** associated wallets held no USDC. Outside funds were unknown. **7/66** passed the wallet and signing screen. No Mainnet signatures were requested. A local replay of private account rows reproduced the [published snapshot](docs/market-fit/snapshot.json) byte for byte.
 - **24,278.88 USDC of candidate debt.** Four active V2.1 loans accounted for 11,075.84 USDC and three On Ice V2 loans for 13,203.04 USDC. One loan represented **54.32%** of the total.
+- **[26 December recheck at L66197951](docs/market-fit/method.md#26-december-recheck).** The same screen found **6 positions** with **23,716.34 USDC** outstanding. Borrower demand remains unconfirmed.
 - **[Modeled premium](docs/market-fit/sensitivity.md).** For the median loan, an atomic exit without upfront USDC cost **4.0508 XLM more** (about $0.48) than a two-stage exit in the model, before further dealer costs. Borrower demand and sustainable dealer economics remain unvalidated.
 
 [DeFi Saver’s 12 November 2026 report](https://blog.defisaver.com/defi-saver-newsletter-november/) counted **$47M across 1,335 Repay transactions** since 1 October, including partial repayments. This category benchmark cannot establish Unborrow’s addressable market or willingness to pay.
@@ -164,12 +165,12 @@ npx playwright test -c playwright.review.config.ts
 
 Keep ports 3219, 3100 and 3220 free. Browser tests use fixture wallets. Receipt tests may read Testnet transactions. Live Sandbox and settlement scripts require separate approval.
 
-On 26 December 2026 we tested the [combined local candidate](DEPLOYMENT.md#candidate-checks) based on `6fb93faa` with all seven funding limits at zero and live submission disabled.
+On 26 December 2026 we tested the [combined local candidate](DEPLOYMENT.md#candidate-checks) based on `76b4896b` with all seven funding limits at zero and live submission disabled. It shipped as [`68468aa`](DEPLOYMENT.md#rfq-settlement-release).
 
 | Local checks on macOS arm64 | Result |
 | --- | --- |
-| Node 22.22.0, npm 10.9.4 | Clean locked install, production build, typecheck and **178/178** core tests passed. **18/18** archives and both Guard configurations passed offline. All 18 decoded receipts matched Testnet RPC. |
-| Playwright 1.66.0, Chromium | **308 passed** (250 app, 8 visual and receipt, 50 local review), **2 skipped** on mobile (desktop-only), **0 failed**. |
+| Node 22.22.0, npm 10.9.4 | Clean locked install, production build, typecheck and **184/184** core tests passed. **18/18** archives and both Guard configurations passed offline. All 18 decoded receipts matched Testnet RPC. |
+| Playwright 1.66.0, Chromium | **310 passed** (252 app, 8 visual and receipt, 50 local review), **2 skipped** on mobile (desktop-only), **0 failed**. |
 | [Rust 1.100.1](rust-toolchain.toml), Stellar CLI 30.1.0 | `cargo test --locked` passed **23/23**. The rebuilt Guard matched the [uploaded Wasm](DEPLOYMENT.md#verification) byte for byte. |
 
 ## Next steps
