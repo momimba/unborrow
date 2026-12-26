@@ -190,4 +190,4 @@ Unborrow is independent of the Stellar Development Foundation.
 
 ## License
 
-Unborrow’s original source code is licensed under [Apache-2.0](LICENSE). Third-party materials (see [notices](public/third-party-notices.txt)) and archived evidence are subject to separate terms.
+Unborrow’s original source code is licensed under [Apache-2.0](LICENSE). Third-party materials (see [notices](public/third-party-notices.txt)) are subject to separate terms.
