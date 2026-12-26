@@ -14,13 +14,13 @@ Built on Stellar. First integration: Blend V2 & V2.1 (Testnet).
 
 No account, wallet or signature required.
 
-1. [Try the Sandbox](https://unborrow.vercel.app/sandbox). Select **Get quotes**, then switch dealers to compare retained XLM. **View verified proofs** opens the archive.
-2. [Open the public RFQ receipt](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Confirm **Archive verified** and zero debt. Under **Transaction details**, match L6438057 with [Stellar Expert](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) and the download with the [verified JSON](docs/evidence/receipt-6438057.json).
-3. [Check the On Ice proof](https://unborrow.vercel.app/proofs/on-ice). Open **Simulation comparison** and **Settlement details**.
+1. [Try the Sandbox](https://unborrow.vercel.app/sandbox). Select **Get quotes** and compare how much collateral you keep with each dealer. **View verified proofs** opens the archive.
+2. [Open the verified loan close](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Confirm **Archive verified** and zero debt, then compare the receipt with the [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) and [archived JSON](docs/evidence/receipt-6438057.json).
+3. [Check the On Ice proof](https://unborrow.vercel.app/proofs/on-ice) (a restricted lending pool). See why a flash loan failed and how a dealer-funded exit succeeded under **Simulation comparison** and **Settlement details**.
 
-For [V2.1](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive), open **Transaction details**, check [L6425671](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) and compare the download with the [verified JSON](docs/evidence/receipt-6425671.json).
+For the [V2.1 receipt](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive), open **Transaction details**, check [Stellar Expert](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) and compare the download with the [verified JSON](docs/evidence/receipt-6425671.json).
 
-In a controlled Testnet run on 25 December 2026, a borrower compared two dealer offers on the [public Marketplace RFQ](https://unborrow.vercel.app/#quote-desk) and [settled the winning signed close on Blend V2 at L6438057](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive).
+In a controlled Testnet run on 25 December 2026, a borrower compared two dealer offers on the [public Marketplace](https://unborrow.vercel.app/#quote-desk) and [settled the winning signed close on Blend V2](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive).
 
 With self-funded Testnet wallets, the dealer repays USDC and the borrower pays the XLM network fee. Auto-funding is off and [Sandbox](https://unborrow.vercel.app/sandbox) sends no transactions.
 
@@ -28,9 +28,9 @@ The evidence comes from controlled runs. Independent dealer participation remain
 
 ## Problem
 
-How do you repay a loan with collateral you can’t withdraw first?
+Borrowers may have enough collateral to repay their debt but cannot withdraw enough of it before repayment.
 
-Before [L6420845](DEPLOYMENT.md#v2-rfq), the borrower’s wallet held **0 spendable USDC**. Blend’s health check blocked a [direct withdrawal of 25 XLM](docs/evidence/rfq-6420845.json) in simulation. The test did not assess funds held elsewhere.
+In [one Testnet example (L6420845)](DEPLOYMENT.md#v2-rfq), the borrower held **0 spendable USDC**, and Blend rejected a [direct withdrawal of 25 XLM](docs/evidence/rfq-6420845.json) in simulation because of its health requirements. Funds held elsewhere were not assessed.
 
 ## How it works
 
@@ -42,7 +42,7 @@ Borrowers and dealers can connect **Varial** via [Stellar Wallets Kit](lib/walle
 
 ## Why a Guard on top of Blend
 
-Blend manages the loan. Unborrow’s non-custodial Guard enforces the terms the borrower and dealer sign. One atomic Soroban transaction repays Blend, then releases the fixed XLM payout. [A failed check](contracts/close_quote_guard/src/tests.rs) rolls back transfers, though ledger inclusion can still incur a [network fee](https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering).
+Blend manages the loan. Unborrow’s Guard is a non-custodial smart contract that enforces the signed terms. One atomic Soroban transaction repays Blend, then releases the fixed XLM payout. [A failed check](contracts/close_quote_guard/src/tests.rs) rolls back transfers, though ledger inclusion can still incur a [network fee](https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering).
 
 In the [isolated Testnet On Ice proof](DEPLOYMENT.md#on-ice), the pool rejected a flash loan in simulation, but the dealer-funded close settled on-chain. The Guard does not check pool status at execution.
 
@@ -67,12 +67,14 @@ V2.1 reuses V2’s adapter and Guard code with separate pool and Guard instances
 | Layer | Responsibility |
 | --- | --- |
 | [Quote Desk](lib/exit/comparison.ts) (Next.js) | Checks [pool status](lib/exit/position.ts), funding, signatures, simulations and borrower limits off-chain. Rechecks the market before submission. |
-| [Soroban Guard](contracts/close_quote_guard/src/lib.rs) (Rust) | Verifies both authorizations, pool, assets, expiry, cancellation, replay and debt shares. Enforces the spend cap, exact payout and zero remaining debt shares. Blend and the dealer exchange tokens directly. |
-| [Receipt reader](lib/proof.ts) (Stellar SDK) | Decodes XDR, checks transfers against signed terms and separates fees from payouts. |
+| [Soroban Guard](contracts/close_quote_guard/src/lib.rs) (Rust) | Verifies both authorizations, pool, assets, expiry, cancellation, replay and debt shares. Enforces the spend cap, exact payout and zero remaining debt shares (the pool’s internal units of outstanding debt). Blend and the dealer exchange tokens directly. |
+| [Receipt reader](lib/proof.ts) (Stellar SDK) | Decodes Stellar transaction data (XDR), checks transfers against signed terms and separates fees from payouts. |
 
 ## Verified Testnet results
 
 All [18 controlled Testnet closes](DEPLOYMENT.md#receipt-registry) ended with **zero USDC debt and zero debt shares**.
+
+USDC repaid is the debt cleared. XLM to dealer is the agreed payout. The remaining collateral stays in the pool, and the borrower pays the network fee separately.
 
 | Close on Stellar Expert | USDC repaid | XLM to dealer | XLM left in Blend | Net fee (XLM) |
 | --- | ---: | ---: | ---: | ---: |
@@ -179,7 +181,8 @@ On 26 December 2026 we tested the [combined local candidate](DEPLOYMENT.md#candi
 
 ## Next steps
 
-- Test quotes from independently funded dealers and compare payouts, fees and XLM retained by the borrower.
+- Validate borrower demand and test quotes from independent dealers.
+- Measure actual settlement costs, dealer margins and quote acceptance against available alternatives.
 - Arrange an independent review of the Guard and wallet signing flow before considering Mainnet.
 
 ## Repository map
