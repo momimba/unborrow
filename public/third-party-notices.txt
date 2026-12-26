@@ -1435,7 +1435,7 @@ https://github.com/lovell/sharp-libvips
 
 The Linux x64 and Linux musl x64 libvips packages are LGPL-3.0-or-later.
 @img/sharp-wasm32 lists Apache-2.0 AND LGPL-3.0-or-later AND MIT.
-The components have additional individual terms. See THIRD-PARTY.md.
+The components have additional individual terms.
 https://spdx.org/licenses/LGPL-3.0-or-later.html
 https://spdx.org/licenses/GPL-3.0-only.html
 

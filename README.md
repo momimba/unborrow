@@ -189,4 +189,4 @@ Unborrow is independent of the Stellar Development Foundation.
 
 ## License
 
-The [Apache License 2.0](LICENSE) covers Unborrow’s original code, including tests, [market-fit scripts](docs/market-fit/), the Rust Guard and our portions of its compiled Wasm. Names, logos, artwork, prose and archived data are outside this grant. See [code and Wasm terms](THIRD-PARTY.md#scope-of-apache-20). Third-party code, fonts and other materials retain their own terms. See [Third-party notices](public/third-party-notices.txt).
+Unborrow’s original source code is licensed under [Apache-2.0](LICENSE). Third-party materials (see [notices](public/third-party-notices.txt)) and archived evidence are subject to separate terms.
