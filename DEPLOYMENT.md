@@ -176,6 +176,12 @@ The [Market Fit study](docs/market-fit.md) covers the 24 December 2026 Mainnet s
 
 ## Candidate checks
 
+### RFQ settlement and Market Fit, 26 December 2026
+
+The candidate based on `76b4896b9e145e3fbabbcb541d8954776abcb4f0` matched the [release](#rfq-settlement-release) file for file. On macOS arm64 with Node 22.22.0 and npm 10.9.4, **184/184 core tests** passed with Testnet submission disabled and all seven funding limits at zero. The build, typecheck, archive, Guard, evidence, [Market Fit replay](docs/market-fit/replay.mjs) and manifest checks passed. Chromium passed **310 Playwright tests** (252 app, 8 visual and receipt, 50 local review). Two desktop layout checks skipped on mobile. No tests failed or needed a retry.
+
+The [L6438057 archive](records/receipts/rfq-6438057.json) supplied the finalized XDR for a local replay. The desk saved **Settled** before reading balances. Adding 1 XLM to the borrower or dealer wallet in a simulated L6438058 snapshot flagged a mismatch. A failed read or timeout marked the check unavailable. Reloading preserved the settlement and receipt in each case. Thirteen invalid or inconclusive results stayed **Pending** under the original hash, with no receipt saved and no resend.
+
 ### Combined local candidate, 26 December 2026
 
 The local candidate is based on `6fb93faa908042e2b6606c7834b2a64426403b25`. The [release manifest](scripts/release.mjs) identified **199 build inputs** (2,511,482 bytes), with SHA-256 `eed61abe7483fa9e7637e3604c8c315fe55ca72069049d0b0740aad95fa995e4` over the ordered file records. This fingerprint identifies the inputs tested locally. Documentation and the pitch deck stay outside the deployment.
@@ -193,9 +199,28 @@ A clean macOS arm64 checkout with Node 22.22.0 and npm 10.9.4 passed the locked 
 
 ## Production verification
 
+### RFQ settlement release
+
+Vercel built commit `68468aafd64e86c873bc51eb981f9040dddb1dd3` from source in one Production deployment. [unborrow.vercel.app](https://unborrow.vercel.app/) served `dpl_J7NEP2gzDLZT5se5zj6EctZgF3fX`, ready on **26 December 2026 at 12:43:42 UTC**. No Preview was created. The rollback target is `dpl_CYiQuFFWEiiNsrXtF2W45FYB6bVP`.
+
+The [release manifest](scripts/release.mjs) recorded these SHA-256 values over ordered file records on the clean release commit. All 199 source paths, modes and upload IDs reported by Vercel matched the local inputs. The documentation and tests stayed outside the deployment.
+
+| Release set | Files | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| Source at `68468aa` | 331 | 4,660,629 | `abff3b0aa7aa8b79bf01fc56c3bd25a669e95b43a81e2f30d1b8352bafe9d5b7` |
+| Build inputs | 199 | 2,513,940 | `9daad403cedfef7a8774909455d3dd8ffcc8089e04b1b8d73db00141cfc27bc5` |
+
+**Production checks passed from 12:43 to 12:46 UTC** in Chromium 160.0.8195.19, in both themes at 1440 and 390 px. The checks requested no signatures and sent no transactions.
+
+- **Sandbox and Proofs.** In four fresh sessions, **Try Sandbox → Get quotes** showed two dealers. Selecting A left 32.8772332 XLM in the demo. B had **Best terms** and left 34.8772331 XLM. Both showed zero USDC debt. There were **0 requests to `/api/sandbox`**. [Proofs](https://unborrow.vercel.app/proofs) listed 18 receipts in descending ledger order. Each session downloaded the matching [L6438057 JSON](docs/evidence/receipt-6438057.json).
+- **Receipts.** In each theme, **18/18 HTML pages** returned 200 and showed **Archive verified** at both widths. **18/18 archived JSON responses** returned 200 and matched the decoded XDR field for field, including zero debt and zero debt shares. The JSON bytes matched across themes.
+- **Balance status.** Four additional sessions used the deployed UI with a browser-local wallet fixture and a locally supplied request response. All 16 checks passed across legacy, verified, mismatched and unavailable observations. The existing line showed the warning when balances differed and omitted the later ledger when no snapshot was available. All four sessions opened the [L6381316 receipt](https://unborrow.vercel.app/receipt/ad5f8a27b491e7f57be2982df263696c842fc1f3abddfe50cd807e3e632a2914) from the settled view. No private request reached the server.
+- **On Ice.** The [summary ZIP](https://unborrow.vercel.app/on-ice-summary-v1.zip) returned 200. All four downloads matched the 18,295-byte file with SHA-256 `13a73d30122b351365a776a12cfca57a05cef72e91453165c73a0ade33892ab8`. The original `/on-ice-evidence.zip` returned 404.
+- **Settings.** Production retained `EXIT_TESTNET_SUBMISSION=enabled`, `EXIT_REQUEST_BACKEND=blob`, private Blob access and all seven funding limits at `0`. The deployment's runtime logs showed no errors or fatal entries from readiness through 12:46:53 UTC.
+
 ### 26 December 2026
 
-Vercel built commit `c93f87cf7aeeae1e1d999b3f3f2ee231137b1699` from source in one Production deployment. [unborrow.vercel.app](https://unborrow.vercel.app/) served `dpl_CYiQuFFWEiiNsrXtF2W45FYB6bVP`, ready at 09:17:27 UTC. The previous deployment, `dpl_5dQpJAzFvuLCa6hoiifoVy3sgKiN`, remains the rollback target. No Preview was created.
+Vercel built commit `c93f87cf7aeeae1e1d999b3f3f2ee231137b1699` from source in one Production deployment. [unborrow.vercel.app](https://unborrow.vercel.app/) served `dpl_CYiQuFFWEiiNsrXtF2W45FYB6bVP`, ready at 09:17:27 UTC. The previous deployment, `dpl_5dQpJAzFvuLCa6hoiifoVy3sgKiN`, was the rollback target for that release. No Preview was created.
 
 The [release manifest](scripts/release.mjs) on the clean release commit gave the following SHA-256 values over ordered file records. All 199 source paths, modes and upload IDs listed by Vercel matched the staged build inputs.
 
