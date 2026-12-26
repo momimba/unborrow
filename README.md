@@ -8,7 +8,7 @@ When your collateral is locked behind a loan, you may not be able to withdraw en
 
 Built on Stellar. Supports Blend V2.1 and V2 (Testnet).
 
-[Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [18 receipts](DEPLOYMENT.md#receipt-registry) | [V2 demo video (1:43)](https://youtu.be/LXmJ-2TH-xA) | [Pitch deck (PDF)](docs/pitch-deck.pdf)
+[Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [18 receipts](DEPLOYMENT.md#receipt-registry) | [V2.1 demo video (1:43)](https://youtu.be/FF4q99o2bSQ) | [Pitch deck (PDF)](docs/pitch-deck.pdf)
 
 ## Verify in 60 seconds
 
@@ -17,6 +17,8 @@ No account, wallet or signature required.
 1. [Try the Sandbox](https://unborrow.vercel.app/sandbox). Select **Get quotes** and compare how much collateral you keep with each dealer. **View verified proofs** opens the archive.
 2. Open the **[verified Blend V2.1 loan close](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive)**. The dealer repaid 9.0003207 USDC, received 22.5 XLM and cleared the borrower's debt. Confirm **Archive verified** and compare **Transaction details** with the [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) and [verified JSON](docs/evidence/receipt-6425671.json).
 3. [Check the On Ice proof](https://unborrow.vercel.app/proofs/on-ice) (a restricted lending pool). See why a flash loan failed and how a dealer-funded exit succeeded under **Simulation comparison** and **Settlement details**.
+
+The [V2.1 demo video](https://youtu.be/FF4q99o2bSQ) shows a controlled two-dealer RFQ at L6457170: 1.0000035 USDC repaid, 2.45 XLM paid to Dealer 2, 11.1780575 XLM left in Blend and zero remaining debt. Both dealer wallets were controlled for the demo. [Demo receipt](https://unborrow.vercel.app/receipt/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae) | [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae). This close is separate from the 18 bundled receipts.
 
 A separate controlled Blend V2 Testnet run on 25 December 2026 compared two dealer offers on the [public Marketplace](https://unborrow.vercel.app/#quote-desk) and [settled the winning signed quote](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Check its [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) and [archived JSON](docs/evidence/receipt-6438057.json).
 
@@ -53,7 +55,7 @@ In the [isolated Testnet On Ice proof](DEPLOYMENT.md#on-ice), the pool rejected 
 
 ## How funds move
 
-In the V2 demo at L6420845, the borrower chose **Dealer 2 at 25 XLM** over Dealer 1 at 25.2 XLM. Only Dealer 2 paid USDC and received the refund.
+In a separate V2 Testnet example at L6420845, the borrower chose **Dealer 2 at 25 XLM** over Dealer 1 at 25.2 XLM. Only Dealer 2 paid USDC and received the refund.
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/assets/funds-mobile.svg">
@@ -138,7 +140,7 @@ For [Full Orbit (14–29 December 2026)](https://dorahacks.io/hackathon/stellar-
 
 | [Full Orbit criterion](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail#judging) | Where to check |
 | --- | --- |
-| Working product (30 points) | [V2 demo video (1:43)](https://youtu.be/LXmJ-2TH-xA), [public RFQ settlement](DEPLOYMENT.md#public-marketplace-rfq) and [local startup](#how-to-run) |
+| Working product (30 points) | [V2.1 demo video (1:43)](https://youtu.be/FF4q99o2bSQ), [public RFQ settlement](DEPLOYMENT.md#public-marketplace-rfq) and [local startup](#how-to-run) |
 | Innovation (25 points) | [Dealer-funded On Ice close](DEPLOYMENT.md#on-ice) |
 | Market fit (25 points) | [Mainnet screen, alternatives and economics](docs/market-fit.md) |
 | Code quality (20 points) | [Guard checks](https://unborrow.vercel.app/proofs), [archive verifier](scripts/check-archives.mjs) and [tests](tests/) |
