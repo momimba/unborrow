@@ -178,10 +178,6 @@ On 26 December 2026 we tested the [combined local candidate](DEPLOYMENT.md#candi
 - Test quotes from independently funded dealers and compare payouts, fees and XLM retained by the borrower.
 - Arrange an independent review of the Guard and wallet signing flow before considering Mainnet.
 
-## Team
-
-**Leonid Koshelkin** — Founder & Builder. [Portfolio](https://leonidkoshelkin.com/) | [X @Moodpeacker](https://x.com/Moodpeacker)
-
 ## Repository map
 
 [App](app/) | [RFQ logic](lib/exit/) | [Guard](contracts/close_quote_guard/) | [Receipt decoder](lib/receipts.ts) | [Signed records](records/receipts/) | [Documentation](docs/)
