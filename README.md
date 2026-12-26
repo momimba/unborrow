@@ -6,21 +6,19 @@
 
 When your collateral is locked behind a loan, you may not be able to withdraw enough to repay it. Unborrow lets you compare offers from dealers who repay your loan in exchange for part of your collateral. You keep the rest.
 
-Built on Stellar. First integration: Blend V2 & V2.1 (Testnet).
+Built on Stellar. Supports Blend V2.1 and V2 (Testnet).
 
-[Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [18 receipts](DEPLOYMENT.md#receipt-registry) | [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA) | [Pitch deck (PDF)](docs/pitch-deck.pdf)
+[Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [18 receipts](DEPLOYMENT.md#receipt-registry) | [V2 demo video (1:43)](https://youtu.be/LXmJ-2TH-xA) | [Pitch deck (PDF)](docs/pitch-deck.pdf)
 
 ## Verify in 60 seconds
 
 No account, wallet or signature required.
 
 1. [Try the Sandbox](https://unborrow.vercel.app/sandbox). Select **Get quotes** and compare how much collateral you keep with each dealer. **View verified proofs** opens the archive.
-2. [Open the verified loan close](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Confirm **Archive verified** and zero debt, then compare the receipt with the [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) and [archived JSON](docs/evidence/receipt-6438057.json).
+2. Open the **[verified Blend V2.1 loan close](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive)**. The dealer repaid 9.0003207 USDC, received 22.5 XLM and cleared the borrower's debt. Confirm **Archive verified** and compare **Transaction details** with the [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) and [verified JSON](docs/evidence/receipt-6425671.json).
 3. [Check the On Ice proof](https://unborrow.vercel.app/proofs/on-ice) (a restricted lending pool). See why a flash loan failed and how a dealer-funded exit succeeded under **Simulation comparison** and **Settlement details**.
 
-For the [V2.1 receipt](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive), open **Transaction details**, check [Stellar Expert](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) and compare the download with the [verified JSON](docs/evidence/receipt-6425671.json).
-
-In a controlled Testnet run on 25 December 2026, a borrower compared two dealer offers on the [public Marketplace](https://unborrow.vercel.app/#quote-desk) and [settled the winning signed close on Blend V2](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive).
+A separate controlled Blend V2 Testnet run on 25 December 2026 compared two dealer offers on the [public Marketplace](https://unborrow.vercel.app/#quote-desk) and [settled the winning signed quote](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Check its [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) and [archived JSON](docs/evidence/receipt-6438057.json).
 
 With self-funded Testnet wallets, the dealer repays USDC and the borrower pays the XLM network fee. Auto-funding is off and [Sandbox](https://unborrow.vercel.app/sandbox) sends no transactions.
 
@@ -55,7 +53,7 @@ In the [isolated Testnet On Ice proof](DEPLOYMENT.md#on-ice), the pool rejected 
 
 ## How funds move
 
-At L6420845, the borrower chose **Dealer 2 at 25 XLM** over Dealer 1 at 25.2 XLM. Only Dealer 2 paid USDC and received the refund.
+In the V2 demo at L6420845, the borrower chose **Dealer 2 at 25 XLM** over Dealer 1 at 25.2 XLM. Only Dealer 2 paid USDC and received the refund.
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/assets/funds-mobile.svg">
@@ -68,7 +66,7 @@ Off-chain quote comparison. On-chain settlement.
 
 The Quote Desk matches borrower requests with signed dealer offers. The Guard enforces the agreed terms on Stellar, and the receipt reader verifies the finalized transaction.
 
-Blend V2 and V2.1 use the same adapter and Guard code with separate pool and contract instances. Each offer is valid only for its signed market. Switching markets clears the draft.
+Blend V2.1 and V2 use the same adapter and Guard code with separate pool and contract instances. Each offer is valid only for its signed market. Switching markets clears the draft.
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/assets/architecture-mobile.svg">
@@ -89,12 +87,12 @@ USDC repaid is the debt cleared. XLM to dealer is the agreed payout. The remaini
 
 | Close on Stellar Expert | USDC repaid | XLM to dealer | XLM left in Blend | Net fee (XLM) |
 | --- | ---: | ---: | ---: | ---: |
+| [V2.1, one dealer (L6425671)](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) | 9.0003207 | 22.5000000 | 13.5101530 | 0.0410694 |
 | [V2, public Marketplace RFQ (L6438057)](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) | 10.0000519 | 10.0400000 | 29.9626393 | 0.1111226 |
 | [V2, two dealers (L6420845)](https://stellar.expert/explorer/testnet/tx/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a) | 10.0000629 | 25.0000000 | 15.0271960 | 0.0436238 |
 | [On Ice (L6367102)](https://stellar.expert/explorer/testnet/tx/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930) | 100.0000009 | 250.1234567 | 34.8765433 | 0.2710253 |
-| [V2.1, one dealer (L6425671)](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) | 9.0003207 | 22.5000000 | 13.5101530 | 0.0410694 |
 
-At L6438057, the borrower had zero spendable USDC and chose Dealer 2. In the [V2.1 close](DEPLOYMENT.md#blend-v21), Blend returned 0.0496793 USDC from the 9.05 USDC cap directly to the dealer.
+In the [V2.1 close](DEPLOYMENT.md#blend-v21), Blend returned 0.0496793 USDC from the 9.05 USDC cap directly to the dealer. At L6438057 (V2), the borrower had zero spendable USDC and chose Dealer 2.
 
 ### Contract IDs
 
@@ -103,10 +101,10 @@ At L6438057, the borrower had zero spendable USDC and chose Dealer 2. In the [V2
 
 | Stellar Testnet | Contract on Stellar Expert |
 | --- | --- |
-| V2 RFQ Guard | [`CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB`](https://stellar.expert/explorer/testnet/contract/CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB) |
-| V2 RFQ pool | [`CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF) |
 | V2.1 Guard | [`CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC`](https://stellar.expert/explorer/testnet/contract/CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC) |
 | V2.1 pool | [`CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q`](https://stellar.expert/explorer/testnet/contract/CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q) |
+| V2 RFQ Guard | [`CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB`](https://stellar.expert/explorer/testnet/contract/CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB) |
+| V2 RFQ pool | [`CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF`](https://stellar.expert/explorer/testnet/contract/CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF) |
 | On Ice Guard | [`CCE5QYVFDKNIMRVVIEUGPEPYWMXSCNZ3QSUG6ITYYVLNLY3MXLW4ZDPL`](https://stellar.expert/explorer/testnet/contract/CCE5QYVFDKNIMRVVIEUGPEPYWMXSCNZ3QSUG6ITYYVLNLY3MXLW4ZDPL) |
 | On Ice pool | [`CAVKCSGLV5YTVOMCNDO5Q2LUXIVG62UJUKBTNNOU35QVQ74OOXQAXS4Q`](https://stellar.expert/explorer/testnet/contract/CAVKCSGLV5YTVOMCNDO5Q2LUXIVG62UJUKBTNNOU35QVQ74OOXQAXS4Q) |
 | USDC debt | [`CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU`](https://stellar.expert/explorer/testnet/contract/CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU) |
@@ -132,15 +130,15 @@ For [Full Orbit (14–29 December 2026)](https://dorahacks.io/hackathon/stellar-
 | Scope | Evidence and limits |
 | --- | --- |
 | Public Sandbox (simulated) | Compare offers in your browser. No receipt is created. |
-| Archived Testnet closes (18 total) | [Through 25 December UTC](DEPLOYMENT.md#full-orbit-work), 16 V2 (including [public RFQ L6438057](DEPLOYMENT.md#public-marketplace-rfq)) + 1 isolated On Ice + 1 V2.1. Includes historical Sandbox and wallet closes. |
-| On Ice and V2.1 | On Ice used fixed prices and a synthetic backstop. External liquidity was untested. V2.1 used a shared Testnet mock oracle. Its [single-dealer receipt matched the signed archive](DEPLOYMENT.md#production-verification). Testnet results establish neither market prices nor dealer availability. |
+| Archived Testnet closes (18 total) | [Through 25 December UTC](DEPLOYMENT.md#full-orbit-work), 1 V2.1 + 16 V2 (including [public RFQ L6438057](DEPLOYMENT.md#public-marketplace-rfq)) + 1 isolated On Ice. Includes historical Sandbox and wallet closes. |
+| V2.1 and On Ice | V2.1 used a shared Testnet mock oracle. Its [single-dealer receipt matched the signed archive](DEPLOYMENT.md#production-verification). On Ice used fixed prices and a synthetic backstop. External liquidity was untested. Testnet results establish neither market prices nor dealer availability. |
 | Mainnet / Security | No Mainnet deployment or independent audit. Commercial demand remains unvalidated. |
 
 ### Evidence index
 
 | [Full Orbit criterion](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail#judging) | Where to check |
 | --- | --- |
-| Working product (30 points) | [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA), [public RFQ settlement](DEPLOYMENT.md#public-marketplace-rfq) and [local startup](#how-to-run) |
+| Working product (30 points) | [V2 demo video (1:43)](https://youtu.be/LXmJ-2TH-xA), [public RFQ settlement](DEPLOYMENT.md#public-marketplace-rfq) and [local startup](#how-to-run) |
 | Innovation (25 points) | [Dealer-funded On Ice close](DEPLOYMENT.md#on-ice) |
 | Market fit (25 points) | [Mainnet screen, alternatives and economics](docs/market-fit.md) |
 | Code quality (20 points) | [Guard checks](https://unborrow.vercel.app/proofs), [archive verifier](scripts/check-archives.mjs) and [tests](tests/) |
