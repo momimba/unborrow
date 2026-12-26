@@ -193,7 +193,28 @@ A clean macOS arm64 checkout with Node 22.22.0 and npm 10.9.4 passed the locked 
 
 ## Production verification
 
-The last reported Production source was `dc0b6e8ac221b8659936b5ea75177790a68911bb`. The subsequent commit `6fb93faa` changed only the README. The combined candidate above has only been checked locally. The following measurements apply to an earlier deployment.
+### 26 December 2026
+
+Vercel built commit `c93f87cf7aeeae1e1d999b3f3f2ee231137b1699` from source in one Production deployment. [unborrow.vercel.app](https://unborrow.vercel.app/) served `dpl_CYiQuFFWEiiNsrXtF2W45FYB6bVP`, ready at 09:17:27 UTC. The previous deployment, `dpl_5dQpJAzFvuLCa6hoiifoVy3sgKiN`, remains the rollback target. No Preview was created.
+
+The [release manifest](scripts/release.mjs) on the clean release commit gave the following SHA-256 values over ordered file records. All 199 source paths, modes and upload IDs listed by Vercel matched the staged build inputs.
+
+| Release set | Files | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| Source at `c93f87c` | 332 | 4,653,075 | `2c7d302a6bac21361872681495d274f49d7dc8939edd10de23d91fb07b95bb55` |
+| Build inputs | 199 | 2,511,482 | `eed61abe7483fa9e7637e3604c8c315fe55ca72069049d0b0740aad95fa995e4` |
+
+**Production checks passed from 09:17 to 09:20 UTC.** Four fresh Chromium sessions covered the Sandbox flow in both themes at 1440 and 390 px. Two additional sessions checked the complete archive, one per theme. The checks used read-only requests and submitted no transactions.
+
+- **Sandbox and Proofs.** **Try Sandbox → Get quotes** showed two offers. Dealer B had **Best terms**. Selecting A left 32.8772332 XLM and selecting B left 34.8772331 XLM in the demo. Both showed zero USDC debt. There were **0 requests to `/api/sandbox`**. **View verified proofs** opened [Proofs](https://unborrow.vercel.app/proofs) with 18 archive links in descending ledger order. Each session downloaded the matching L6438057 JSON.
+- **Receipts.** In each theme, **18/18 HTML pages** returned 200 and showed **Archive verified** at both widths. Transaction and quote hashes, ledgers, amounts, fees and remaining collateral matched the saved records. **18/18 JSON responses** returned 200 and matched the locally decoded XDR field for field, including `saved_archive`, zero debt and zero debt shares.
+- **On Ice.** The [summary ZIP](https://unborrow.vercel.app/on-ice-summary-v1.zip) returned 200. All four downloads matched the 18,295-byte file with SHA-256 `13a73d30122b351365a776a12cfca57a05cef72e91453165c73a0ade33892ab8`. The [offline instructions](https://unborrow.vercel.app/proofs/on-ice#offline) matched the summary commands. The original archive path `/on-ice-evidence.zip` returned 404.
+- **Assets and footer.** The [third-party notices](https://unborrow.vercel.app/third-party-notices.txt), USDC icon and XLM icon each returned 200 and matched the release files byte for byte. Both icons rendered in the demo. The home footer showed **Built on Stellar** followed by the **Proofs** and **GitHub** links.
+- **Settings.** Production retained `EXIT_TESTNET_SUBMISSION=enabled`, `EXIT_REQUEST_BACKEND=blob` and all seven automatic funding limits at `0` before and after deployment.
+
+### Earlier Production checks
+
+The previous Production source was `dc0b6e8ac221b8659936b5ea75177790a68911bb`. The subsequent commit `6fb93faa` changed only the README. The measurements below apply to the earlier deployment of `158dccee9de4`.
 
 **25 December 2026, 17:09–17:10 UTC.** We checked [unborrow.vercel.app](https://unborrow.vercel.app/) after Vercel built commit `158dccee9de4` directly on Production. All 193 source files matched the [release manifest](scripts/release.mjs). No Preview was created. The [public Marketplace RFQ](#public-marketplace-rfq) had already settled at 15:52:24 UTC. These checks submitted no transactions.
 
