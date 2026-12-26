@@ -2,15 +2,13 @@
 
 # Unborrow: Close your loan on your terms
 
-**Close your loan without upfront USDC.** Dealers compete to repay your debt on **Blend V2 and V2.1** for a fixed XLM payout. You choose the offer and keep the remaining collateral in Blend.
+**Close your loan without upfront USDC.**
 
-Unborrow runs on **Stellar Testnet**. The evidence comes from controlled runs. Independent dealer participation remains unvalidated.
+When your collateral is locked behind a loan, you may not be able to withdraw enough to repay it. Unborrow lets you compare offers from dealers who repay your loan in exchange for part of your collateral. You keep the rest.
+
+Built on Stellar. First integration: Blend V2 & V2.1 (Testnet).
 
 [Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [18 receipts](DEPLOYMENT.md#receipt-registry) | [Demo video (1:43)](https://youtu.be/LXmJ-2TH-xA) | [Pitch deck (PDF)](docs/pitch-deck.pdf)
-
-In a controlled Testnet run on 25 December 2026, a borrower compared two dealer offers on the [public Marketplace RFQ](https://unborrow.vercel.app/#quote-desk) and [settled the winning signed close on Blend V2 at L6438057](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive).
-
-With self-funded Testnet wallets, the dealer repays USDC and the borrower pays the XLM network fee. Auto-funding is off and [Sandbox](https://unborrow.vercel.app/sandbox) sends no transactions.
 
 ## Verify in 60 seconds
 
@@ -21,6 +19,12 @@ No account, wallet or signature required.
 3. [Check the On Ice proof](https://unborrow.vercel.app/proofs/on-ice). Open **Simulation comparison** and **Settlement details**.
 
 For [V2.1](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive), open **Transaction details**, check [L6425671](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) and compare the download with the [verified JSON](docs/evidence/receipt-6425671.json).
+
+In a controlled Testnet run on 25 December 2026, a borrower compared two dealer offers on the [public Marketplace RFQ](https://unborrow.vercel.app/#quote-desk) and [settled the winning signed close on Blend V2 at L6438057](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive).
+
+With self-funded Testnet wallets, the dealer repays USDC and the borrower pays the XLM network fee. Auto-funding is off and [Sandbox](https://unborrow.vercel.app/sandbox) sends no transactions.
+
+The evidence comes from controlled runs. Independent dealer participation remains unvalidated.
 
 ## Problem
 
