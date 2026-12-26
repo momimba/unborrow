@@ -34,11 +34,18 @@ In [one Testnet example (L6420845)](DEPLOYMENT.md#v2-rfq), the borrower held **0
 
 ## How it works
 
-Borrowers and dealers can connect **Varial** via [Stellar Wallets Kit](lib/wallet.ts).
+1. **Request offers.** Tell dealers which loan you want to close.
+2. **Compare quotes.** See how much collateral you keep after each offer and the estimated network fee.
+3. **Accept and sign.** Review the simulation and sign. The selected dealer funds your repayment and receives the agreed collateral payout in one atomic transaction. You keep the remaining collateral.
 
-1. The borrower sends dealers a request for quotes (RFQ) with payout and fee limits for an eligible loan.
-2. Dealers must hold the full repayment cap in the pool’s USDC. Sandbox and Marketplace rank eligible offers by remaining collateral minus the maximum XLM network fee, in whole stroops. Ties favor the lower fee, then the lower quote hash. The fee comes from the borrower’s wallet and leaves the Blend balance unchanged.
-3. The borrower chooses an offer, reviews the simulation and signs.
+Borrowers and dealers can connect Varial via [Stellar Wallets Kit](lib/wallet.ts).
+
+<details>
+<summary>Quote eligibility and ranking</summary>
+
+Borrowers set payout and fee limits for an eligible loan. Dealers must hold enough of the pool’s USDC to cover the repayment cap. Sandbox and Marketplace rank eligible offers by remaining collateral minus the maximum network fee, calculated in whole stroops. Ties favor the lower fee, then the lower quote hash. The borrower pays the network fee from their wallet, separately from the collateral. This leaves the Blend balance unchanged.
+
+</details>
 
 ## Why a Guard on top of Blend
 
@@ -57,7 +64,11 @@ At L6420845, the borrower chose **Dealer 2 at 25 XLM** over Dealer 1 at 25.2 XLM
 
 ## Architecture
 
-V2.1 reuses V2’s adapter and Guard code with separate pool and Guard instances. Switching markets clears the draft. Offers are valid only for their signed market.
+Off-chain quote comparison. On-chain settlement.
+
+The Quote Desk matches borrower requests with signed dealer offers. The Guard enforces the agreed terms on Stellar, and the receipt reader verifies the finalized transaction.
+
+Blend V2 and V2.1 use the same adapter and Guard code with separate pool and contract instances. Each offer is valid only for its signed market. Switching markets clears the draft.
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/assets/architecture-mobile.svg">
@@ -87,6 +98,9 @@ At L6438057, the borrower had zero spendable USDC and chose Dealer 2. In the [V2
 
 ### Contract IDs
 
+<details>
+<summary>View Testnet contract addresses</summary>
+
 | Stellar Testnet | Contract on Stellar Expert |
 | --- | --- |
 | V2 RFQ Guard | [`CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB`](https://stellar.expert/explorer/testnet/contract/CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB) |
@@ -97,6 +111,8 @@ At L6438057, the borrower had zero spendable USDC and chose Dealer 2. In the [V2
 | On Ice pool | [`CAVKCSGLV5YTVOMCNDO5Q2LUXIVG62UJUKBTNNOU35QVQ74OOXQAXS4Q`](https://stellar.expert/explorer/testnet/contract/CAVKCSGLV5YTVOMCNDO5Q2LUXIVG62UJUKBTNNOU35QVQ74OOXQAXS4Q) |
 | USDC debt | [`CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU`](https://stellar.expert/explorer/testnet/contract/CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU) |
 | XLM collateral | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
+
+</details>
 
 [Deployment records, fee calculations and verification limits](DEPLOYMENT.md)
 
@@ -153,6 +169,9 @@ npm run dev
 
 Open [Proofs](http://127.0.0.1:3000/proofs), [V2.1 at L6425671](http://127.0.0.1:3000/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) or [public V2 RFQ at L6438057](http://127.0.0.1:3000/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Stop with Ctrl+C, then run these checks in order.
 
+<details>
+<summary>Full verification and test commands</summary>
+
 ~~~sh
 npm run check:archives
 npm run check:guard
@@ -170,6 +189,8 @@ npx playwright test -c playwright.review.config.ts
 ~~~
 
 Keep ports 3219, 3100 and 3220 free. Browser tests use fixture wallets. Receipt tests may read Testnet transactions. Live Sandbox and settlement scripts require separate approval.
+
+</details>
 
 On 26 December 2026 we tested the [combined local candidate](DEPLOYMENT.md#candidate-checks) based on `76b4896b` with all seven funding limits at zero and live submission disabled. It shipped as [`68468aa`](DEPLOYMENT.md#rfq-settlement-release).
 
