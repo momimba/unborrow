@@ -63,7 +63,8 @@ export type Settlement = {
   txHash: string; ledger: number; quoteHash: string; payout: string; retained: string;
   spent: string; refund: string; networkFee: NetworkFee; balancesVerified: boolean;
   observations: {
-    beforeLedger: number; afterLedger: number;
+    status?: "verified" | "mismatch" | "unavailable"; // Absent on older requests.
+    beforeLedger: number; afterLedger: number | null;
     dealers: { address: string; before?: Balances; after?: Balances }[];
   };
 };

@@ -95,12 +95,15 @@ async function reconcile(ctx: Context) {
   if (b.settlement || b.failed || b.rejection) return present(r, now);
   if (!b.pending || !b.selection) throw conflict();
   const finalized = await confirmedExit(r, net);
-  return finalized ? finish(ctx, finalized) : present(r, now);
+  if (!finalized) return present(r, now);
+  if (finalized.failed) return finish(ctx, finalized);
+  return finish(ctx, { settlement: finalized.settlement }, finalized.observe);
 }
 
 // Only the matching claim may be closed. Preserve the reviewed hash, never
 // the signed envelope, pending observations or executable dealer entries.
-async function finish(ctx: Context, outcome: { rejection: CheckReason } | { failed: true } | { settlement: Settlement }) {
+async function finish(ctx: Context, outcome: { rejection: CheckReason } | { failed: true } | { settlement: Settlement },
+  observe?: () => Promise<Settlement["observations"] | undefined>) {
   const { record: r, db, now, authorize } = ctx;
   const b = bookOf(r);
   if (!b.pending || !b.selection) throw conflict();
@@ -112,7 +115,26 @@ async function finish(ctx: Context, outcome: { rejection: CheckReason } | { fail
     return { ...current, book: { revision: book.revision + 1, participants: [], expiresThrough: book.expiresThrough,
       selection: book.selection, ...outcome } };
   });
-  return present(saved ?? await latest(ctx), now);
+  if (!saved) return present(await latest(ctx), now);
+
+  // A reload during the balance read must already see a durable settlement.
+  // Only attach observations to this exact close, never replace its amounts.
+  const observations = await observe?.();
+  if (!observations) return present(saved, now);
+  try {
+    const updated = await db.update(r.id, current => {
+      authorize(current);
+      const book = bookOf(current);
+      if (!book.settlement || book.settlement.txHash !== b.selection?.txHash ||
+        book.selection?.id !== b.selection?.id || book.revision !== saved.book?.revision) return;
+      const settlement = { ...book.settlement, observations, balancesVerified: observations.status === "verified" };
+      return { ...current, book: { ...book, revision: book.revision + 1, settlement } };
+    });
+    return present(updated ?? saved, now);
+  } catch (error) {
+    if (error instanceof Rejection) throw error;
+    return present(saved, now);
+  }
 }
 
 function signedEnvelope(encoded: unknown, s: Selection) {

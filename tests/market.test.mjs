@@ -15,8 +15,9 @@ import { v2, v21 } from "../lib/exit/market.ts";
 import { ice } from "../lib/on-ice.ts";
 import { quoteHash } from "../lib/codec.ts";
 import { decodeReceipt, txId } from "../lib/proof.ts";
+import { saveFinalized } from "../lib/receipt-store.ts";
 import { bundledReceipts, receipt } from "../lib/receipts.ts";
-import { NETWORK, MIN_CLOSES, RATE } from "../lib/terms.ts";
+import { NETWORK, MIN_CLOSES, RATE, XLM_UNIT } from "../lib/terms.ts";
 import { actionMessage, requestMessage } from "../lib/exit/message.ts";
 import { reviewOf } from "../lib/exit/limits.ts";
 import { rank } from "../lib/exit/comparison.ts";
@@ -136,6 +137,7 @@ test("complete two-dealer XDR close, exact approval, immediate private summary, 
   const { request } = await ok(f.owner("submit", close));
   assert.equal(request.status, "settled");
   assert.equal(request.settlement.balancesVerified, true);
+  assert.equal(request.settlement.observations.status, "verified");
   const [paid, untouched] = request.settlement.observations.dealers;
   assert.equal(paid.address, f.dealers[0]);
   assert.equal(untouched.address, f.dealers[1]);
@@ -145,8 +147,8 @@ test("complete two-dealer XDR close, exact approval, immediate private summary, 
   assert.equal(request.selection.comparison.offers.length, 2);
   assert.equal(f.state.sends, 1);
   assert.equal(f.state.saves, 1);
-  assert.equal(f.state.writes, 6);
-  assert.equal(f.state.attempts, 6);
+  assert.equal(f.state.writes, 7); // Claim, settlement and the later observation have separate writes.
+  assert.equal(f.state.attempts, 7);
   isolateReceiptStore(t);
   const result = await receipt(close.txHash, false, f.net.lookup);
   assert.equal(result.terms.dealer, f.dealers[0]);
@@ -189,10 +191,65 @@ test("complete two-dealer XDR close, exact approval, immediate private summary, 
   assert.deepEqual(await ok(f.dealer(1, "outcome", { nonce: offers[1].draft.ticket.nonce })), { recorded: true });
   assert.deepEqual(retried.request, request);
   assert.equal(f.state.sends, 1);
-  assert.equal(f.state.writes, 6);
+  assert.equal(f.state.writes, 7);
   t.diagnostic("Normal flow " + JSON.stringify({ writes: f.state.writes, cas: f.state.attempts,
     archived: f.state.saves, sends: f.state.sends }));
 });
+
+for (const scenario of ["borrower +1 XLM", "dealer +1 XLM", "unavailable", "stale", "timeout", "write failure"]) {
+  test("settled close survives reload after a later wallet read: " + scenario, async t => {
+    const f = await setup(t, 1);
+    await ok(f.respond(await f.offer(0)));
+    f.advance();
+    const close = await f.close(await f.select(await f.compare()));
+    const read = f.net.after, atRead = [];
+    if (scenario === "timeout") t.mock.timers.enable({ apis: ["setTimeout"] });
+    f.net.after = async (...args) => {
+      const { request } = await ok(f.makeApi().owner(f.req(undefined, f.cookie)));
+      atRead.push([f.state.saves, request.status, request.settlement?.balancesVerified]);
+      if (scenario === "unavailable") throw new Error("Offline");
+      if (scenario === "timeout") {
+        setImmediate(() => t.mock.timers.tick(5_000));
+        return new Promise(() => {});
+      }
+      const after = await read(...args);
+      if (scenario === "stale") return { ...after, ledger: after.ledger - 1 };
+      if (scenario === "write failure") {
+        f.state.beforeSwap = async () => { throw new Error("Observation storage offline"); };
+        return after;
+      }
+      after.ledger++;
+      const wallet = scenario === "borrower +1 XLM" ? after.borrower : after.dealers[f.dealers[0]];
+      wallet.xlm = String(BigInt(wallet.xlm) + XLM_UNIT);
+      return after;
+    };
+    f.state.miss = true;
+    assert.equal((await ok(f.owner("submit", close))).request.status, "pending");
+    f.state.miss = false;
+    const reconcile = () => ok(f.owner("reconcile", { attempt: close.attempt, txHash: close.txHash }));
+    const { request } = await reconcile();
+    assert.equal(request.status, "settled");
+    const { observations, balancesVerified, ...result } = request.settlement;
+    isolateReceiptStore(t);
+    await saveFinalized(f.state.saved);
+    const proof = await receipt(close.txHash, true);
+    assert.equal(proof.verificationSource, "saved_archive");
+    assert(!("observations" in proof || "balancesVerified" in proof));
+    assert.deepEqual(result, { txHash: close.txHash, ledger: proof.ledger, quoteHash: proof.quoteHash,
+      spent: proof.debtSpent, refund: proof.refund, payout: proof.payout, retained: proof.collateral.remaining,
+      networkFee: proof.networkFee });
+    assert.equal(balancesVerified, false);
+    const moved = scenario.endsWith("+1 XLM");
+    assert.equal(observations.status, moved ? "mismatch" : "unavailable");
+    assert.equal(observations.afterLedger, moved ? proof.ledger + 1 : null);
+    assert.equal(!!observations.dealers[0].after, moved);
+    assert.deepEqual((await ok(f.makeApi().owner(f.req(undefined, f.cookie)))).request, request);
+    assert.deepEqual((await reconcile()).request, request);
+    assert.deepEqual(atRead, [[1, "settled", false]]);
+    assert.equal(f.state.sends, 1);
+    assert.equal(f.state.saves, 1);
+  });
+}
 
 test("recovery requires a fresh origin, browser, purpose, borrower, request and live account proof", async t => {
   const f = await setup(t);
@@ -593,12 +650,27 @@ test("no double send on dropped CAS reply, ambiguous RPC, duplicate click, expir
   f.state.wrongHash = true;
   await status(f.owner("reconcile", { attempt, txHash }), 503);
   f.state.wrongHash = false;
+  const record = f.state.record;
+  f.state.record = { ...record, status: "PENDING" };
+  assert.equal((await ok(f.owner("reconcile", { attempt, txHash }))).request.status, "pending");
+  const resultXdr = xdr.TransactionResult.fromXdr(record.resultXdr.toXdr());
+  resultXdr.feeCharged++;
+  const envelopeXdr = xdr.TransactionEnvelope.fromXdr(record.envelopeXdr.toXdr());
+  envelopeXdr.value.signatures.length = 0;
+  for (const invalid of [{ resultXdr }, { envelopeXdr }, { createdAt: terms.expiresAt }, { status: "FAILED" }]) {
+    f.state.record = { ...record, ...invalid };
+    await status(f.owner("reconcile", { attempt, txHash }), 503);
+    assert.equal((await ok(f.owner("submit", close))).request.status, "pending");
+    assert.equal(f.state.saves, 0);
+    assert.equal(f.state.sends, 1);
+  }
+  f.state.record = record;
   const restarted = f.makeApi();
   const resolved = await ok(restarted.owner(f.req(f.ownerBody("reconcile", { attempt, txHash }), f.cookie)));
   assert.equal(resolved.request.status, "settled");
   assert.equal(resolved.request.settlement.txHash, txHash);
   assert.equal(f.state.sends, 1);
-  assert.equal(f.state.writes, 6);
+  assert.equal(f.state.writes, 7);
   assert.equal(f.state.saves, 1);
   t.diagnostic("Restart " + JSON.stringify({ writes: f.state.writes, cas: f.state.attempts,
     archived: f.state.saves, sends: f.state.sends }));

@@ -23,6 +23,19 @@ export function otherDealers(r: ExitRecord, q: Quote) {
   return bookOf(r).participants.filter(p => p.offer && p.dealer !== q.terms.dealer).map(p => p.dealer);
 }
 
+// A later snapshot can include unrelated transfers. Bound even an unresponsive
+// read, and never use a ledger older than the close as the "after" snapshot.
+async function laterBalances(ledger: number, read: () => ReturnType<MarketNetwork["after"]>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<undefined>(resolve => { timer = setTimeout(() => resolve(undefined), 3_500); });
+  try {
+    const after = await Promise.race([read(), timeout]);
+    if (after?.dealers && Number.isSafeInteger(after.ledger) && after.ledger >= ledger) return after;
+  } catch {
+    // Only the optional observation is unavailable.
+  } finally { clearTimeout(timer); }
+}
+
 export async function confirmedExit(r: ExitRecord, net: MarketNetwork) {
   const { pending, selection: s } = bookOf(r);
   if (!pending || !s) throw conflict();
@@ -31,7 +44,7 @@ export async function confirmedExit(r: ExitRecord, net: MarketNetwork) {
   verifyAccrual(q, before);
   const record = await net.lookup(s.txHash);
   check(record.txHash === s.txHash, "Wrong transaction.");
-  if (record.status === rpc.Api.GetTransactionStatus.NOT_FOUND) return;
+  if (record.status !== rpc.Api.GetTransactionStatus.SUCCESS && record.status !== rpc.Api.GetTransactionStatus.FAILED) return;
   const tx = new Transaction(record.envelopeXdr, NETWORK);
   check(txId(tx) === s.txHash && !record.feeBump && tx.signatures.length === 1 &&
     record.ledger > before.ledger && feeBid(tx) === positive(s.gross), "Unexpected transaction.");
@@ -44,37 +57,41 @@ export async function confirmedExit(r: ExitRecord, net: MarketNetwork) {
   const excluded = otherDealers(r, q);
   const receipt = decodeReceipt(record, q, excluded);
   const { txHash, ledger, quoteHash: hash, debtSpent, payout, refund, networkFee, collateral, rate } = receipt;
-  const spent = positive(debtSpent);
+  const spent = positive(debtSpent), received = positive(payout);
   check(hash === q.id && record.createdAt < r.limits.expiresAt && positive(refund) + spent === positive(q.terms.cap) &&
     positive(q.terms.cap) * RATE / positive(rate) > positive(q.terms.debtShares) &&
     spent >= positive(before.debt) && spent > positive(q.signedAt!.debt) &&
     networkFee.payer === q.terms.borrower && positive(networkFee.debitStroops) <= positive(s.gross) &&
     receipt.residualDebt === "0" && receipt.residualShares === "0" &&
     collateral.sharesBefore === before.collateralShares, "Confirmed amounts or expiry mismatch.");
-  const dealer = q.terms.dealer;
-  const after = await net.after(q.terms.borrower, [dealer, ...excluded], requestMarket(r.snapshot));
-  const paid = after.dealers[dealer];
-  check(after.ledger >= ledger && after.borrower?.usdc === "0" && after.collateralShares === collateral.sharesLeft &&
-    paid && BigInt(before.dealer.usdc) - BigInt(paid.usdc) === spent &&
-    BigInt(paid.xlm) - BigInt(before.dealer.xlm) === positive(payout) &&
-    BigInt(before.borrower.xlm) - BigInt(after.borrower.xlm) === BigInt(networkFee.stroops),
-    "Post-settlement position or wallet observations disagree.");
-  // A non-participating wallet may trade independently. Distinguish that
-  // observation from the transaction-level exclusion already proved above.
-  const balancesVerified = excluded.every(address => {
-    const start = others[address], end = after.dealers[address];
-    return !!start && !!end && start.xlm === end.xlm && start.usdc === end.usdc;
-  });
-  const observations = {
-    beforeLedger: before.ledger, afterLedger: after.ledger,
-    dealers: [dealer, ...excluded].map(address => ({
-      address, before: address === dealer ? before.dealer : others[address], after: after.dealers[address],
-    })),
-  };
-  const settlement: Settlement = { txHash, ledger, quoteHash: hash, payout, retained: collateral.remaining,
-    spent: debtSpent, refund, networkFee, balancesVerified, observations };
   await net.save(record);
-  return { settlement };
+
+  const { borrower, dealer } = q.terms;
+  const addresses = [dealer, ...excluded], market = requestMarket(r.snapshot);
+  const dealers = addresses.map(address => ({ address, before: address === dealer ? before.dealer : others[address] }));
+  const settlement: Settlement = { txHash, ledger, quoteHash: hash, payout, retained: collateral.remaining,
+    spent: debtSpent, refund, networkFee, balancesVerified: false,
+    observations: { status: "unavailable", beforeLedger: before.ledger, afterLedger: null, dealers } };
+
+  // Only the writer that commits the settlement runs this optional read.
+  async function observe(): Promise<Settlement["observations"] | undefined> {
+    const after = await laterBalances(ledger, () => net.after(borrower, addresses, market));
+    if (!after) return;
+    const rows = dealers.map(row => ({ ...row, after: after.dealers[row.address] }));
+    const paid = after.dealers[dealer];
+    let status: Settlement["observations"]["status"] = "unavailable";
+    if (after.borrower && paid && rows.every(row => row.before && row.after)) {
+      const matches = after.borrower.usdc === "0" && after.collateralShares === collateral.sharesLeft &&
+        paid.usdc === String(BigInt(before.dealer.usdc) - spent) &&
+        paid.xlm === String(BigInt(before.dealer.xlm) + received) &&
+        after.borrower.xlm === String(BigInt(before.borrower.xlm) - BigInt(networkFee.stroops)) &&
+        excluded.every(address => others[address].xlm === after.dealers[address]?.xlm &&
+          others[address].usdc === after.dealers[address]?.usdc);
+      status = matches ? "verified" : "mismatch";
+    }
+    return { status, beforeLedger: before.ledger, afterLedger: after.ledger, dealers: rows };
+  }
+  return { settlement, observe };
 }
 
 // Owner-only draft, never published by the server. Independently re-decode

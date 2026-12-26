@@ -507,7 +507,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [941, 751], [390, 844],
         await expect(desk(owner).getByRole("link", { name: "View verified receipt" }))
           .toHaveAttribute("href", "/receipt/" + f.state.saved!.txHash);
         expect(f.state.sends).toBe(1);
-        expect(f.state.writes).toBe(6);
+        expect(f.state.writes).toBe(7);
         expect(f.prompts.filter(s => s.endsWith("TRANSACTION"))).toEqual(["owner/SUBMIT_TRANSACTION"]);
         expect(f.prompts.filter(s => s.endsWith("AUTH_ENTRY")).sort()).toEqual(["one/SUBMIT_AUTH_ENTRY", "two/SUBMIT_AUTH_ENTRY"]);
         await checkLayout(owner, "Immediate comparison");
@@ -524,7 +524,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [941, 751], [390, 844],
         await connect(fresh);
         await b(fresh, "Recover request").click();
         await expect(desk(fresh)).toContainText("Settled request");
-        expect(f.state.writes).toBe(7);
+        expect(f.state.writes).toBe(8);
         expect(f.state.sends).toBe(1);
         await fresh.getByText("Review comparison export").click();
         await b(fresh, "Prepare draft").click();
@@ -535,10 +535,61 @@ for (const [width, height] of [[1440, 900], [1280, 800], [941, 751], [390, 844],
         const draft = await desk(fresh).locator("pre").textContent();
         for (const secret of [...limits, "maxPayout", "maxFee", f.dealers[1], "signedEntry"]) expect(draft!.includes(secret)).toBe(false);
         await checkLayout(fresh, "Reviewed evidence draft");
-        expect(f.state.writes).toBe(7);
+        expect(f.state.writes).toBe(8);
       } finally { await f.finish(); }
     });
 }
+
+for (const [width, height, theme, observation] of [[1440, 900, "light", "mismatch"], [390, 844, "dark", "unavailable"]] as const)
+  test("reload preserves settlement and receipt with balance check " + observation, async ({ browser, baseURL }) => {
+    const f = scenario(browser, baseURL!, width, height, theme, 1);
+    try {
+      const owner = await f.visit("owner"), path = await start(owner);
+      const d = await f.visit("one");
+      await dealer(d, path, theme);
+      await priceOffer(d, chosen);
+      await b(d, "Sign offer").click();
+      await expect(d.locator("main")).toContainText("Offer recorded");
+      f.advance();
+      await b(owner, "Compare offers").click();
+      await selectOffer(owner, f.dealers[0]).click();
+      f.state.miss = true;
+      await b(owner, "Sign and submit close").click();
+      await expect(desk(owner)).toContainText("Pending request");
+      await owner.reload();
+      await connect(owner);
+      const read = f.net.after;
+      f.net.after = async (...args) => {
+        if (observation === "unavailable") throw new Error("Offline");
+        const after = await read(...args);
+        after.ledger++;
+        after.borrower!.xlm = String(BigInt(after.borrower!.xlm) + UNIT);
+        return after;
+      };
+      f.state.miss = false;
+      await b(owner, "Check settlement").click();
+      await expect(desk(owner)).toContainText("Settled request");
+      await owner.reload();
+      await connect(owner);
+      await expect(desk(owner)).toContainText("Confirmed on Stellar Testnet");
+      await expect(desk(owner).getByRole("link", { name: "View verified receipt" }))
+        .toHaveAttribute("href", "/receipt/" + f.state.record!.txHash);
+      await desk(owner).getByText("Dealer balance observations").press("Enter");
+      const note = desk(owner).getByText(/^Before at ledger/);
+      await expect(note).toBeVisible();
+      if (observation === "mismatch")
+        await expect(note).toContainText(`After at ledger ${f.state.record!.ledger + 1}. Later balances differ`);
+      else {
+        await expect(note).toContainText("Balance check unavailable.");
+        await expect(note).not.toContainText("After at ledger");
+      }
+      await expect(desk(owner)).not.toContainText(/Unchanged|Pending request|Sign and submit close/);
+      await checkLayout(owner, "Reloaded settlement");
+      expect(f.state.sends).toBe(1);
+      expect(f.state.saves).toBe(1);
+      expect(f.prompts.filter(s => s.endsWith("TRANSACTION"))).toEqual(["owner/SUBMIT_TRANSACTION"]);
+    } finally { await f.finish(); }
+  });
 
 test("real loopback message endpoint with adapter fixture, rejection, wrong signature and no login", async ({ browser, baseURL }) => {
   const f = scenario(browser, baseURL!, 390, 844, "light");

@@ -14,7 +14,7 @@ The [median position](method.md#same-loan-same-endpoint) at [L66172327](https://
 | Staged | 5,282.0232185 | 0.0059846 | 4,751.9928276 |
 | Dealer-funded | 5,278.0100615 | 0.0436238 | 4,756.0436238 |
 
-The [Stellar Classic bids](snapshot.json) require 4,751.9868421 XLM to buy the payoff in one sale. Initial withdrawal capacity is 3,359.8370273 XLM, leaving a **1,392.1498148 XLM gap** if the sale relies entirely on withdrawn collateral. We did not combine a smaller withdrawal with free wallet XLM or price every possible route.
+The [Stellar Classic bids](snapshot.json) require 4,751.9868421 XLM to buy the payoff in one sale. Initial withdrawal capacity is 3,359.8370273 XLM, leaving a **1,392.1498148 XLM gap** if the sale relies entirely on withdrawn collateral. For [all seven positions](method.md#wallet-plus-withdrawal), free wallet XLM plus the maximum initial withdrawal still fell short at those bids, even before fees. Other routes may differ.
 
 The dealer-funded premium is **4.0507962 XLM** over staging and **4.0537894 XLM** over self-repayment. At the direct path’s effective rate, `4.0507962 × 566.3476283 / 4751.9868421 ≈ 0.48278 USDC`, about $0.48 or 8.5 bps of debt.
 

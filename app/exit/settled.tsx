@@ -59,7 +59,9 @@ function Observations({ settlement, winner }: { settlement: Settlement; winner: 
   return <details className={styles.disclosure}>
     <summary>Dealer balance observations</summary>
     <div className={styles.detailBody}>
-      <p>Before at ledger {observations.beforeLedger}. After at ledger {observations.afterLedger}.</p>
+      <p>Before at ledger {observations.beforeLedger}. {observations.afterLedger !== null && `After at ledger ${observations.afterLedger}. `}
+        {observations.status === "unavailable" ? "Balance check unavailable." :
+          observations.status === "mismatch" && "Later balances differ from the expected amounts."}</p>
       {observations.dealers.map(row => <div key={row.address} className={ui.observation}>
         <div className="spread">
           <ValueId value={row.address} label={"dealer " + shortId(row.address)} />

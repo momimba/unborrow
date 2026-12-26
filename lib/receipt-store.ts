@@ -55,8 +55,8 @@ export async function storedReceipt(hash: string, abortSignal?: AbortSignal): Pr
   }
 }
 
-// Called only after the coordinator verifies the prepared, signed settlement
-// against finalized Testnet XDR and the post-settlement position and balances.
+// Only finalized, verified Testnet XDR belongs in the archive. Later wallet
+// observations stay on the private request.
 export async function saveFinalized(record: rpc.Api.GetSuccessfulTransactionResponse) {
   const { status, txHash, ledger, envelopeXdr, resultXdr, resultMetaXdr } = record;
   const name = filename(txHash);
