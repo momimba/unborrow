@@ -261,3 +261,104 @@ The previous Production source was `dc0b6e8ac221b8659936b5ea75177790a68911bb`. T
 - **Observed Blob usage.** Between 15:45 and 15:54 UTC the Production store went from 4 to 12 advanced operations (+8) and from 4 to 42 simple operations (+38). Transfer rose from 262 B to 348.81 kB (about 348.55 kB more). The window included one two-dealer RFQ, six HTTP 409 responses during verification, settlement and the first receipt view. Separate checks of the public pages and JSON followed the measurement. Other sessions can cost more or less.
 
 To check the source list, run `npm run --silent release:manifest -- --files` in a clean checkout and compare `buildInputs` with the [allowlist](.vercelignore). To check a receipt, open its ledger in the registry, expand **Transaction details** and select **Download JSON**. Use `?source=saved_archive` on both `/receipt/<hash>` and `/api/receipts/<hash>`. Compare the market, ledger, amounts, net fee and balances with the [offline checks](#verification). The archive identifies the verification source separately from any earlier RPC response.
+
+## Exit routes
+
+| Exit route | Upfront USDC | Execution | Depends on |
+| --- | --- | --- | --- |
+| Self-repayment | Yes | Repay and withdraw (can be atomic) | Borrower's USDC |
+| Staged repayment | No | Multiple steps (five transactions in our model) | Withdrawal capacity, swap liquidity and prices |
+| Flash-loan exit | No | Atomic when supported | Flash liquidity and compatible swap route |
+| **Unborrow** | **No** | **One atomic settlement after quote acceptance** | Executable dealer-funded quote |
+
+In [one Testnet example (L6420845)](DEPLOYMENT.md#v2-rfq), the borrower had 0 spendable USDC. Blend rejected a [25 XLM withdrawal](docs/evidence/rfq-6420845.json) in simulation at L6420775; a dealer-funded close then paid 25 XLM to the dealer on-chain.
+
+[Modeled costs and assumptions](docs/market-fit/sensitivity.md).
+
+## Architecture and quote eligibility
+
+V2.1 and V2 share adapter and Guard code, but use separate pool and Guard instances. Offers bind to the signed market.
+
+| Layer | Responsibility |
+| --- | --- |
+| [Quote Desk](lib/exit/comparison.ts) (Next.js) | Checks [pool status](lib/exit/position.ts), funding, signatures, simulation and limits before submission. |
+| [Soroban Guard](contracts/close_quote_guard/src/lib.rs) (Rust) | Verifies authorizations, market, assets, expiry, cancellation and replay. Enforces spend cap, payout and zero debt shares. |
+| [Receipt reader](lib/proof.ts) (Stellar SDK) | Decodes Stellar XDR; checks transfers, signed terms and fees. |
+
+Borrowers set payout and fee limits; dealers cover the repayment cap. Sandbox and Marketplace rank offers by remaining collateral minus the maximum network fee in whole stroops. Ties favor the lower fee, then the lower quote hash. Fees come from the borrower’s wallet, not the collateral.
+
+Dealers can price manually; their potential earnings come from the spread between the collateral received and the USDC and costs they cover. Live Testnet: eligible loan, supported [wallet](lib/wallet.ts), dealer USDC and borrower XLM for fees. Automatic funding disabled. [Receipt decoder](lib/receipts.ts).
+
+## Comparison receipts
+
+10.05 USDC cap; 10.0000629 USDC repaid; 0.0499371 USDC returned to Dealer 2; 25 XLM paid to Dealer 2; 15.0271960 XLM kept in Blend; 0.0436238 XLM separate network fee. [Verify the receipt](docs/evidence/receipt-6420845.json).
+
+The different controlled quote inputs explain the ~1 and ~2.5 XLM/USDC ratios. These are not market rates. Fees are separate.
+
+| Close on Stellar Expert | USDC repaid | XLM to dealer | XLM left in Blend | Net fee (XLM) |
+| --- | ---: | ---: | ---: | ---: |
+| [V2.1 video demo, standalone (L6457170)](https://stellar.expert/explorer/testnet/tx/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae) | 1.0000035 | 2.4500000 | 11.1780575 | 0.1523635 |
+| [V2.1, one dealer (L6425671)](https://stellar.expert/explorer/testnet/tx/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5) | 9.0003207 | 22.5000000 | 13.5101530 | 0.0410694 |
+| [V2, public Marketplace RFQ (L6438057)](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) | 10.0000519 | 10.0400000 | 29.9626393 | 0.1111226 |
+| [V2, two dealers (L6420845)](https://stellar.expert/explorer/testnet/tx/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a) | 10.0000629 | 25.0000000 | 15.0271960 | 0.0436238 |
+| [On Ice (L6367102)](https://stellar.expert/explorer/testnet/tx/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930) | 100.0000009 | 250.1234567 | 34.8765433 | 0.2710253 |
+
+In the [V2.1 close](DEPLOYMENT.md#blend-v21), Blend returned 0.0496793 USDC from the 9.05 USDC cap directly to the dealer. Compare the [verified JSON](docs/evidence/receipt-6425671.json) with the explorer transaction above.
+
+The [V2.1 demo video](https://youtu.be/FF4q99o2bSQ) shows the two-dealer RFQ at L6457170. Both dealer wallets were controlled for the demo. [Demo receipt](https://unborrow.vercel.app/receipt/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae).
+
+A separate controlled Blend V2 Testnet run on 25 December 2026 compared two dealer offers on the [public Marketplace](https://unborrow.vercel.app/#quote-desk) and [settled the winning signed quote](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Check its [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) and [archived JSON](docs/evidence/receipt-6438057.json). The borrower had zero spendable USDC and chose Dealer 2.
+
+## Restricted-pool summary
+
+The [downloadable summary](public/on-ice-summary-v1.zip) and [offline check](scripts/on-ice/NOTICE.txt) cover integrity, recorded references and arithmetic, not signatures, chain inclusion or simulation replay. The full rehearsal archive remains private because it contains local and third-party artifacts not cleared for redistribution. Rebuild with Node.js 22.18+ from the repository root.
+
+~~~sh
+node scripts/on-ice/pack.mjs | cmp - public/on-ice-summary-v1.zip
+~~~
+
+`npm run check:archives` compares the summary with the verified status change and close. `npm run release:manifest` checks the rebuilt bytes against the ZIP and page checksum.
+
+## Local verification commands
+
+Install and start using [How to run](README.md#how-to-run). Verify [Proofs](http://127.0.0.1:3000/proofs), [V2.1 at L6425671](http://127.0.0.1:3000/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) or [public V2 RFQ at L6438057](http://127.0.0.1:3000/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Stop with Ctrl+C before optional checks; the release manifest requires a Git checkout.
+
+~~~sh
+npm run check:archives
+npm run check:guard
+npm run check:evidence
+npm run test:core
+npm run build
+npm run typecheck
+npm run release:manifest
+node docs/market-fit/replay.mjs
+npx playwright install --only-shell chromium
+export CLOSE_QUOTE_PUBLIC_URL='' CLOSE_QUOTE_SCREENSHOT_DIR=''
+npx playwright test -c playwright.exit.config.ts 'tests/(?!local-review[.]|receipts[.])'
+npm run test:visual
+npx playwright test -c playwright.review.config.ts
+~~~
+
+Keep ports 3219, 3100 and 3220 free. Browser tests use fixture wallets. Receipt tests may read Testnet transactions. Live Sandbox and settlement scripts require separate approval.
+
+[CI workflow](.github/workflows/ci.yml); [detailed test records](#candidate-checks).
+
+## Market screening context
+
+Our starting segment: [Blend Mainnet, 24 December 2026](docs/market-fit.md). Of 66 loans screened, 10 could not initially withdraw enough collateral to repay at oracle prices. Eight associated wallets held zero USDC; seven passed wallet and signing checks.
+
+- **[26 December recheck at L66197951](docs/market-fit/method.md#26-december-recheck):** six positions, 23,716.34 USDC outstanding. Local replay from private account rows reproduced the [published snapshot](docs/market-fit/snapshot.json) byte for byte.
+
+At captured prices the modeled median loan (566.35 USDC) costs 4,751.99 XLM via staging and 4,756.04 XLM via Unborrow, a premium of 4.0508 XLM (~$0.48). The dealer retains 0.0290 USDC before funding and other costs. No whole-lot payout both matches staging and covers repayment after trading fees; a better price could create room for both sides.
+
+Outside funds and staged exits remain possible. A fee on successful closes is a hypothesis, conditional on sustainable dealer margins. [Market study](docs/market-fit.md): alternatives, sensitivities and expansion.
+
+## Repository navigation
+
+- [App](app/): Next.js borrower, dealer, Sandbox and proof views.
+- [RFQ logic](lib/exit/) and [receipt decoder](lib/receipts.ts): quote comparison and verification.
+- [Guard](contracts/close_quote_guard/): Soroban contract and tests.
+- [Signed records](records/receipts/): bundled settlement receipts; [evidence](evidence/): contract artifact and controlled-run observations.
+- [Tests](tests/) and [review](review/): browser, core and local review coverage.
+- [Scripts](scripts/): archive verification and release checks.
+- [Documentation](docs/): market study, detailed proofs and presentation.
