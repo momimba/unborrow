@@ -291,6 +291,10 @@ Dealers can price manually; their potential earnings come from the spread betwee
 
 ## Comparison receipts
 
+**Sandbox preview provenance.** The [fixture code](app/sandbox/preview.ts) decodes the signed [L6351607 record](records/receipts/run1-tight.json) and uses the [recorded review state](records/sandbox/tight.json). Dealer B's 250.1234567 XLM payout is from that settled quote; Dealer A is an illustrative unsigned alternative. The comparison is simulated and broadcasts nothing. [Saved receipt](https://unborrow.vercel.app/receipt/cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df?source=saved_archive) | [Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df).
+
+The 18 saved receipts support offline verification independent of explorer retention. The filmed close at L6457170 is standalone and uses live lookup. Horizon links: [V2.1 film](https://horizon-testnet.stellar.org/transactions/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae), [V2 RFQ](https://horizon-testnet.stellar.org/transactions/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708), [On Ice](https://horizon-testnet.stellar.org/transactions/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930), [funds-flow close](https://horizon-testnet.stellar.org/transactions/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a). All four and L6351607 returned successful on 27 December 2026.
+
 10.05 USDC cap; 10.0000629 USDC repaid; 0.0499371 USDC returned to Dealer 2; 25 XLM paid to Dealer 2; 15.0271960 XLM kept in Blend; 0.0436238 XLM separate network fee. [Verify the receipt](docs/evidence/receipt-6420845.json).
 
 The different controlled quote inputs explain the ~1 and ~2.5 XLM/USDC ratios. These are not market rates. Fees are separate.

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 501" width="500" height="696" role="img" aria-labelledby="name detail">
   <title id="name">From a request for quotes to one verified close</title>
-  <desc id="detail">Borrower and dealer wallets use the Quote Desk. The app compares signed offers off chain. The borrower selects one and signs. The Soroban Guard calls Blend V2 or V2.1 atomically. The receipt reader decodes finalized XDR for comparison with Stellar Expert.</desc>
+  <desc id="detail">Borrower and dealer wallets use the Quote Desk. The app compares signed offers off chain. The borrower selects one and signs. The Soroban Guard calls Blend V2 or V2.1 atomically. The app verifies the receipt off chain using finalized XDR. Anyone can compare it with Stellar Expert.</desc>
   <style>
     svg { --paper:#f5f8fe; --panel:#fff; --highlight:#e6eeff; --line:#b8c9e2; --ink:#10233e; --muted:#445b79; --blue:#2155ca; --ok:#047454; }
     @media (prefers-color-scheme:dark) {
@@ -33,36 +33,39 @@
   <rect width="360" height="501" rx="16" fill="var(--paper)"/>
   <text x="17" y="28" class="tag">ACTORS</text>
   <rect x="89" y="18" width="254" height="11" fill="url(#dots)"/>
-  <text x="53" y="66" class="bold" text-anchor="middle">Borrower</text>
+  <text x="53" y="66" class="bold" text-anchor="middle">Dealers</text>
   <path class="arrow" d="M102 61L123 61m-7 -5l7 5 -7 5M102 61l7 -5m-7 5l7 5"/>
   <text x="180" y="67" class="bold" text-anchor="middle">Quote Desk</text>
   <path class="arrow" d="M237 61L258 61m-7 -5l7 5 -7 5M237 61l7 -5m-7 5l7 5"/>
-  <text x="307" y="66" class="bold" text-anchor="middle">Dealers</text>
-  <path class="arrow" d="M180 80V90Q180 98 171 98H88Q79 98 79 108V124m-5 -7l5 7 5 -7"/>
-  <text x="341" y="102" class="tag" text-anchor="end">OFF-CHAIN RFQ</text>
+  <text x="307" y="66" class="bold" text-anchor="middle">Borrower</text>
+  <path class="arrow" d="M180 80V90Q180 98 171 98H94Q85 98 85 108V124m-5 -7l5 7 5 -7"/>
+  <path class="arrow" d="M307 80V90Q307 98 298 98H285Q275 98 275 108V124m-5 -7l5 7 5 -7"/>
+  <text x="180" y="119" class="tag" text-anchor="middle">OFF-CHAIN RFQ</text>
   <rect class="box" x="14" y="132" width="142" height="103" rx="10"/>
   <use href="#quote" class="blue" transform="translate(76 145) scale(0.7)"/>
-  <text x="85" y="191" class="bold" text-anchor="middle">Compare offers</text>
+  <text x="85" y="191" class="bold" text-anchor="middle" textLength="119.44" lengthAdjust="spacingAndGlyphs">Compare offers</text>
   <text x="85" y="215" class="caption" text-anchor="middle">Signed quotes</text>
   <path class="arrow" d="M164 184L196 184m-7 -5l7 5 -7 5"/>
   <rect class="box" x="204" y="132" width="142" height="103" rx="10"/>
   <use href="#wallet" class="blue" transform="translate(266 145) scale(0.7)"/>
-  <text x="275" y="191" class="bold" text-anchor="middle">Select and sign</text>
-  <text x="275" y="215" class="caption" text-anchor="middle">Borrower approval</text>
-  <text x="17" y="271" class="tag">SOROBAN  /  ONE CLOSE</text>
+  <text x="275" y="191" class="bold" text-anchor="middle" textLength="117.1" lengthAdjust="spacingAndGlyphs">Select and sign</text>
+  <text x="275" y="215" class="caption" text-anchor="middle" textLength="121.91" lengthAdjust="spacingAndGlyphs">Borrower approves</text>
+  <text x="17" y="271" class="tag">SOROBAN / ONE CLOSE</text>
   <path class="arrow" d="M275 245L275 282m-5 -7l5 7 5 -7"/>
   <rect class="box" x="14" y="290" width="142" height="103" rx="10"/>
   <use href="#blend" class="blue" transform="translate(76 303) scale(0.7)"/>
-  <text x="85" y="349" class="bold" text-anchor="middle">Blend V2 / V2.1</text>
+  <text x="85" y="349" class="bold" text-anchor="middle" textLength="118.68" lengthAdjust="spacingAndGlyphs">Blend V2 / V2.1</text>
   <text x="85" y="373" class="caption" text-anchor="middle">Repay, withdraw</text>
   <path class="arrow" d="M196 342L164 342m7 -5l-7 5 7 5"/>
   <rect class="box" x="204" y="290" width="142" height="103" rx="10"/>
   <use href="#guard" class="blue" transform="translate(266 303) scale(0.7)"/>
   <text x="275" y="349" class="bold" text-anchor="middle">Guard</text>
   <text x="275" y="373" class="caption" text-anchor="middle">Check terms</text>
+  <path class="guide" d="M17 413H65M105 413H123"/>
+  <text x="341" y="417" class="tag" text-anchor="end">OFF-CHAIN / FINALIZED XDR</text>
   <path class="arrow" d="M85 402L85 424m-5 -7l5 7 5 -7"/>
   <rect class="band" x="14" y="433" width="332" height="54" rx="10"/>
   <use href="#stamp" class="blue" transform="translate(30 447) scale(0.83)"/>
-  <text x="68" y="456" class="bold">Receipt from finalized XDR</text>
+  <text x="68" y="456" class="bold">Receipt verification</text>
   <text x="68" y="476" class="caption">Compare with Stellar Expert</text>
 </svg>

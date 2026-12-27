@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 395" width="920" height="454" role="img" aria-labelledby="name detail">
-  <title id="name">One atomic close at ledger 6420845</title>
-  <desc id="detail">Dealer 2 sends 10.05 USDC to Blend V2. The pool returns 0.0499371 USDC and pays 25 XLM to that dealer. Net repayment is 10.0000629 USDC. The borrower keeps 15.0271960 XLM in Blend and pays a 0.0436238 XLM network fee.</desc>
+  <title id="name">Controlled atomic close on Stellar Testnet at L6420845</title>
+  <desc id="detail">In this controlled Testnet close at L6420845, the Soroban Guard enforces the signed terms without holding funds. Dealer 2 sends 10.05 USDC, the repayment cap, directly to Blend V2. The pool returns 0.0499371 USDC and pays 25 XLM to that dealer. Net repayment is 10.0000629 USDC. The borrower keeps 15.0271960 XLM in Blend and pays a separate 0.0436238 XLM network fee.</desc>
   <style>
     svg { --paper:#f5f8fe; --panel:#fff; --highlight:#e6eeff; --line:#b8c9e2; --ink:#10233e; --muted:#445b79; --blue:#2155ca; --ok:#047454; }
     @media (prefers-color-scheme:dark) {
@@ -31,26 +31,29 @@
     </pattern>
   </defs>
   <rect width="800" height="395" rx="16" fill="var(--paper)"/>
-  <rect x="234" y="24" width="332" height="32" fill="url(#dots)"/>
-  <rect class="band" x="321" y="22" width="158" height="36" rx="8"/>
-  <text x="400" y="45" class="tag" text-anchor="middle">Ledger L6420845</text>
+  <rect x="196" y="22" width="35" height="34" fill="url(#dots)"/>
+  <rect x="569" y="22" width="35" height="34" fill="url(#dots)"/>
+  <rect class="band" x="234" y="22" width="332" height="36" rx="8"/>
+  <text x="400" y="45" class="tag" text-anchor="middle">Controlled Testnet close L6420845</text>
   <use href="#dealer" class="blue" transform="translate(36 24) scale(1)"/>
   <text x="78" y="48" class="heading">Dealer 2</text>
   <text x="722" y="48" class="heading" text-anchor="end">Blend V2</text>
   <use href="#blend" class="blue" transform="translate(737 24) scale(1)"/>
-  <path class="guide" d="M94 69V237M706 69V237"/>
-  <text x="400" y="91" text-anchor="middle">1. <tspan class="bold">10.05 USDC</tspan> cap</text>
-  <circle class="blue" cx="94" cy="103" r="4.5"/>
-  <path class="arrow" d="M94 103H706m-10 -7L706 103l-10 7"/>
-  <text x="400" y="153" text-anchor="middle">2. <tspan class="bold">≈0.05 USDC</tspan> returned</text>
-  <circle class="blue" cx="706" cy="165" r="4.5"/>
-  <path class="arrow" d="M706 165H94m10 -7L94 165l10 7"/>
-  <text x="400" y="215" text-anchor="middle">3. <tspan class="bold">25 XLM</tspan> payout</text>
+  <path class="hair" d="M210 76H74Q60 76 60 90V259Q60 273 74 273H94M706 273H726Q740 273 740 259V90Q740 76 726 76H590"/>
+  <text x="400" y="81" text-anchor="middle" class="caption" textLength="348.48" lengthAdjust="spacingAndGlyphs"><tspan class="tag">Soroban Guard</tspan> checks the atomic settlement</text>
+  <path class="guide" d="M94 88V237M706 88V237"/>
+  <text x="400" y="107" text-anchor="middle">1. <tspan class="bold">10.05 USDC</tspan> cap</text>
+  <circle class="blue" cx="94" cy="119" r="4.5"/>
+  <path class="arrow" d="M94 119H706m-10 -7L706 119l-10 7"/>
+  <text x="400" y="161" text-anchor="middle">2. <tspan class="bold">≈0.05 USDC</tspan> returned</text>
+  <circle class="blue" cx="706" cy="173" r="4.5"/>
+  <path class="arrow" d="M706 173H94m10 -7L94 173l10 7"/>
+  <text x="400" y="215" text-anchor="middle">3. <tspan class="bold">25 XLM</tspan> to Dealer 2</text>
   <circle class="ok" cx="706" cy="227" r="4.5"/>
   <path class="arrow xlm" d="M706 227H94m10 -7L94 227l10 7"/>
   <rect class="box" x="94" y="249" width="612" height="48" rx="12"/>
   <use href="#check" class="ok" transform="translate(167 264) scale(0.85)"/>
-  <text x="415" y="280" text-anchor="middle"><tspan class="bold">≈10.00 USDC</tspan> repaid; <tspan class="bold">0</tspan> debt shares</text>
+  <text x="415" y="280" text-anchor="middle"><tspan class="bold">≈10.00 USDC</tspan> repaid, <tspan class="bold">0</tspan> debt shares</text>
   <path class="guide" d="M32 316H768"/>
   <use href="#borrower" class="blue" transform="translate(36 338) scale(1)"/>
   <text x="78" y="362" class="heading">Borrower</text>
@@ -58,5 +61,5 @@
   <text x="250" y="349" class="bold">≈15.03 XLM</text>
   <text x="250" y="373" class="caption">Kept in Blend</text>
   <text x="530" y="349" class="bold">≈0.044 XLM</text>
-  <text x="530" y="373" class="caption">Net network fee</text>
+  <text x="530" y="373" class="caption">Separate network fee</text>
 </svg>

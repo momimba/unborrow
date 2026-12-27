@@ -1,24 +1,24 @@
-![UNBORROW — Close your loan on your terms](docs/assets/unborrow.svg)
+![UNBORROW — Close your loan without upfront USDC](docs/assets/unborrow.svg)
 
 # Unborrow: Close your loan without upfront USDC
 
-Borrowers request competing offers from dealers who repay the loan in USDC for an agreed part of the collateral. One atomic settlement clears the debt; the borrower keeps the rest in the lending pool.
+Dealers compete to repay a borrower’s USDC debt for an agreed collateral payout. One atomic settlement clears debt; the borrower keeps the rest in the pool.
 
-Built on Stellar. Supports Blend V2.1 and V2 (Testnet).
+Built on Stellar. First lending integration: Blend V2.1 and V2 (Testnet).
 
 [![CI](https://github.com/momimba/unborrow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/momimba/unborrow/actions/workflows/ci.yml)
 
 [Open Unborrow](https://unborrow.vercel.app/) | [Demo video (1:43)](https://youtu.be/FF4q99o2bSQ) | [Pitch deck (PDF)](docs/pitch-deck.pdf) | [Evidence](#evidence-index) | [How to run](#how-to-run)
 
-## Verify in 60 seconds
+<a name="verify-in-60-seconds"></a>
 
-No account, wallet or signature required.
+## Verify in 3 steps
 
-1. [Try the Sandbox](https://unborrow.vercel.app/sandbox): select **Get quotes**, compare collateral retained and choose a dealer. Simulated.
-2. [Verify a Blend V2.1 close](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive): check **Archive verified** and zero remaining debt.
-3. [Explore an isolated restricted-pool proof](https://unborrow.vercel.app/proofs/on-ice): see why the pool's flash loan failed while a dealer-funded exit succeeded.
+No account, wallet or signature needed.
 
-Optional: [watch the controlled V2.1 Testnet demo (1:43)](https://youtu.be/FF4q99o2bSQ).
+1. **Sandbox (simulation):** [get quotes and compare offers](https://unborrow.vercel.app/sandbox).
+2. **Live Testnet:** [inspect a signed V2.1 close](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive), verified from the saved transaction, debt zero.
+3. **Restricted pool (proof only):** [On Ice experiment](https://unborrow.vercel.app/proofs/on-ice), flash loan failed in simulation; dealer-funded close settled.
 
 ### Evidence index
 
@@ -45,23 +45,29 @@ A borrower owes 600 USDC against $1,000 of XLM collateral. Withdrawing $600 firs
   <img src="docs/assets/exit-routes.svg" alt="Four exit routes for a Blend loan. Self-repayment needs upfront USDC and can be atomic. Staged repayment takes five transactions in our model and depends on withdrawal capacity, swap liquidity and prices. A flash loan can be atomic with sufficient liquidity and a compatible swap route. Unborrow requires an executable dealer-funded quote and settles atomically after acceptance.">
 </picture>
 
-Flash liquidity with a compatible swap can also be atomic and may be cheaper. Unborrow instead lets borrowers agree on the dealer's collateral payout before signing, without requiring the lending pool's flash loan. [Compare exit routes](DEPLOYMENT.md#exit-routes).
+Staging involves intermediate steps and price exposure; flash loans can be atomic and cheaper with suitable liquidity and swaps. A dealer quote fixes payout upfront without relying on the pool’s flash loan. [Compare exit routes](DEPLOYMENT.md#exit-routes).
 
 ## How it works
 
-1. **Request offers.** Dealers quote an XLM payout for repaying the loan with their USDC.
-2. **Compare quotes.** Choose how much collateral to keep and review fees.
-3. **Accept and sign.** One atomic settlement repays the debt and pays the dealer.
+1. **Request offers.** Dealers sign quotes: USDC repayment for XLM payout.
+2. **Compare quotes.** Review collateral retained and fees.
+3. **Accept and sign.** The borrower signs one atomic settlement.
 
 ![Sandbox comparing two demo dealer offers, with Dealer B selected and zero simulated remaining debt](docs/assets/sandbox-demo.png)
 
-*Sandbox preview: Dealer B requires less collateral.*
+*Simulated comparison: Dealer B uses the recorded 250.1234567 XLM payout from [L6351607 (saved receipt)](https://unborrow.vercel.app/receipt/cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df?source=saved_archive). Dealer A is an illustrative alternative. [Signed transaction on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df).*
 
-Live Testnet: [eligible self-funded wallets](DEPLOYMENT.md#authorization-and-settlement), manual dealer quotes; automatic funding disabled. Dealers may earn a spread after repayment and costs. [Dealer economics](docs/market-fit.md#bilateral-economics-and-limitations).
+Live Testnet requires borrower XLM for fees and dealer USDC; quotes are manual. [Wallet and settlement requirements](DEPLOYMENT.md#authorization-and-settlement). [Dealer economics](docs/market-fit.md#bilateral-economics-and-limitations).
 
 ## Why a Guard on top of Blend
 
-**Either the full settlement succeeds or all transfers revert.** Blend manages the loan; the [Soroban Guard](contracts/close_quote_guard/src/lib.rs) requires both parties' authorization, rejects expired, cancelled or reused quotes, caps USDC spend, verifies exact XLM payout and requires zero debt shares. Unlike raw co-signed Blend calls, the Guard checks these outcomes before completion. A [failed check](contracts/close_quote_guard/src/tests.rs) may still incur a network fee.
+**Full settlement or all transfers revert.** The non-custodial [Soroban Guard](contracts/close_quote_guard/src/lib.rs) enforces:
+
+- Authorization from both parties; rejects expired, cancelled or reused quotes.
+- USDC spend cap and exact XLM payout.
+- Zero debt shares before completion, beyond raw co-signed Blend calls.
+
+[Five finalized rejections](evidence/stage2-verification.json) | [Guard tests](contracts/close_quote_guard/src/tests.rs). Failed transactions may still incur a network fee.
 
 ## How funds move
 
@@ -70,7 +76,7 @@ Live Testnet: [eligible self-funded wallets](DEPLOYMENT.md#authorization-and-set
   <img src="docs/assets/funds.svg" alt="At ledger 6420845 Dealer 2 sent 10.05 USDC and received 0.0499371 USDC back plus 25 XLM. The borrower kept 15.0271960 XLM in Blend and paid a separate 0.0436238 XLM network fee.">
 </picture>
 
-In this two-dealer V2 close, the winning offer was 25 XLM vs 25.2. The cap bounds repayment; unused USDC returns to the dealer. [Exact amounts](DEPLOYMENT.md#settlement-amounts).
+[Controlled V2 close L6420845](https://unborrow.vercel.app/receipt/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a?source=saved_archive): 25 XLM vs 25.2. Unused USDC returns to the dealer. [Exact amounts](DEPLOYMENT.md#settlement-amounts).
 
 ## Architecture
 
@@ -79,33 +85,34 @@ In this two-dealer V2 close, the winning offer was 25 XLM vs 25.2. The cap bound
   <img src="docs/assets/architecture.svg" alt="Wallets exchange quotes through the desk. After borrower approval, the Soroban Guard calls Blend V2 or V2.1. A reader verifies the finalized transaction and displays a receipt.">
 </picture>
 
-**Trust model:** the desk can go offline, hide or misrank offers, but cannot sign for either party or alter signed terms. [Responsibilities and markets](DEPLOYMENT.md#architecture-and-quote-eligibility).
+Next.js Quote Desk; Rust/Soroban Guard; Stellar SDK receipt verification. The desk can go offline, hide or misrank offers, but cannot sign for either party or alter signed terms. [Responsibilities and markets](DEPLOYMENT.md#architecture-and-quote-eligibility).
 
 ## Verified Testnet results
 
-**19 controlled Testnet closes** (18 [bundled](DEPLOYMENT.md#receipt-registry) + one standalone V2.1 demo), all with zero debt and zero debt shares. Rounded amounts; controlled quote inputs, not market prices. [Detailed deployment records](DEPLOYMENT.md).
+**19 controlled Testnet closes**, zero debt and debt shares: 18 [saved receipts](DEPLOYMENT.md#receipt-registry) + one filmed V2.1 close. Representative examples use different controlled inputs, not market prices. [Detailed deployment records](DEPLOYMENT.md).
 
-| Close on Stellar Expert | USDC repaid | XLM to dealer | XLM left in Blend | Net fee (XLM) |
+| Verified close (receipt) | USDC repaid | XLM to dealer | XLM left in Blend | Net fee (XLM) |
 | --- | ---: | ---: | ---: | ---: |
-| [V2.1 video demo, standalone (L6457170)](https://stellar.expert/explorer/testnet/tx/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae) | 1.00 | 2.45 | 11.18 | 0.152 |
-| [V2, public Marketplace RFQ (L6438057)](https://stellar.expert/explorer/testnet/tx/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708) | 10.00 | 10.04 | 29.96 | 0.111 |
-| [On Ice (L6367102)](https://stellar.expert/explorer/testnet/tx/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930) | 100.00 | 250.12 | 34.88 | 0.271 |
+| [V2.1 video demo, standalone (L6457170)](https://unborrow.vercel.app/receipt/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae) | 1.00 | 2.45 | 11.18 | 0.152 |
+| [V2, public Marketplace RFQ (L6438057)](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive) | 10.00 | 10.04 | 29.96 | 0.111 |
+| [On Ice (L6367102)](https://unborrow.vercel.app/receipt/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930?source=saved_archive) | 100.00 | 250.12 | 34.88 | 0.271 |
 
-[Exact amounts and receipts](DEPLOYMENT.md#comparison-receipts).
+[Exact amounts, Horizon and explorer links](DEPLOYMENT.md#comparison-receipts). Saved receipts work independently of explorer indexing.
 
 ### On Ice summary
 
-[Restricted-pool experiment](DEPLOYMENT.md#on-ice): the pool's flash loan failed in simulation while restricted; the dealer-funded close succeeded on-chain. Proof only, not a live desk feature. [Offline settlement summary](DEPLOYMENT.md#restricted-pool-summary).
+[Restricted-pool experiment](DEPLOYMENT.md#on-ice): same-pool flash loan passed simulation before restriction, failed after; dealer-funded close settled on-chain. [Offline settlement summary](DEPLOYMENT.md#restricted-pool-summary).
 
 ### Contract IDs
 
-V2.1 Guard: [`CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC`](https://stellar.expert/explorer/testnet/contract/CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC) | [V2 RFQ Guard](https://stellar.expert/explorer/testnet/contract/CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB)
+- V2.1: [`CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC`](https://stellar.expert/explorer/testnet/contract/CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC)
+- V2: [`CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB`](https://stellar.expert/explorer/testnet/contract/CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB)
 
-[All Testnet contracts](DEPLOYMENT.md#contract-ids).
+Same Wasm, separate market instances. [Build and hash verification](DEPLOYMENT.md#verification) | [All Testnet contracts](DEPLOYMENT.md#contract-ids).
 
 ## Market Fit
 
-**Exit liquidity for collateral-constrained borrowers.** When borrowers cannot withdraw enough collateral to repay in one step and lack USDC, a dealer can fund the close. Agree the payout upfront, settle atomically and keep the remaining collateral, without relying on the lending pool's flash loan.
+**Exit liquidity for borrowers who lack USDC and cannot free enough collateral upfront.**
 
 <picture>
   <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/assets/market-fit-mobile.svg#dark">
@@ -114,22 +121,22 @@ V2.1 Guard: [`CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC`](https:/
   <img src="docs/assets/market-fit.svg" alt="Dec 24, 2026 Mainnet screen at L66172327: 66 USDC loans, 10 structurally constrained, 7 passed wallet and signing checks; 24,278.88 USDC candidate debt, 54.32% in one position. Four active V2.1 loans owed 11,075.84 USDC and three On Ice V2 loans owed 13,203.04 USDC. Candidate stock, not validated demand.">
 </picture>
 
-Our [24 December Mainnet screen](docs/market-fit.md) identified four active-pool candidates ($11,076 debt) and three restricted-pool candidates ($13,203 debt; separate proof, not live desk). None could [raise enough USDC in one initial XLM sale](docs/market-fit/method.md#wallet-plus-withdrawal) at recorded bids. The screen covers two pools at one ledger.
+[24 December Mainnet screen](docs/market-fit.md), two pools: four active candidates ($11,076 debt), three restricted ($13,203; proof only). None could [raise enough USDC in one initial XLM sale](docs/market-fit/method.md#wallet-plus-withdrawal) at recorded bids.
 
-**Five transactions to one:** the median $566 loan had a modeled [$0.48 premium (8.5 bps)](docs/market-fit/sensitivity.md) over staging for an atomic close, avoiding intermediate execution states. Dealers price the collateral payout to cover USDC funding and costs. The architecture can be extended to other eligible markets. [Dealer break-even model and pilot plan](docs/market-fit.md).
+**Five transactions to one:** median screened loan, $566; modeled [$0.48 premium (8.5 bps)](docs/market-fit/sensitivity.md) over staging. Dealers price collateral to cover USDC funding and costs. Expansion: other eligible asset pairs and lending markets. [Dealer break-even model and pilot plan](docs/market-fit.md).
 
 ## Scope
 
 Built the Guard, borrower/dealer flows and receipt verification during [Full Orbit (14–29 December 2026)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules). [Work log](DEPLOYMENT.md#full-orbit-work).
 
-- **Sandbox:** simulated offers, no transactions or receipt.
-- **Live desk:** active pools only; deployed Guard does not independently check pool status at execution.
-- **Proofs:** controlled Testnet closes; V2.1 mock oracle ([receipt matched archive](DEPLOYMENT.md#production-verification)); isolated On Ice used fixed prices and synthetic backstop. External flash liquidity untested.
+- **Sandbox:** simulated comparison, no new transactions or receipt.
+- **Live desk:** active pools only, full closes; automatic funding disabled. Deployed Guard does not independently check pool status at execution.
+- **Proofs:** controlled Testnet closes; V2.1 mock oracle ([receipt matched archive](DEPLOYMENT.md#production-verification)); isolated On Ice used fixed prices and synthetic backstop, not a live desk feature. External flash liquidity untested.
 - **Limits:** no Mainnet deployment, Mainnet signatures or independent audit. Candidate stock is not demand; independent dealer participation, borrower willingness to pay and sustainable margins are unvalidated.
 
 ## How to run
 
-Node.js 22.18+, npm, POSIX shell. Clone and run the commands below (skip the first two if using the source archive). [Example environment](.env.example) disables funding and live submission. No credentials.
+Node.js 22.18+, npm, POSIX shell. [Example environment](.env.example) disables funding and live submission. No credentials. For source archives, skip clone and cd.
 
 ~~~sh
 git clone https://github.com/momimba/unborrow.git
@@ -145,13 +152,15 @@ Open [local Sandbox](http://127.0.0.1:3000/sandbox), click **Get quotes** and ch
 
 ## Next steps
 
-- Interview 10 borrowers and recruit 3 independent dealers willing to quote. Track acceptance, settlement rate, borrower cost and dealer net margin.
-- Test automated quoting, additional eligible markets and external flash liquidity.
+- Interview 10 borrowers; recruit 3 independent dealers. Track executable quotes, acceptance, settlement, borrower cost and dealer net margin.
+- Test automated dealer discovery and quoting, additional eligible markets and external flash liquidity.
 - Continue validating the next Guard across pool-status transitions, quote cancellation and migration. Obtain independent contract and wallet-signing review before a limited Mainnet pilot.
 
 ## Repository map
 
-[App](app/) | [RFQ logic](lib/exit/) | [Guard](contracts/close_quote_guard/) | [Receipts](records/receipts/) | [Tests](tests/) | [Docs](docs/)
+[App](app/) | [RFQ logic](lib/exit/) | [Guard (Rust)](contracts/close_quote_guard/) | [Tests](tests/)
+
+[Records](records/receipts/) (signed receipts) | [Evidence](evidence/) (supporting proofs and Wasm) | [Review](review/) (review materials) | [Docs](docs/) (research and pitch)
 
 Unborrow is independent of the Stellar Development Foundation.
 
