@@ -10,7 +10,7 @@ Blend can limit how much collateral a borrower can withdraw before repaying a lo
 
 ## Blend Mainnet positions
 
-On 24 December 2026 we screened **66 positions at 64 distinct addresses** in two Blend pools at [L66172327, 22:57:47 UTC](https://horizon.stellar.org/ledgers/66172327). Two addresses had debt in both pools.
+On 24 December 2026 we screened **66 positions at 64 distinct addresses** in two Blend pools at [L66172327, 22:57:47 UTC](https://horizon.stellar.org/ledgers/66172327). Two addresses had debt in both pools. The two USDC reserves had approximately **23.8M USDC in outstanding debt** at that ledger, calculated from the [snapshot](market-fit/snapshot.json) as `d_supply × d_rate / 10^12 / 10^7` for each reserve. This is the screened pools’ outstanding USDC debt, not Unborrow’s addressable market.
 
 **66 USDC loans → 25 single-pair XLM/USDC → 17 healthy and above the collateral minimum → 10 structurally constrained → 7 passing wallet and signing prerequisites.**
 

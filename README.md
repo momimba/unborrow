@@ -17,7 +17,7 @@ Built on Stellar. First lending integration: Blend V2.1 and V2 (Testnet).
 No account, wallet or signature needed.
 
 1. **Sandbox (simulation):** [get quotes and compare offers](https://unborrow.vercel.app/sandbox).
-2. **Live Testnet:** [inspect a signed V2.1 close](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive), verified from the saved transaction, debt zero.
+2. **Testnet proof (saved):** [inspect a signed V2.1 close](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive), verified from the saved transaction, debt zero.
 3. **Restricted pool (proof only):** [On Ice experiment](https://unborrow.vercel.app/proofs/on-ice), flash loan failed in simulation; dealer-funded close settled.
 
 ### Evidence index
@@ -89,15 +89,15 @@ Next.js Quote Desk; Rust/Soroban Guard; Stellar SDK receipt verification. The de
 
 ## Verified Testnet results
 
-**19 controlled Testnet closes**, zero debt and debt shares: 18 [saved receipts](DEPLOYMENT.md#receipt-registry) + one filmed V2.1 close. Representative examples use different controlled inputs, not market prices. [Detailed deployment records](DEPLOYMENT.md).
+**19 controlled Testnet closes**, zero debt and debt shares: 18 [bundled receipts](DEPLOYMENT.md#receipt-registry) + one separately archived V2.1 video close. Representative examples use different controlled inputs, not market prices. [Detailed deployment records](DEPLOYMENT.md).
 
 | Verified close (receipt) | USDC repaid | XLM to dealer | XLM left in Blend | Net fee (XLM) |
 | --- | ---: | ---: | ---: | ---: |
-| [V2.1 video demo, standalone (L6457170)](https://unborrow.vercel.app/receipt/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae) | 1.00 | 2.45 | 11.18 | 0.152 |
+| [V2.1 two-dealer RFQ, filmed (L6457170)](https://unborrow.vercel.app/receipt/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae?source=saved_archive) | 1.00 | 2.45 | 11.18 | 0.152 |
 | [V2, public Marketplace RFQ (L6438057)](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive) | 10.00 | 10.04 | 29.96 | 0.111 |
 | [On Ice (L6367102)](https://unborrow.vercel.app/receipt/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930?source=saved_archive) | 100.00 | 250.12 | 34.88 | 0.271 |
 
-[Exact amounts, Horizon and explorer links](DEPLOYMENT.md#comparison-receipts). Saved receipts work independently of explorer indexing.
+[Exact amounts and explorers](DEPLOYMENT.md#comparison-receipts). [Filmed receipt JSON](docs/evidence/receipt-6457170.json); its server archive does not require live RPC. Bundled records support offline verification.
 
 ### On Ice summary
 
@@ -114,6 +114,8 @@ Same Wasm, separate market instances. [Build and hash verification](DEPLOYMENT.m
 
 **Exit liquidity for borrowers who lack USDC and cannot free enough collateral upfront.**
 
+The two screened Blend pools held [23.8M USDC in outstanding debt](docs/market-fit.md#blend-mainnet-positions) on 24 December. In adjacent lending markets, [DeFi Saver reported $47M across 1,335 Repay transactions](docs/market-fit.md), including partial repayments.
+
 <picture>
   <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/assets/market-fit-mobile.svg#dark">
   <source media="(max-width: 700px)" srcset="docs/assets/market-fit-mobile.svg">
@@ -121,7 +123,7 @@ Same Wasm, separate market instances. [Build and hash verification](DEPLOYMENT.m
   <img src="docs/assets/market-fit.svg" alt="Dec 24, 2026 Mainnet screen at L66172327: 66 USDC loans, 10 structurally constrained, 7 passed wallet and signing checks; 24,278.88 USDC candidate debt, 54.32% in one position. Four active V2.1 loans owed 11,075.84 USDC and three On Ice V2 loans owed 13,203.04 USDC. Candidate stock, not validated demand.">
 </picture>
 
-[24 December Mainnet screen](docs/market-fit.md), two pools: four active candidates ($11,076 debt), three restricted ($13,203; proof only). None could [raise enough USDC in one initial XLM sale](docs/market-fit/method.md#wallet-plus-withdrawal) at recorded bids.
+[24 December Mainnet screen](docs/market-fit.md), two pools: four active candidates ($11,076 debt), three restricted ($13,203; proof only). None could [raise enough USDC in one initial XLM sale](docs/market-fit/method.md#wallet-plus-withdrawal) at recorded bids. [26 December recheck](docs/market-fit/method.md#26-december-recheck): six candidates, $23,716 debt.
 
 **Five transactions to one:** median screened loan, $566; modeled [$0.48 premium (8.5 bps)](docs/market-fit/sensitivity.md) over staging. Dealers price collateral to cover USDC funding and costs. Expansion: other eligible asset pairs and lending markets. [Dealer break-even model and pilot plan](docs/market-fit.md).
 
@@ -160,7 +162,7 @@ Open [local Sandbox](http://127.0.0.1:3000/sandbox), click **Get quotes** and ch
 
 [App](app/) | [RFQ logic](lib/exit/) | [Guard (Rust)](contracts/close_quote_guard/) | [Tests](tests/)
 
-[Records](records/receipts/) (signed receipts) | [Evidence](evidence/) (supporting proofs and Wasm) | [Review](review/) (review materials) | [Docs](docs/) (research and pitch)
+[Records](records/receipts/) (signed receipts) | [Evidence](evidence/) (supporting proofs and Wasm) | [Review](review/) (local UI fixtures) | [Docs](docs/) (research and pitch)
 
 Unborrow is independent of the Stellar Development Foundation.
 
