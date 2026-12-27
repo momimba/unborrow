@@ -6,6 +6,8 @@ Unborrow lets borrowers close a loan without sourcing USDC first. Liquidity prov
 
 Built on Stellar. Supports Blend V2.1 and V2 (Testnet).
 
+[![CI](https://github.com/momimba/unborrow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/momimba/unborrow/actions/workflows/ci.yml)
+
 [Open Unborrow](https://unborrow.vercel.app/) | [Demo video (1:43)](https://youtu.be/FF4q99o2bSQ) | [Pitch deck (PDF)](docs/pitch-deck.pdf) | [Evidence](#evidence-index) | [How to run](#how-to-run)
 
 ## Verify in 60 seconds
@@ -239,7 +241,7 @@ Keep ports 3219, 3100 and 3220 free. Browser tests use fixture wallets. Receipt 
 
 </details>
 
-[CI workflow](.github/workflows/ci.yml) runs core, offline evidence, build, typecheck and Rust tests on Linux. Browser and live-network checks remain separate.
+[CI workflow](.github/workflows/ci.yml): [first Linux run passed](https://github.com/momimba/unborrow/actions/runs/52093397628) (184 core tests, 18 archived closes verified offline, build, typecheck and 23 Rust tests). Browser and live-network checks remain separate.
 
 On 26 December 2026, the [combined local candidate](DEPLOYMENT.md#candidate-checks) based on `76b4896b` passed with funding and live submission disabled. The deployed release is [`68468aa`](DEPLOYMENT.md#rfq-settlement-release); subsequent documentation does not change it.
 
