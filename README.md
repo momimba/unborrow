@@ -269,8 +269,9 @@ Keep ports 3219, 3100 and 3220 free. Browser tests use fixture wallets. Receipt 
 
 ## Next steps
 
-- Interview 10 borrowers and recruit 3 independent dealers willing to quote. Track executable offers, acceptance, settlement rate, borrower cost and dealer net margin.
-- Test automated quoting and additional eligible markets. Compare external flash liquidity and review Guard and wallet signing independently before considering Mainnet.
+- Interview 10 borrowers and recruit 3 independent dealers willing to quote. Track acceptance, settlement rate, borrower cost and dealer net margin.
+- Test automated quoting, additional eligible markets and external flash liquidity.
+- Continue validating the next Guard across pool-status transitions, quote cancellation and migration. Obtain independent contract and wallet-signing review before a limited Mainnet pilot.
 
 ## Repository map
 
