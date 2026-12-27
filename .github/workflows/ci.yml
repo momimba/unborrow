@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App and saved evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      EXIT_TESTNET_SUBMISSION: disabled
+      SANDBOX_GLOBAL_DAILY_LIMIT: '0'
+      SANDBOX_POOL_AFTER: '0'
+      SANDBOX_WARM_DAILY_LIMIT: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.22.0'
+          package-manager-cache: false
+      - name: Install locked dependencies and disabled local settings
+        run: |
+          npm ci --no-audit --no-fund
+          cp .env.example .env
+      - name: Core tests
+        run: npm run test:core
+      - name: Verify saved evidence offline
+        run: |
+          npm run check:archives
+          npm run check:guard
+          npm run check:evidence
+          node docs/market-fit/replay.mjs
+      - name: Build and typecheck
+        run: |
+          npm run build
+          npm run typecheck
+
+  guard:
+    name: Guard Rust tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Use pinned Rust toolchain
+        run: rustup show
+      - name: Contract tests
+        run: cargo test --locked

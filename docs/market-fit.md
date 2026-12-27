@@ -81,13 +81,13 @@ In the [isolated Testnet On Ice proof](../DEPLOYMENT.md#on-ice), one pool change
 
 ### Pilot measures
 
-Independent dealer participation, paid demand and sustainable margins remain unvalidated. Interviews and indicative quotes would provide qualitative evidence only. A pilot would measure four outcomes.
+Independent dealer participation, paid demand and sustainable margins remain unvalidated. Initial pilot targets are 10 borrower interviews and 3 independent dealers willing to quote. Interviews and indicative quotes would provide qualitative evidence only. A pilot would measure four outcomes.
 
 1. Share of eligible RFQs with [executable quotes](https://forum.cow.fi/t/consistency-metric-v2/3474) from at least two independent dealers.
 2. Quote acceptance rate.
 3. Accepted-to-settled rate, counting expiries as failures.
 4. Total borrower cost versus the best available alternative at the same time, in comparable units under identical assumptions.
 
-Dealers would need to report their costs to estimate margins. Settlement records alone cannot show them.
+Dealers would need to report their costs to estimate margins. Settlement records alone cannot show them. Unborrow does not collect a protocol fee in the current Testnet settlement. A transparent fee on successful closes is a revenue hypothesis to test only after sustainable dealer margins are demonstrated.
 
 [Methodology and snapshot](market-fit/method.md)

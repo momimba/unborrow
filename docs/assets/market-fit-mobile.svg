@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="dark" width="500" height="775" viewBox="0 0 360 558" role="img" aria-labelledby="name" aria-describedby="detail" lang="en">
+  <title id="name">Market fit screening funnel for Blend Mainnet L66172327</title>
+  <desc id="detail">Of 66 USDC loans in two Blend pools, 10 were structurally constrained. They could not withdraw enough XLM in one go to cover the debt at oracle prices before repayment. Seven passed the zero-USDC, fee balance and signing threshold checks. No signatures were requested. The seven positions owed 24,278.88 USDC. One held 54.32% of this debt. Four in Admin Active V2.1 owed 11,075.84 USDC and three in On Ice V2 owed 13,203.04 USDC. Dollar amounts use $1 per USDC. Mainnet screening snapshot, Dec 24, 2026. Candidate stock, not validated demand.</desc>
+  <style>
+    svg { --paper:#f5f8fe; --panel:#fff; --line:#b8c9e2; --ink:#10233e; --muted:#445b79; --blue:#2155ca; --ok:#047454; }
+    @media (prefers-color-scheme:dark) {
+      svg { --paper:#111b2b; --panel:#19263a; --line:#465d7a; --ink:#eef5ff; --muted:#b3c5dc; --blue:#91bcff; --ok:#63deb2; }
+    }
+    /* WebKit can miss the inherited color scheme on a scaled image. */
+    @supports (font:-apple-system-body) {
+      svg:target { --paper:#111b2b; --panel:#19263a; --line:#465d7a; --ink:#eef5ff; --muted:#b3c5dc; --blue:#91bcff; --ok:#63deb2; }
+    }
+    text { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; font-size:17px; fill:var(--ink); font-variant-numeric:tabular-nums; }
+    .heading { font-size:19px; font-weight:650; letter-spacing:-.4px; }
+    .tag { font:600 12px ui-monospace,Menlo,Consolas,monospace; letter-spacing:0.5px; fill:var(--blue); }
+    .count { font-size:34px; font-weight:700; letter-spacing:-1.3px; text-anchor:middle; }
+    .label { font-weight:500; letter-spacing:-.2px; }
+    .debt { font-size:17px; font-weight:650; }
+    .amount { font-size:32px; font-weight:700; letter-spacing:-1px; }
+    .approx { font-size:.88em; font-weight:500; fill:var(--muted); }
+    .note { font-size:14.5px; fill:var(--muted); }
+    .emphasis { font-weight:650; fill:var(--ink); }
+    .blue { fill:var(--blue); }
+    .ok { fill:var(--ok); }
+    .guide,.arrow { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .guide { stroke:var(--line); stroke-width:2; stroke-dasharray:.1 6; }
+    .arrow { stroke:var(--blue); stroke-width:2; }
+  </style>
+  <defs>
+    <g id="mark">
+      <path d="M3 3.5 H7.6 V15.9 H14.5 L10.9 20.5 H5.2 Q3 20.5 3 18.3 Z"/>
+      <path d="M16.4 3.5 H21 V18.3 Q21 20.5 18.8 20.5 H13.9 L16.4 17.3 Z"/>
+    </g>
+    <!-- Each dot is one loan. The three groups contain 66, 10 and 7 dots. -->
+    <circle id="loan" r="2.65"/>
+    <g id="eleven"><use href="#loan" x="-35"/><use href="#loan" x="-28"/><use href="#loan" x="-21"/><use href="#loan" x="-14"/><use href="#loan" x="-7"/><use href="#loan" x="0"/><use href="#loan" x="7"/><use href="#loan" x="14"/><use href="#loan" x="21"/><use href="#loan" x="28"/><use href="#loan" x="35"/></g>
+    <g id="five"><use href="#loan" x="-14"/><use href="#loan" x="-7"/><use href="#loan" x="0"/><use href="#loan" x="7"/><use href="#loan" x="14"/></g>
+    <g id="four"><use href="#loan" x="-10.5"/><use href="#loan" x="-3.5"/><use href="#loan" x="3.5"/><use href="#loan" x="10.5"/></g>
+    <g id="three"><use href="#loan" x="-7"/><use href="#loan" x="0"/><use href="#loan" x="7"/></g>
+  </defs>
+  <rect width="360" height="558" rx="16" fill="var(--paper)"/>
+  <use href="#mark" class="blue" transform="translate(15 15) scale(1)"/>
+  <text class="heading" x="45" y="34" textLength="170.95" lengthAdjust="spacingAndGlyphs">Market fit screening</text>
+  <text class="tag" x="342" y="32" text-anchor="end">BLEND L66172327</text>
+  <path class="guide" d="M18 53H342"/>
+
+  <!-- Three selected stages of the Dec 24 screen. -->
+  <g transform="translate(58 96)" class="blue">
+    <use href="#eleven" y="-17.5"/><use href="#eleven" y="-10.5"/><use href="#eleven" y="-3.5"/>
+    <use href="#eleven" y="3.5"/><use href="#eleven" y="10.5"/><use href="#eleven" y="17.5"/>
+  </g>
+  <text class="count" x="133" y="108">66</text>
+  <text class="label" x="171" y="92">USDC loans <tspan x="171" dy="21">in two Blend pools</tspan></text>
+  <path class="arrow" d="M58 131v20m-6 -6l6 6 6 -6"/>
+  <g transform="translate(58 172)" class="blue">
+    <use href="#five" y="-3.5"/><use href="#five" y="3.5"/>
+  </g>
+  <text class="count" x="133" y="184">10</text>
+  <text class="label" x="171" y="168">Structurally <tspan x="171" dy="21">constrained</tspan></text>
+  <path class="arrow" d="M58 200v20m-6 -6l6 6 6 -6"/>
+  <g transform="translate(58 248)" class="ok">
+    <use href="#four" y="-3.5"/><use href="#three" y="3.5"/>
+  </g>
+  <text class="count ok" x="133" y="260">7</text>
+  <text class="label" x="171" y="244">Pass wallet and <tspan x="171" dy="21">signing checks</tspan></text>
+
+  <g transform="translate(14 292)">
+    <rect width="332" height="194" rx="12" fill="var(--panel)" stroke="var(--line)"/>
+    <text class="debt" x="17" y="27">Candidate debt <tspan class="note" font-weight="400">at $1 per USDC</tspan></text>
+    <text class="amount" x="17" y="64"><tspan class="approx">≈</tspan>$24,279</text>
+    <!-- Largest single position as a share of all candidate debt. -->
+    <rect x="17" y="77" width="298" height="8" rx="3" fill="var(--line)"/>
+    <rect x="17" y="77" width="161.8736" height="8" rx="3" class="blue"/>
+    <text x="17" y="109"><tspan class="blue" font-weight="650">54.32%</tspan> in one position</text>
+    <path class="guide" d="M17 124H315"/>
+    <text class="label" x="17" y="151"><tspan class="emphasis">4</tspan> Active <tspan class="note">(V2.1)</tspan></text>
+    <text class="emphasis" x="315" y="151" text-anchor="end"><tspan class="approx">≈</tspan>$11,076</text>
+    <text class="label" x="17" y="178"><tspan class="emphasis">3</tspan> On Ice <tspan class="note">(V2)</tspan></text>
+    <text class="emphasis" x="315" y="178" text-anchor="end"><tspan class="approx">≈</tspan>$13,203</text>
+  </g>
+
+  <text class="note" text-anchor="middle" x="180" y="517">Mainnet screening snapshot, Dec 24, 2026.</text>
+  <text class="note emphasis" text-anchor="middle" x="180" y="539">Candidate stock, not validated demand.</text>
+</svg>
