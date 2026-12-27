@@ -36,25 +36,25 @@
   <text x="315" y="37" class="heading" text-anchor="end">Blend V2</text>
   <use href="#blend" class="blue" transform="translate(324 19) scale(0.68)"/>
   <path class="guide" d="M32 53V199M328 53V199"/>
-  <text x="180" y="75" text-anchor="middle"><tspan class="bold">10.05 USDC</tspan> repayment cap</text>
+  <text x="180" y="75" text-anchor="middle">1. <tspan class="bold">10.05 USDC</tspan> cap</text>
   <circle class="blue" cx="32" cy="85" r="3.5"/>
   <path class="arrow" d="M32 85H328m-7 -5L328 85l-7 5"/>
-  <text x="180" y="127" text-anchor="middle"><tspan class="bold">0.0499371 USDC</tspan> returned</text>
+  <text x="180" y="127" text-anchor="middle">2. <tspan class="bold">≈0.05 USDC</tspan> returned</text>
   <circle class="blue" cx="328" cy="137" r="3.5"/>
   <path class="arrow" d="M328 137H32m7 -5L32 137l7 5"/>
-  <text x="180" y="179" text-anchor="middle"><tspan class="bold">25 XLM</tspan> agreed payout</text>
+  <text x="180" y="179" text-anchor="middle">3. <tspan class="bold">25 XLM</tspan> payout</text>
   <circle class="blue" cx="328" cy="189" r="3.5"/>
   <path class="arrow" d="M328 189H32m7 -5L32 189l7 5"/>
   <rect class="box" x="16" y="211" width="328" height="60" rx="10"/>
   <use href="#check" class="ok" transform="translate(39 232) scale(0.8)"/>
-  <text x="78" y="237"><tspan class="bold">10.0000629 USDC</tspan> repaid</text>
+  <text x="78" y="237"><tspan class="bold">≈10.00 USDC</tspan> repaid</text>
   <text x="78" y="257" class="caption">0 debt shares left</text>
-  <rect x="147" y="296" width="193" height="15" fill="url(#dots)"/>
+  <rect x="170" y="296" width="170" height="15" fill="url(#dots)"/>
   <use href="#borrower" class="blue" transform="translate(20 290) scale(0.7)"/>
-  <text x="48" y="308" class="heading">Borrower</text>
+  <text x="48" y="308" class="heading">4. Borrower</text>
   <text x="20" y="348" class="caption">Kept in Blend</text>
-  <text x="340" y="348" class="bold" text-anchor="end">15.0271960 XLM</text>
+  <text x="340" y="348" class="bold" text-anchor="end">≈15.03 XLM</text>
   <path class="guide" d="M20 365H340"/>
   <text x="20" y="392" class="caption">Net network fee</text>
-  <text x="340" y="392" class="bold" text-anchor="end">0.0436238 XLM</text>
+  <text x="340" y="392" class="bold" text-anchor="end">≈0.044 XLM</text>
 </svg>
