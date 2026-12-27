@@ -9,7 +9,7 @@
     text { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; font-size:16px; fill:var(--ink); font-variant-numeric:tabular-nums; }
     .bold { font-weight:650; }
     .heading { font-size:18px; font-weight:650; letter-spacing:-.4px; }
-    .tag { font:600 12px ui-monospace,Menlo,Consolas,monospace; letter-spacing:1px; fill:var(--blue); }
+    .tag { font:600 12px ui-monospace,Menlo,Consolas,monospace; letter-spacing:0; fill:var(--blue); }
     .caption { font-size:14px; fill:var(--muted); }
     .blue { fill:var(--blue); }
     .ok { fill:var(--ok); }
@@ -17,6 +17,7 @@
     .hair,.guide { stroke:var(--line); stroke-width:1.5; }
     .guide { stroke-width:2; stroke-dasharray:.1 6; }
     .arrow { stroke:var(--blue); stroke-width:2; }
+    .arrow.xlm { stroke:var(--ok); }
     .box { fill:var(--panel); stroke:var(--line); }
     .band { fill:var(--highlight); }
   </style>
@@ -32,7 +33,7 @@
   <rect width="360" height="414" rx="16" fill="var(--paper)"/>
   <use href="#dealer" class="blue" transform="translate(18 19) scale(0.68)"/>
   <text x="44" y="37" class="heading">Dealer 2</text>
-  <text x="180" y="35" class="tag" text-anchor="middle">L6420845</text>
+  <text x="180" y="35" class="tag" text-anchor="middle">Ledger L6420845</text>
   <text x="315" y="37" class="heading" text-anchor="end">Blend V2</text>
   <use href="#blend" class="blue" transform="translate(324 19) scale(0.68)"/>
   <path class="guide" d="M32 53V199M328 53V199"/>
@@ -43,15 +44,15 @@
   <circle class="blue" cx="328" cy="137" r="3.5"/>
   <path class="arrow" d="M328 137H32m7 -5L32 137l7 5"/>
   <text x="180" y="179" text-anchor="middle">3. <tspan class="bold">25 XLM</tspan> payout</text>
-  <circle class="blue" cx="328" cy="189" r="3.5"/>
-  <path class="arrow" d="M328 189H32m7 -5L32 189l7 5"/>
+  <circle class="ok" cx="328" cy="189" r="3.5"/>
+  <path class="arrow xlm" d="M328 189H32m7 -5L32 189l7 5"/>
   <rect class="box" x="16" y="211" width="328" height="60" rx="10"/>
   <use href="#check" class="ok" transform="translate(39 232) scale(0.8)"/>
   <text x="78" y="237"><tspan class="bold">≈10.00 USDC</tspan> repaid</text>
   <text x="78" y="257" class="caption">0 debt shares left</text>
   <rect x="170" y="296" width="170" height="15" fill="url(#dots)"/>
   <use href="#borrower" class="blue" transform="translate(20 290) scale(0.7)"/>
-  <text x="48" y="308" class="heading">4. Borrower</text>
+  <text x="48" y="308" class="heading">Borrower</text>
   <text x="20" y="348" class="caption">Kept in Blend</text>
   <text x="340" y="348" class="bold" text-anchor="end">≈15.03 XLM</text>
   <path class="guide" d="M20 365H340"/>

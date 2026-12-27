@@ -4,7 +4,7 @@
 
 Blend can limit how much collateral a borrower can withdraw before repaying a loan. On Stellar Testnet a borrower sends a request for quotes (RFQ), chooses a dealer and signs. The dealer repays USDC for an agreed XLM payout. One atomic settlement removes the need to source USDC upfront or manage intermediate sales and repayments.
 
-[DeFi Saver reported $47M across 1,335 Repay transactions](https://blog.defisaver.com/defi-saver-newsletter-november/) from 1 October through its 12 November 2026 report. The category includes [partial repayments](https://help.defisaver.com/features/boost-and-repay). Its [25 bps fee](https://help.defisaver.com/general/what-is-defi-saver/defi-saver-fees) applies to the amount swapped between uncorrelated assets. Neither measure establishes Unborrow’s market size or borrowers’ willingness to pay.
+[DeFi Saver reported $47M across 1,335 Repay transactions](https://blog.defisaver.com/defi-saver-newsletter-november/) since 1 October in its 12 November 2026 report. The category includes [partial repayments](https://help.defisaver.com/features/boost-and-repay). Its [25 bps fee](https://help.defisaver.com/general/what-is-defi-saver/defi-saver-fees) applies to the amount swapped between uncorrelated assets. Neither measure establishes Unborrow’s market size or borrowers’ willingness to pay.
 
 [Curve’s StableSwap on Stellar](https://stellar.org/press/curve-brings-onchain-liquidity-infrastructure-to-the-stellar-network-in-its-first-native-non-evm-integration) is designed for similarly priced assets and could complement lending exits. We have not verified an XLM/USDC route. [Real-world assets](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/) are a roadmap item subject to issuer permissions.
 
@@ -67,7 +67,7 @@ The [24 December median loan by payoff](market-fit/method.md#same-loan-same-endp
 
 The borrower’s cost includes collateral spent and an estimated network fee paid separately from the wallet. The **modeled premium over staging was +4.0508 XLM** (about $0.48 or 8.5 bps of debt) before further dealer costs. The model holds prices and reserve indexes fixed.
 
-Selling a 4,756 XLM payout at the recorded 0.1192 USDC bid would leave the dealer **+0.0290 USDC** after repayment and a 9.5 bps trading fee. A bid one tick lower gives **−0.4461 USDC**. Funding, transfers, inventory risk, rebalancing and the dealer’s required margin remain uncovered. At the recorded bid, no whole-lot payout both matched the staged cost and covered the dealer’s repayment.
+Selling a 4,756 XLM payout at the recorded 0.1192 USDC bid would leave the dealer **+0.0290 USDC** after repayment and a 9.5 bps trading fee. A bid one tick lower gives **−0.4461 USDC**. Funding, transfers, inventory risk, rebalancing and the dealer’s required margin remain uncovered. At the recorded bid, no whole-lot payout both matched the staged cost and covered repayment after the assumed trading fee. In the [better-price scenario](market-fit/sensitivity.md#dealer-break-even), a new quote at 4,751 XLM and 0.1194 USDC/XLM would save the borrower 0.9492 XLM versus staging and leave the dealer 0.3829 USDC before other costs. This is a hypothetical re-quote, not a simultaneous fill.
 
 The [sensitivity analysis](market-fit/sensitivity.md) varies price, fees, funding, size and depth. Even after a hypothetical 30% XLM price drop, the model permits staging in six repayment tranches. The question is whether borrowers will pay a premium to agree on terms upfront and avoid the intermediate execution risk. No Mainnet trade or avoided liquidation was observed.
 
@@ -88,6 +88,6 @@ Independent dealer participation, paid demand and sustainable margins remain unv
 3. Accepted-to-settled rate, counting expiries as failures.
 4. Total borrower cost versus the best available alternative at the same time, in comparable units under identical assumptions.
 
-Dealers would need to report their costs to estimate margins. Settlement records alone cannot show them. Unborrow does not collect a protocol fee in the current Testnet settlement. A transparent fee on successful closes is a revenue hypothesis to test only after sustainable dealer margins are demonstrated.
+Dealers would need to supply executable payout, size, expiry and actual funding, execution and rebalancing costs to estimate margins. Compare those quotes with same-time staged repayment costs and independently elicited borrower willingness to pay. Settlement records alone cannot establish dealer profit. Unborrow does not collect a protocol fee in the current Testnet settlement. A transparent fee on successful closes is a revenue hypothesis to test only after sustainable dealer margins are demonstrated.
 
 [Methodology and snapshot](market-fit/method.md)

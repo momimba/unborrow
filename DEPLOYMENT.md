@@ -176,6 +176,16 @@ The [Market Fit study](docs/market-fit.md) covers the 24 December 2026 Mainnet s
 
 ## Candidate checks
 
+### Linux CI and recorded macOS results
+
+The [first Linux CI run](https://github.com/momimba/unborrow/actions/runs/52093397628) passed 184 core tests, 18 archived closes verified offline, build, typecheck and 23 Rust tests. Browser and live-network checks remain separate. The 26 December candidate based on `76b4896b` passed with funding and live submission disabled; the deployed release remains [`68468aa`](#rfq-settlement-release).
+
+| Local checks on macOS arm64 | Result |
+| --- | --- |
+| Node 22.22.0, npm 10.9.4 | Clean locked install, production build, typecheck and **184/184** core tests passed. **18/18** archives and both Guard configurations passed offline. All 18 decoded receipts matched Testnet RPC. |
+| Playwright 1.66.0, Chromium | **310 passed** (252 app, 8 visual and receipt, 50 local review), **2 skipped** on mobile (desktop-only), **0 failed**. |
+| [Rust 1.100.1](rust-toolchain.toml), Stellar CLI 30.1.0 | `cargo test --locked` passed **23/23**. The rebuilt Guard matched the [uploaded Wasm](#verification) byte for byte. |
+
 ### RFQ settlement and Market Fit, 26 December 2026
 
 The candidate based on `76b4896b9e145e3fbabbcb541d8954776abcb4f0` matched the [release](#rfq-settlement-release) file for file. On macOS arm64 with Node 22.22.0 and npm 10.9.4, **184/184 core tests** passed with Testnet submission disabled and all seven funding limits at zero. The build, typecheck, archive, Guard, evidence, [Market Fit replay](docs/market-fit/replay.mjs) and manifest checks passed. Chromium passed **310 Playwright tests** (252 app, 8 visual and receipt, 50 local review). Two desktop layout checks skipped on mobile. No tests failed or needed a retry.
