@@ -6,6 +6,8 @@
 
 When your collateral is locked behind a loan, you may not be able to withdraw enough to repay it. Unborrow lets you compare offers from dealers who repay your loan in exchange for part of your collateral. You keep the rest.
 
+Unborrow is for borrowers who want to close a collateralized loan without sourcing the debt asset first, and dealers who can fund repayments for an agreed payout.
+
 Built on Stellar. Supports Blend V2.1 and V2 (Testnet).
 
 [Open Unborrow](https://unborrow.vercel.app/) | [How to run](#how-to-run) | [Contract IDs](#contract-ids) | [18 receipts](DEPLOYMENT.md#receipt-registry) | [V2.1 demo video (1:43)](https://youtu.be/FF4q99o2bSQ) | [Pitch deck (PDF)](docs/pitch-deck.pdf)
@@ -167,7 +169,9 @@ cp .env.example .env
 npm run dev
 ~~~
 
-Open [Proofs](http://127.0.0.1:3000/proofs), [V2.1 at L6425671](http://127.0.0.1:3000/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) or [public V2 RFQ at L6438057](http://127.0.0.1:3000/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Stop with Ctrl+C, then run these checks in order.
+Open the [local Sandbox](http://127.0.0.1:3000/sandbox). Click **Get quotes** and select a dealer to see how much collateral you would keep. No wallet or credentials required; no transactions are sent.
+
+Open [Proofs](http://127.0.0.1:3000/proofs), [V2.1 at L6425671](http://127.0.0.1:3000/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive) or [public V2 RFQ at L6438057](http://127.0.0.1:3000/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive). Stop with Ctrl+C before running the optional checks below. The release manifest check (`npm run release:manifest`) requires a Git checkout rather than an extracted archive.
 
 <details>
 <summary>Full verification and test commands</summary>
