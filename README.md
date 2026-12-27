@@ -105,7 +105,7 @@ V2.1 Guard: [`CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC`](https:/
 
 ## Market Fit
 
-[DeFi Saver reported $47M across 1,335 Repay transactions](https://blog.defisaver.com/defi-saver-newsletter-november/) from 1 October through 12 November 2026 (category usage, not Unborrow's TAM).
+**Exit liquidity for collateral-constrained borrowers.** When borrowers cannot withdraw enough collateral to repay in one step and lack USDC, a dealer can fund the close. Agree the payout upfront, settle atomically and keep the remaining collateral, without relying on the lending pool's flash loan.
 
 <picture>
   <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/assets/market-fit-mobile.svg#dark">
@@ -114,9 +114,9 @@ V2.1 Guard: [`CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC`](https:/
   <img src="docs/assets/market-fit.svg" alt="Dec 24, 2026 Mainnet screen at L66172327: 66 USDC loans, 10 structurally constrained, 7 passed wallet and signing checks; 24,278.88 USDC candidate debt, 54.32% in one position. Four active V2.1 loans owed 11,075.84 USDC and three On Ice V2 loans owed 13,203.04 USDC. Candidate stock, not validated demand.">
 </picture>
 
-Our [Blend Mainnet screen](docs/market-fit.md) identified seven candidates across two pools. [0 of 7](docs/market-fit/method.md#wallet-plus-withdrawal) could source enough USDC in one initial sale of free wallet XLM plus their maximum initial withdrawal at recorded bids.
+Our [24 December Mainnet screen](docs/market-fit.md) identified four active-pool candidates ($11,076 debt) and three restricted-pool candidates ($13,203 debt; separate proof, not live desk). None could [raise enough USDC in one initial XLM sale](docs/market-fit/method.md#wallet-plus-withdrawal) at recorded bids. The screen covers two pools at one ledger.
 
-In the modeled $566 loan, Unborrow costs about [$0.48 more than staging](docs/market-fit/sensitivity.md): one settlement instead of five transactions. Dealer economics depend on hedge pricing and funding costs. No protocol fee today. [Market study and economics](docs/market-fit.md).
+**Five transactions to one:** the median $566 loan had a modeled [$0.48 premium (8.5 bps)](docs/market-fit/sensitivity.md) over staging for an atomic close, avoiding intermediate execution states. Dealers price the collateral payout to cover USDC funding and costs. The architecture can be extended to other eligible markets. [Dealer break-even model and pilot plan](docs/market-fit.md).
 
 ## Scope
 
