@@ -38,14 +38,26 @@ Optional: watch the [V2.1 demo video (1:43)](https://youtu.be/FF4q99o2bSQ) for a
 
 A borrower owes 600 USDC against $1,000 of XLM collateral. Withdrawing $600 first would leave $400 backing a $600 loan. The lending pool blocks that withdrawal.
 
+<picture>
+  <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="docs/assets/exit-routes-mobile.svg#dark">
+  <source media="(max-width: 700px)" srcset="docs/assets/exit-routes-mobile.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/exit-routes.svg#dark">
+  <img src="docs/assets/exit-routes.svg" alt="Four exit routes for a Blend loan. Self-repayment needs upfront USDC and can be atomic. Staged repayment takes five transactions in our model and depends on withdrawal capacity, swap liquidity and prices. A flash loan can be atomic with sufficient liquidity and a compatible swap route. Unborrow requires an executable dealer-funded quote and settles atomically after acceptance.">
+</picture>
+
+An external flash loan with a DEX swap can also support an atomic exit. Unborrow instead uses dealer liquidity and agreed collateral payouts, without requiring the lending pool to provide a flash loan. Compare [modeled costs](docs/market-fit/sensitivity.md).
+
+<details>
+<summary>Compare all four exit routes</summary>
+
 | Exit route | Upfront USDC | Execution | Depends on |
 | --- | --- | --- | --- |
 | Self-repayment | Yes | Repay and withdraw (can be atomic) | Borrower's USDC |
 | Staged repayment | No | Multiple steps (five transactions in our model) | Withdrawal capacity, swap liquidity and prices |
 | Flash-loan exit | No | Atomic when supported | Flash liquidity and compatible swap route |
-| **Unborrow** | **No** | **One atomic settlement after quote acceptance** | Executable dealer offer |
+| **Unborrow** | **No** | **One atomic settlement after quote acceptance** | Executable dealer-funded quote |
 
-An external flash loan with a DEX swap can also support an atomic exit. Unborrow instead uses dealer liquidity and agreed collateral payouts, without requiring the lending pool to provide a flash loan. Compare [modeled costs](docs/market-fit/sensitivity.md).
+</details>
 
 <details>
 <summary>Verified withdrawal constraint</summary>

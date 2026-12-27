@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="dark" width="500" height="775" viewBox="0 0 360 558" role="img" aria-labelledby="name" aria-describedby="detail" lang="en">
+  <title id="name">Exit routes for a Blend loan backed by XLM</title>
+  <desc id="detail">Self-repayment uses the borrower’s upfront USDC. Repayment and withdrawal can be atomic. The other three routes require no upfront USDC from the borrower. Staged repayment depends on withdrawal capacity, swap liquidity and prices. The model uses five transactions. A flash-loan exit can be atomic with flash liquidity and a compatible swap route, including an external flash loan with a DEX swap. Unborrow requires an executable dealer-funded quote. After the borrower accepts the quote, one atomic settlement uses dealer USDC and an agreed XLM payout. The lending pool does not need to supply a flash loan.</desc>
+  <style>
+    svg { --paper:#f5f8fe; --panel:#fff; --line:#b8c9e2; --ink:#10233e; --muted:#445b79; --blue:#2155ca; --ok:#047454; }
+    @media (prefers-color-scheme:dark) {
+      svg { --paper:#111b2b; --panel:#19263a; --line:#465d7a; --ink:#eef5ff; --muted:#b3c5dc; --blue:#91bcff; --ok:#63deb2; }
+    }
+    svg:target { --paper:#111b2b; --panel:#19263a; --line:#465d7a; --ink:#eef5ff; --muted:#b3c5dc; --blue:#91bcff; --ok:#63deb2; }
+    text { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; font-size:17px; fill:var(--ink); font-variant-numeric:tabular-nums; }
+    .heading { font-size:19px; font-weight:650; letter-spacing:-.4px; }
+    .tag { font:600 12px ui-monospace,Menlo,Consolas,monospace; letter-spacing:0.5px; fill:var(--blue); }
+    .bold { font-weight:650; }
+    .caption { font-size:14.5px; fill:var(--muted); }
+    .blue { fill:var(--blue); }
+    .ok { fill:var(--ok); }
+    .guide,.arrow { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .guide { stroke:var(--line); stroke-width:2; stroke-dasharray:.1 6; }
+    .arrow { stroke:var(--blue); stroke-width:2; }
+    .box { fill:var(--panel); stroke:var(--line); }
+    .focus { stroke:var(--ok); }
+    .outcome { font-size:14.5px; font-weight:550; }
+  </style>
+  <defs>
+    <g id="mark">
+      <path d="M3 3.5 H7.6 V15.9 H14.5 L10.9 20.5 H5.2 Q3 20.5 3 18.3 Z"/>
+      <path d="M16.4 3.5 H21 V18.3 Q21 20.5 18.8 20.5 H13.9 L16.4 17.3 Z"/>
+    </g>
+  </defs>
+  <rect width="360" height="558" rx="16" fill="var(--paper)"/>
+  <use href="#mark" class="blue" transform="translate(15 15) scale(1)"/>
+  <text class="heading" x="45" y="34">Exit routes</text>
+  <text class="tag" x="342" y="32" text-anchor="end">BLEND LOANS</text>
+  <path class="guide" d="M18 53H342"/>
+
+  <text class="tag" x="18" y="78">WITH UPFRONT USDC</text>
+  <path class="arrow" d="M22 89V117Q22 128 33 128H42m-6 -4l6 4 -6 4"/>
+  <g>
+    <rect class="box" x="52" y="89" width="290" height="78" rx="10"/>
+    <text class="bold" x="67" y="113">Self-repayment</text>
+    <text class="caption" x="67" y="135" textLength="242.84" lengthAdjust="spacingAndGlyphs">Repay and withdraw with your USDC</text>
+    <text class="outcome" x="67" y="155">Can be atomic</text>
+  </g>
+
+  <text class="tag" x="18" y="201">WITHOUT UPFRONT USDC</text>
+  <path class="arrow" d="M22 213V252Q22 263 33 263H42m-6 -4l6 4 -6 4M22 252V364Q22 375 33 375H42m-6 -4l6 4 -6 4M22 364V476Q22 487 33 487H42m-6 -4l6 4 -6 4"/>
+  <g>
+    <rect class="box" x="52" y="214" width="290" height="99" rx="10"/>
+    <text class="bold" x="67" y="238">Staged repayment</text>
+    <text class="caption" x="67" y="260">Depends on withdrawal capacity,</text>
+    <text class="caption" x="67" y="280">swap liquidity and prices</text>
+    <text class="outcome" x="67" y="300">5 transactions in our model</text>
+  </g>
+
+  <g>
+    <rect class="box" x="52" y="326" width="290" height="99" rx="10"/>
+    <text class="bold" x="67" y="350">Flash-loan exit</text>
+    <text class="caption" x="67" y="372">Requires flash liquidity and a</text>
+    <text class="caption" x="67" y="392">compatible swap route</text>
+    <text class="outcome" x="67" y="412">Atomic when supported</text>
+  </g>
+
+  <g>
+    <rect class="box focus" x="52" y="438" width="290" height="99" rx="10"/>
+    <text class="bold ok" x="67" y="462">Unborrow</text>
+    <text class="caption" x="67" y="484">Executable dealer-funded quote</text>
+    <text class="outcome" x="67" y="504">One atomic settlement</text>
+    <text class="outcome" x="67" y="524">after quote acceptance</text>
+  </g>
+</svg>
