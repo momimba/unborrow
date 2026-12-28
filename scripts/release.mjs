@@ -19,8 +19,10 @@ const tree = [...new Set(git("ls-files", "-z", "--cached", "--others", "--exclud
   .split("\0").filter(p => p && existsSync(p)))].sort();
 assert.equal(realpathSync(git("rev-parse", "--show-toplevel").trim()), process.cwd());
 const onIceZip = "public/on-ice-summary-v1.zip";
+const pitchDeck = "public/pitch-deck.pdf";
 const approved = [
   onIceZip,
+  pitchDeck,
   "package.json",
   "package-lock.json",
   "next.config.ts",
@@ -63,7 +65,9 @@ const rows = new Map(tree.map(p => {
   }
   return [p, [p, mode, bytes.length, hash(bytes)]];
 }));
-// Next serves even Git-ignored files under public. Allow only the regenerated summary.
+assert.equal(rows.get(pitchDeck)?.[3], rows.get("docs/pitch-deck.pdf")?.[3],
+  "The public pitch deck must match docs/pitch-deck.pdf");
+// Next serves even Git-ignored files under public. Allow only the regenerated summary ZIP.
 assert.equal("public/" + pack.filename, onIceZip);
 assert.deepEqual(readdirSync("public", { recursive: true }).filter(p => /[.]zip$/i.test(p)), [pack.filename]);
 assert.deepEqual(tree.filter(path => /[.]zip$/i.test(path)), [onIceZip]);
