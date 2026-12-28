@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { checkLayout } from "./check-layout";
 import { checkAmounts } from "./amounts-ui";
 import { exitFixture, inputs } from "./exit-fixture";
-import { v2 } from "../lib/exit/market.ts";
+import { v2, v21 } from "../lib/exit/market.ts";
 import { evaluatePosition } from "../lib/exit/position.ts";
 import { repaymentWindow } from "../lib/exit/limits.ts";
 import { amount } from "../lib/terms.ts";
@@ -75,8 +75,8 @@ async function varial(page: Page, f: Fixture, h: Awaited<ReturnType<typeof harne
   await page.exposeFunction("signTestMessage", (m: { blob: string; networkPassphrase: string; accountToSign: string }) => {
     const message = m.blob;
     if (!message.startsWith("Unborrow / Create exit request v1\nRequest authentication only.") ||
-      !message.includes("Origin " + new URL(page.url()).origin + "\n") || m.networkPassphrase !== v2.network ||
-      m.accountToSign !== f.borrower || !message.includes("Borrower " + f.borrower)) {
+      !message.includes("Origin " + new URL(page.url()).origin + "\n") || m.networkPassphrase !== v21.network ||
+      m.accountToSign !== f.borrower || !message.includes("Borrower " + f.borrower) || !message.includes("Guard " + v21.guard)) {
       h.problems.push("Unexpected signing payload");
       return { deny: true };
     }
@@ -118,7 +118,7 @@ async function varial(page: Page, f: Fixture, h: Awaited<ReturnType<typeof harne
         default: return reply({ apiError: { code: -4, message: "Request declined" } });
       }
     });
-  }, { address: f.borrower, network: v2.network });
+  }, { address: f.borrower, network: v21.network });
 }
 
 async function connect(page: Page) {
@@ -200,13 +200,14 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
         await expect(desk(page).getByText("Dealer funds repayment")).toBeVisible();
         await expect(desk(page)).not.toContainText(/Insufficient USDC balance|Direct withdrawal blocked/);
         await expect(desk(page).getByRole("combobox", { name: "Blend pool" })).toHaveCount(0);
+        await expect(desk(page).getByText("Blend V2.1", { exact: true }).filter({ visible: true })).toHaveCount(1);
         await expect(desk(page)).toContainText("Simulation blocked");
         await expect(create(page)).toHaveCount(0);
         expect(h.calls).toEqual(["/api/positions"]);
         expect(await page.evaluate(() => Reflect.get(window, "extensionCalls"))).toEqual([]);
         expect(f.state.writes).toBe(0);
         await page.getByText("Position details").click();
-        await expect(desk(page)).toContainText(v2.debtIssuer);
+        await expect(desk(page)).toContainText(v21.debtIssuer);
         await checkLayout(page, "Read-only details");
         await checkAmounts(page);
         await connect(page);
@@ -284,7 +285,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
           writeText: async (value: string) => { Reflect.set(window, "copied", value); },
         } }));
         for (const [label, value] of [["borrower address", f.borrower], ["request ID", path!.split("/").at(-1)],
-          ["Guard", v2.guard], ["Pool", v2.pool], ["XLM contract", v2.collateralAsset], ["USDC contract", v2.debtAsset]]) {
+          ["Guard", v21.guard], ["Pool", v21.pool], ["XLM contract", v21.collateralAsset], ["USDC contract", v21.debtAsset]]) {
           await dealer.getByRole("button", { name: "Copy " + label, exact: true }).click();
           expect(await dealer.evaluate(() => Reflect.get(window, "copied"))).toBe(value);
         }
@@ -405,6 +406,22 @@ testExit("a lost response before commit keeps the original session until a late 
     expect(f.state.writes).toBe(1);
   });
 
+testExit("a stale V2 discovery response cannot open the RFQ form or request a signature", async ({ page, h, fixture: f }) => {
+  await varial(page, f, h);
+  const legacy = evaluatePosition(inputs(f.borrower, f.state.time, v2));
+  await page.route("**/api/positions", route => route.fulfill({ json: legacy }), { times: 1 });
+  await page.goto("/#quote-desk");
+  await connect(page);
+  await expect(desk(page)).toContainText("Check request status");
+  await expect(create(page)).toHaveCount(0);
+  expect(h.calls).not.toContain("challenge");
+  expect(h.messages).toEqual([]);
+  await desk(page).getByRole("button", { name: "Refresh status" }).click();
+  await expect(create(page)).toBeDisabled();
+  await expect(desk(page)).toContainText("Blend V2.1");
+  expect(f.state.writes).toBe(0);
+});
+
 testExit("unsupported, no-debt, stale, unavailable and covered positions do not present invented data", async ({ page, h, fixture: f }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/#quote-desk");
@@ -490,7 +507,7 @@ testExit("unknown link cannot enumerate requests or enable a dealer action", asy
 });
 
 testExit("large seven-decimal inputs retain every unit on the smallest viewport", async ({ page, fixture: f, h }) => {
-  const raw = inputs(f.borrower, f.state.time);
+  const raw = inputs(f.borrower, f.state.time, v21);
   raw.walletXlm = 8_000_000_000_000_000_000n;
   raw.collateralShares = 4_000_000_000_000_000_000n;
   raw.debtShares = 9_007_199_254_740_993n;
@@ -854,7 +871,7 @@ testExit("after expiry, refresh recalculates the interest minimum and revalidate
     await expect(status).toContainText("Snapshot expired");
     await expect(create(page)).toBeDisabled();
     f.state.time += 601;
-    const updated = inputs(f.borrower, f.state.time);
+    const updated = inputs(f.borrower, f.state.time, v21);
     updated.ledger += 120;
     updated.debt.data.d_rate += 1_000_000_000n;
     f.state.view = evaluatePosition(updated);
@@ -903,10 +920,10 @@ testExit("disconnect preserves the owner session and isolates an intervening bor
     const saved = await session();
     expect(saved).toBeTruthy();
     await expect(desk(page).getByText("Blend", { exact: true })).toBeVisible();
-    await expect(desk(page).getByText("Blend V2")).toBeHidden();
+    await expect(desk(page).getByText("Blend V2.1", { exact: true })).toBeHidden();
     await desk(page).getByText("Snapshot details").click();
-    await expect(desk(page).getByText("Blend V2")).toBeVisible();
-    await expect(desk(page).locator("details").getByTitle(v2.pool)).toBeVisible();
+    await expect(desk(page).getByText("Blend V2.1", { exact: true })).toBeVisible();
+    await expect(desk(page).locator("details").getByTitle(v21.pool)).toBeVisible();
     await expect(desk(page).getByRole("button", { name: "Copy Pool" })).toBeVisible();
     await desk(page).getByRole("button", { name: "Cancel request" }).click();
     await disconnect(page);

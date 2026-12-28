@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { verifyDraft } from "../lib/auth.ts";
-import { amount, check, NETWORK, RATE, UNIT } from "../lib/terms.ts";
+import { check, NETWORK, RATE, UNIT } from "../lib/terms.ts";
 import { v2, v21, type BlendMarket } from "../lib/exit/market.ts";
 import { checkSelection } from "../lib/exit/rules.ts";
 import type { Draft, OwnerRequest } from "../lib/exit/types.ts";
@@ -55,7 +55,7 @@ async function requestQuotes(p: Page, { payout = limits[0], cap = capacity, fee 
   return path!;
 }
 
-function scenario(browser: Browser, base: string, width: number, height: number, theme: string, dealerCount = 2, market: BlendMarket = v2) {
+function scenario(browser: Browser, base: string, width: number, height: number, theme: string, dealerCount = 2, market: BlendMarket = v21) {
   const keys = actors(dealerCount);
   const directory = mkdtempSync(join(tmpdir(), "dealer-ui-"));
   const f = marketFixture(directory, keys.scenario, market);
@@ -440,7 +440,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [941, 751], [390, 844],
         await expect(top).toContainText("Best terms");
         await expect(top).toContainText("Est. remaining collateral");
         await expect(top).toContainText(better);
-        await expect(top).toContainText("0.2751000 XLM");
+        await expect(top).toContainText("0.2751004 XLM");
         await checkLayout(owner, "Executable offers");
         await checkAmounts(owner);
         if (theme === "dark") f.controls.drop = "select";
@@ -449,7 +449,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [941, 751], [390, 844],
         await expect(desk(owner).getByRole("heading", { name: "Review close" })).toBeFocused();
         await expect(desk(owner)).toContainText("Last valid time");
         await expect(desk(owner)).toContainText(chosen);
-        await expect(desk(owner)).toContainText("0.2751000 XLM");
+        await expect(desk(owner)).toContainText("0.2751004 XLM");
         expect(f.state.sends).toBe(0);
         expect(f.prompts.filter(s => s.endsWith("TRANSACTION"))).toHaveLength(0);
         const selected = owner.getByRole("region", { name: "Selected offer" });
@@ -703,12 +703,27 @@ test("wrong, switched and rejected dealer signer cannot persist a response", asy
 
 for (const [width, height] of [[1440, 900], [390, 844]]) for (const theme of ["light", "dark"])
   for (const market of [v2, v21]) test(width + "px " + theme + " " + market.name +
-    " restores a confirmed pre-send refusal and isolates a fresh RFQ",
+    " restores a confirmed pre-send refusal and starts a fresh V2.1 RFQ",
   async ({ browser, baseURL }) => {
     const f = scenario(browser, baseURL!, width, height, theme, 2, market);
     try {
       const owner = await f.visit("owner");
-      const path = await start(owner);
+      let path: string;
+      if (market === v2) {
+        const prior = f.legacyRequest({ maxPayout: "3451234567", repaymentCap: "1320500019",
+          maxFee: "20135791", expiresAt: f.state.time + 600 });
+        expect(await prior.seed()).toBe(true);
+        const [name, value] = prior.cookie.split("=");
+        await owner.context().addCookies([{ name, value, domain: new URL(baseURL!).hostname,
+          path: "/api/requests", httpOnly: true, sameSite: "Lax" }]);
+        await owner.goto("/#quote-desk");
+        await connect(owner);
+        path = "/request/" + prior.challenge.id;
+        await expect(desk(owner).getByRole("link", { name: "View dealer request" })).toHaveAttribute("href", path);
+        expect(f.actions).not.toContain("challenge");
+      } else {
+        path = await start(owner);
+      }
       const d = await f.visit("one");
       await dealer(d, path, theme);
       await priceOffer(d, chosen);
@@ -738,82 +753,42 @@ for (const [width, height] of [[1440, 900], [390, 844]]) for (const theme of ["l
       await connect(owner);
       await expect(desk(owner).getByRole("heading", { name: "Not submitted" })).toBeVisible();
       await expect(desk(owner).getByTitle(hash)).toBeVisible();
-      f.state.input.walletUsdc = 1n;
+      const other = market === v2 ? v21 : v2;
+      f.state.alternative = { ...f.state.input, market: other, status: other.allowedStatus, positionHash: "b".repeat(64) };
+      const current = market === v21 ? f.state.input : f.state.alternative;
+      current.walletUsdc = 1n;
       await b(owner, "Review current position").click();
       await expect(desk(owner)).toContainText("Unsupported position");
       await expect(b(owner, "Request quotes")).toHaveCount(0);
-      f.state.input.walletUsdc = 0n;
-      const next = market === v2 ? v21 : v2;
-      f.state.alternative = {
-        ...f.state.input, market: next, status: next.allowedStatus, positionHash: "b".repeat(64),
-        debtShares: 100n * UNIT, collateralShares: 300n * UNIT,
-      };
+      current.walletUsdc = 0n;
       await b(owner, "Refresh position").click();
-      const payout = owner.getByLabel("Maximum collateral payout");
-      await expect(payout).toHaveValue("");
-      const picker = owner.getByRole("combobox", { name: "Blend pool" });
-      {
-        const label = (m: BlendMarket) => m === v21 ? "Blend V2.1" : "Blend V2";
-        const figures = desk(owner).getByLabel("Position snapshot").locator("dd .digits");
-        const values = [amount(f.position().debt).replace(/\.?0+$/, ""), "420"];
-        await expect(picker).toHaveText(label(market));
-        await expect(figures).toHaveText(values);
-        await expect(owner.locator("html")).toHaveAttribute("data-theme", theme);
-        await expect(desk(owner)).toContainText("Dealer funds repayment");
-        await payout.fill("345");
-        await owner.getByLabel("Repayment cap").fill(capacity);
-        await owner.getByLabel("Maximum gross network fee").fill(limits[1]);
-        const expiry = owner.getByRole("combobox", { name: "Request expiry" });
-        await expiry.press("End");
-        await expiry.press("Enter");
-        // The popup is intentionally wider than the button. Check both rendered
-        // boxes and the selected position, independently of the overlay anchor.
-        const arrow = next === v21 ? "ArrowDown" : "ArrowUp";
-        const menu = owner.getByRole("listbox", { name: "Blend pool" });
-        await picker.scrollIntoViewIfNeeded();
-        const size = () => picker.evaluate(el => [el.clientWidth, el.clientHeight, el.getBoundingClientRect().x]);
-        const before = await size();
-        await picker.press("Enter");
-        await picker.press(arrow);
-        await expect(menu).toBeInViewport({ ratio: 1 });
-        await expect(menu.getByRole("option", { selected: true })).toHaveText(label(market));
-        await expect(menu.locator('[data-active="true"]')).toHaveText(label(next));
-        await expect(picker).toBeFocused();
-        await picker.press("Escape");
-        await expect(menu).toBeHidden();
-        await expect(picker).toHaveText(label(market));
-        await expect(figures).toHaveText(values);
-        await expect(payout).toHaveValue("345");
-        await expect(expiry).toHaveText("Expiry: 30 min");
-        await picker.press("Enter");
-        await picker.press(arrow);
-        await picker.press("Enter");
-        expect(await picker.textContent()).toBe(label(next));
-        expect(await figures.allTextContents()).toEqual(["110.000006", "450"]);
-        await expect(payout).toHaveValue("");
-        await expect(owner.getByLabel("Repayment cap")).toHaveValue("");
-        await expect(owner.getByLabel("Maximum gross network fee")).toHaveValue("");
-        await expect(expiry).toHaveText("Expiry: 10 min");
-        await expect(desk(owner)).toContainText("Dealer funds repayment");
-        const details = desk(owner).locator("details").filter({ hasText: "Position details" });
-        await details.locator("summary").click();
-        await expect(details.getByText(label(next), { exact: true })).toBeVisible();
-        for (const [name, id] of [["Pool", next.pool], ["Guard", next.guard]]) {
-          const contract = details.locator('dt:text-is("' + name + '") + dd code');
-          await expect(contract).toBeVisible();
-          await expect(contract).toHaveText(id);
-        }
-        expect(await size()).toEqual(before);
-        expect(await picker.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-        expect(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        await details.locator("summary").click();
+      await expect(owner.getByLabel("Maximum collateral payout")).toHaveValue("");
+      await expect(owner.getByLabel("Repayment cap")).toHaveValue("");
+      await expect(owner.getByLabel("Maximum gross network fee")).toHaveValue("");
+      const expiry = owner.getByRole("combobox", { name: "Request expiry" });
+      await expect(expiry).toHaveText("Expiry: 10 min");
+      await expiry.press("End");
+      await expiry.press("Escape");
+      await expect(expiry).toHaveText("Expiry: 10 min");
+      await expect(owner.getByRole("combobox", { name: "Blend pool" })).toHaveCount(0);
+      await expect(desk(owner)).toContainText("Dealer funds repayment");
+      await expect(desk(owner).getByText("Blend V2", { exact: true })).toHaveCount(0);
+      const details = desk(owner).locator("details").filter({ hasText: "Position details" });
+      await details.locator("summary").click();
+      await expect(details.getByText("Blend V2.1", { exact: true })).toBeVisible();
+      for (const [name, id] of [["Pool", v21.pool], ["Guard", v21.guard]]) {
+        const contract = details.locator('dt:text-is("' + name + '") + dd code');
+        await expect(contract).toBeVisible();
+        await expect(contract).toHaveText(id);
       }
+      expect(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await details.locator("summary").click();
       const freshPath = await requestQuotes(owner);
       expect(freshPath).not.toBe(path);
       const id = freshPath.split("/").at(-1)!;
       const stored = (await f.makeStore().read(id))!.record;
-      expect(stored.snapshot).toMatchObject({ guard: next.guard, pool: next.pool,
-        positionHash: f.state.alternative.positionHash });
+      expect(stored.snapshot).toMatchObject({ guard: v21.guard, pool: v21.pool,
+        positionHash: current.positionHash });
       expect(stored.book).toBeUndefined();
       const replay = await f.api.dealer(f.req(prior, "", "/api/dealer/" + id), id);
       expect(replay.status).toBe(403);
@@ -838,13 +813,13 @@ test("a raised fee needs a new review, switched borrower cannot submit, cancella
       f.advance();
       await b(owner, "Compare offers").click();
       await selectOffer(owner, f.dealers[0]).click();
-      await expect(desk(owner)).toContainText("0.2751000 XLM");
-      f.state.fee = 2750001;
+      await expect(desk(owner)).toContainText("0.2751004 XLM");
+      f.state.fee = 2750005;
       await b(owner, "Sign and submit close").click();
       await expect(desk(owner).getByRole("alert")).toContainText(/Recheck selected offer.*hash/);
       expect(f.prompts.filter(s => s.endsWith("TRANSACTION"))).toHaveLength(0);
       await b(owner, "Recheck selected offer").click();
-      await expect(desk(owner)).toContainText("0.3026002 XLM");
+      await expect(desk(owner)).toContainText("0.3026009 XLM");
       f.controls.change = "owner";
       await b(owner, "Sign and submit close").click();
       await expect(desk(owner).getByRole("alert")).toContainText("account changed");
@@ -933,9 +908,9 @@ for (const [width, theme] of [[1440, "light"], [390, "dark"]] as const)
         f.state.input.debtShares = 90_909_090n;
         f.state.input.collateralShares = 55n * UNIT;
         f.state.input.collateral.data.b_rate = RATE;
-        // The 10% resource reserve and inclusion bid bring these to 0.14 and 0.05 XLM.
-        f.state.dealerFees.set(f.dealers[0], 1_271_818);
-        f.state.dealerFees.set(f.dealers[1], 453_636);
+        // Including the V2.1 CPU reserve, 10% margin and inclusion bid, these total 0.14 and 0.05 XLM.
+        f.state.dealerFees.set(f.dealers[0], 1_271_815);
+        f.state.dealerFees.set(f.dealers[1], 453_633);
         const owner = await f.visit("owner");
         const path = await start(owner, { payout: "25.01", cap: "10.05", fee: "0.5" });
         for (const [actor, payout] of [["one", "25"], ["two", "25.01"]] as const) {

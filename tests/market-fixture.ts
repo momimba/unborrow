@@ -1,7 +1,12 @@
+import { randomBytes } from "node:crypto";
 import { Keypair, rpc, Transaction, type xdr } from "@stellar/stellar-sdk";
 import { decodeReceipt, txId, verifyEnvelope } from "../lib/proof.ts";
 import { check, NETWORK } from "../lib/terms.ts";
-import { v2, type BlendMarket } from "../lib/exit/market.ts";
+import { v2, v21, type BlendMarket } from "../lib/exit/market.ts";
+import { newSession } from "../lib/exit/authentication.ts";
+import { validateLimits } from "../lib/exit/limits.ts";
+import { digest, requestMessage } from "../lib/exit/message.ts";
+import type { Challenge, Limits } from "../lib/exit/types.ts";
 import { exitHandlers } from "../lib/exit/http.ts";
 import { evaluatePosition } from "../lib/exit/position.ts";
 import { RequestStore } from "../lib/exit/store.ts";
@@ -17,7 +22,7 @@ export function actors(n = 2, time = Math.floor(Date.now() / 1000)) {
   return { owner, dealers, scenario: { time, borrower: owner.publicKey(), dealers: dealers.map(d => d.publicKey()) } };
 }
 
-export function marketFixture(directory: string, scenario: Scenario, market: BlendMarket = v2) {
+export function marketFixture(directory: string, scenario: Scenario, market: BlendMarket = v21) {
   const key = localKey(true, directory)!;
   const { borrower, dealers } = scenario;
   const origin = "http://127.0.0.1:3219";
@@ -29,7 +34,7 @@ export function marketFixture(directory: string, scenario: Scenario, market: Ble
     time: scenario.time, reads: 0, attempts: 0, writes: 0, rpc: 0, records: 0, enforces: 0, sends: 0, saves: 0,
     enabled: true, active: true, invalid: false, loseReply: false, loseSend: false, miss: false, changed: false,
     alternative: undefined as ReturnType<typeof inputs> | undefined,
-    input: inputs(borrower, scenario.time), used: new Set<string>(), accounts,
+    input: inputs(borrower, scenario.time, market), used: new Set<string>(), accounts,
     fee: 2500000, dealerFees: new Map<string, number>(), instructions: 500000,
     sequence: "55555", nonce: 71n, fixedNonce: false, crossed: 0,
     envelope: undefined as Transaction | undefined, record: undefined as rpc.Api.GetSuccessfulTransactionResponse | undefined,
@@ -38,8 +43,6 @@ export function marketFixture(directory: string, scenario: Scenario, market: Ble
     extraAuth: undefined as xdr.SorobanAuthorizationEntry | undefined,
     simulateFailure: false, spentElsewhere: false, wrongHash: false, disabledDealer: "", conflicts: 0,
   };
-  state.input.market = market;
-  state.input.status = market.allowedStatus;
   const makeStore = () => new RequestStore(key, id => {
     const backend = requestBackend(id, directory);
     return {
@@ -59,6 +62,22 @@ export function marketFixture(directory: string, scenario: Scenario, market: Ble
     check(!state.invalid && state.active, "Ineligible fixture.");
     return eligiblePosition(evaluatePosition(state.input), market);
   };
+  // Reproduce a V2 challenge issued before the cutoff. Seed the encrypted row
+  // only for tests that need a request already committed under the old policy.
+  function legacyRequest(limits: Limits) {
+    check(market === v2, "Expected a legacy fixture.");
+    const db = makeStore(), snapshot = position(), createdAt = state.time;
+    const id = randomBytes(24).toString("hex"), validUntil = createdAt + 90;
+    const challenge: Challenge = { version: 1, id, validUntil, nonce: randomBytes(32).toString("base64url"), snapshot };
+    const challengeHash = digest(requestMessage(origin, challenge, limits));
+    const { cookie, ownerHash } = newSession(db.sessionKey, origin, borrower, id, challengeHash, validUntil, createdAt);
+    const { ledger, asOf, dRate, debt } = snapshot;
+    return {
+      challenge, cookie: cookie.split(";")[0],
+      seed: () => db.create({ version: 1, id, createdAt, snapshot, limits, ...validateLimits(snapshot, limits, createdAt),
+        checked: { ledger, asOf, dRate, debt }, ownerHash, challengeHash }),
+    };
+  }
   function advance(n = 6) {
     state.time += n;
     state.input.asOf += n;
@@ -136,5 +155,5 @@ export function marketFixture(directory: string, scenario: Scenario, market: Ble
       "x-unborrow-borrower": borrower, ...(cookie ? { cookie } : {}),
     }, body: body && JSON.stringify(body) });
   }
-  return { origin, net, api, makeApi, makeStore, state, borrower, dealers, req, advance, position };
+  return { origin, net, api, makeApi, makeStore, state, borrower, dealers, req, advance, position, legacyRequest };
 }

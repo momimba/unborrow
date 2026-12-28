@@ -125,7 +125,7 @@ test("complete two-dealer XDR close, exact approval, immediate private summary, 
   // Deliberately choose second in rank. The desk cannot pick a hardcoded winner.
   const selected = await f.select(c, 1);
   assert.equal(selected.request.selection.terms.dealer, f.dealers[0]);
-  assert.equal(selected.request.selection.gross, "2751000");
+  assert.equal(selected.request.selection.gross, "2751004");
   assert.equal(f.state.writes, 4);
   const close = await f.close(selected);
   const tx = new Transaction(close.envelope, NETWORK);
@@ -156,9 +156,9 @@ test("complete two-dealer XDR close, exact approval, immediate private summary, 
   assert.equal(result.payout, "3312345678");
   assert.equal(result.residualDebt, "0");
   assert.equal(result.residualShares, "0");
-  assert.equal(result.networkFee.debitStroops, "2751000");
+  assert.equal(result.networkFee.debitStroops, "2751004");
   assert.equal(result.networkFee.refundStroops, "5000");
-  assert.equal(result.fee, "2746000");
+  assert.equal(result.fee, "2746004");
   assert.equal(BigInt(result.debtSpent) + BigInt(result.refund), BigInt(terms.repaymentCap));
   assert(BigInt(result.refund) > 0n);
   assert.throws(() => decodeReceipt(f.state.saved, undefined, [f.dealers[0]]));
@@ -440,7 +440,8 @@ test("funded signed offers above either private ceiling are accepted identically
   }
   f.advance();
   const c = await f.compare();
-  assert(c.offers.every(o => o.outcome === "over budget"));
+  // V2.1 cannot build a review if the mandatory CPU reserve exceeds the fee limit.
+  assert.deepEqual(c.offers.map(o => o.outcome), ["unavailable", "unavailable"]);
   for (const o of c.offers) await status(f.owner("select", { revision: c.revision, hash: o.hash }), 409);
   f.state.fee = 1500000;
   const reduced = await f.compare();
@@ -689,7 +690,7 @@ test("accrual, strict refund headroom, TTL, wallet, permission, market pins and 
   const submit = () => f.respond(a);
   for (const change of [{ spendable: null }, { spendable: "1320500018" }, { permitted: false }])
     await reset(account, change, submit);
-  for (const change of [{ status: 1 }, { inLiquidation: true }, { signerAllowed: false }, { walletUsdc: null },
+  for (const change of [{ status: 0 }, { inLiquidation: true }, { signerAllowed: false }, { walletUsdc: null },
     { hasUsdcBalance: true, walletUsdc: 1n }, { ledger: input.ledger - 1 }, { walletXlm: 0n },
     { liveUntil: input.ledger + 5 }, { debtShares: input.debtShares - 1n }, { collateralShares: input.collateralShares - 1n },
     { positionHash: "e".repeat(64) }, { poolXlm: 100n }, { baseFee: 2000 },
@@ -729,16 +730,17 @@ test("resource fee drift before and after the wallet consumes one reserve withou
   const { comparison } = await f.compete();
   const selected = await f.select(comparison);
   const { gross, txHash } = selected.request.selection;
-  assert.equal(gross, "2751000");
+  assert.equal(gross, "2751004");
   assert.equal(comparison.offers[0].gross, gross);
   const before = f.state.enforces;
   f.state.fee += 1;
   const close = await f.close(selected);
   assert.equal(f.state.enforces, before + 1);
   assert.equal(close.txHash, txHash);
-  f.state.fee = 2750000;
+  f.state.fee = 2750004;
   const { request } = await ok(f.owner("submit", close));
-  assert.equal(f.state.enforces, before + 2);
+  // V2.1 also repeats the preflight after claiming the pending request.
+  assert.equal(f.state.enforces, before + 3);
   assert.equal(f.state.envelope.toXdr(), close.envelope);
   assert.equal(request.settlement.txHash, txHash);
   assert.equal(f.state.sends, 1);
@@ -750,7 +752,7 @@ test("one stroop beyond the reviewed resource fee at submit blocks the mock send
   const selected = await f.select(comparison);
   const close = await f.close(selected);
   const writes = f.state.writes;
-  f.state.fee = 2750001;
+  f.state.fee = 2750005;
   const res = await f.owner("submit", close);
   assert.equal(res.status, 409);
   assert.match((await res.json()).error, /original transaction hash.*Don’t sign or submit again/);
@@ -786,7 +788,7 @@ test("gross debit, resource, source-sequence, signer, signed body, owner and pos
   const funding = f.state.accounts[winner];
   const failures = [
     [funding, "spendable", "0"], [funding, "permitted", false], [f.state, "enabled", false],
-    [f.state, "sequence", "55556"], [f.state, "instructions", 500001], [f.state, "fee", 2750001],
+    [f.state, "sequence", "55556"], [f.state, "instructions", 510001], [f.state, "fee", 2750005],
     [f.state.input, "positionHash", "b".repeat(64)], [f.state.input, "signerAllowed", false],
     [f.state.input, "walletXlm", 2000000n], [f.state.input, "hasUsdcBalance", true],
     [f.state, "spentElsewhere", true], [f.state.input, "liveUntil", f.state.input.ledger + 1],
@@ -797,10 +799,10 @@ test("gross debit, resource, source-sequence, signer, signed body, owner and pos
     await status(submit(), 409);
     object[key] = old;
   }
-  f.state.fee = 2750001;
+  f.state.fee = 2750005;
   await status(f.owner("signing", { attempt, txHash }), 409);
   const newReview = (await ok(f.owner("reprice", { attempt, txHash }))).request;
-  assert.equal(newReview.selection.gross, "3026002");
+  assert.equal(newReview.selection.gross, "3026009");
   assert.equal(newReview.selection.id, attempt);
   assert.notEqual(newReview.selection.txHash, txHash);
   await status(submit(), 409);

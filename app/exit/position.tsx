@@ -5,8 +5,7 @@ import { Amount, CompactFigures, Digits } from "../figures";
 import { DeskIcon } from "../desk-workspace";
 import { Coin } from "../icons";
 import { Help } from "../primitives";
-import { Picker } from "./expiry";
-import { DebtShares, MarketDetails, marketLabel, ProtocolBadge, ShareDetails, When } from "./shared";
+import { DebtShares, MarketDetails, marketLabel, ShareDetails, When } from "./shared";
 import styles from "./exit.module.css";
 
 export function Intro({ dealer = false }: { dealer?: boolean }) {
@@ -96,11 +95,9 @@ function Loan({ p, withdrawal, dealerFunded }: {
   </>;
 }
 
-export function Observation({ view, loans, choosePool, refresh, busy, inspect, inspected, stale }: {
-  loans: Inspection[]; choosePool: (guard: string) => void;
+export function Observation({ view, refresh, busy, inspect, inspected, stale }: {
   view: Inspection; refresh: () => void; busy: boolean; inspect?: () => void; inspected: boolean; stale: boolean;
 }) {
-  const positions = loans.flatMap(loan => loan.position ? [loan.position] : []);
   return <>
     <div className="spread">
       <h3>{inspected ? "Public position" : "Your position"}</h3>
@@ -109,11 +106,7 @@ export function Observation({ view, loans, choosePool, refresh, busy, inspect, i
       </button>}
     </div>
     <div className={styles.market}>
-      {view.position && (positions.length > 1 ?
-        <Picker compact label="Blend pool" disabled={busy}
-          options={positions.map(p => marketLabel(p.name))}
-          selected={positions.findIndex(p => p.guard === view.position?.guard)} change={i => choosePool(positions[i].guard)} /> :
-        <ProtocolBadge name={view.position.name} />)}
+      {view.position && <span className={styles.protocol}>{marketLabel(view.position.name)}</span>}
       {inspected && <span className={styles.shortAddress}>
         <code>{view.borrower.slice(0, 4)}…{view.borrower.slice(-4)}</code>
         <Copy label="Copy inspected address" value={view.borrower} variant="icon" />

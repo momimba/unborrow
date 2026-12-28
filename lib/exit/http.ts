@@ -10,7 +10,7 @@ import { dealerAction } from "./dealer.ts";
 import { testnet, type MarketNetwork } from "./network.ts";
 import { ownerAction } from "./settlement.ts";
 import { checkReview, COMMIT_GRACE_SECONDS, MIN_REMAINING, REVIEW_SECONDS, validateLimits } from "./limits.ts";
-import { marketFor, markets, requestMarket, type BlendMarket } from "./market.ts";
+import { marketFor, matchesPublicInspection, publicRfqMarket, requestMarket, type BlendMarket } from "./market.ts";
 import { requestId } from "./message.ts";
 import { forDealer, forOwner, requestStore, statusOf, type ExitRecord } from "./store.ts";
 import type { Challenge, Limits, Position, Review } from "./types.ts";
@@ -106,10 +106,11 @@ export function exitHandlers({ inspect, store, now, signer = activeSigner, net =
     }
   }
 
-  async function eligible(borrower: string, market: BlendMarket) {
+  async function eligibleForNewRequest(borrower: string, market: BlendMarket) {
+    // Check both the initial review and any challenge signed before the change.
+    if (market !== publicRfqMarket) throw new Rejection(409, "New requests are only available for Blend V2.1.");
     const view = await inspect(borrower, false, market);
-    if (view.state !== "eligible" || !view.position || view.position.borrower !== borrower ||
-      requestMarket(view.position) !== market || view.position.poolStatus !== market.allowedStatus)
+    if (view.state !== "eligible" || !view.position || !matchesPublicInspection(view, borrower))
       throw new Rejection(409, "This position is no longer verified as eligible. Refresh and review it.");
     return view.position;
   }
@@ -119,17 +120,9 @@ export function exitHandlers({ inspect, store, now, signer = activeSigner, net =
       limit(request, "position", 24);
       exact(body, ["borrower"]);
       const who = borrowerOf(body.borrower);
-      const views = await Promise.all(markets.map(m => inspect(who, true, m)));
-      const loans = views.filter((view, i) => {
-        if (!view.position) return false;
-        const market = markets[i];
-        check(view.borrower === who && view.position.borrower === who && requestMarket(view.position) === market &&
-          (view.state !== "eligible" || view.position.poolStatus === market.allowedStatus), "Wrong position.");
-        return true;
-      });
-      const first = loans.find(v => v.state === "eligible") ?? loans[0] ??
-        views.find(v => v.state !== "no-debt") ?? views[0];
-      return json(loans.length > 1 ? { ...first, alternatives: loans.filter(v => v !== first) } : first);
+      const view = await inspect(who, true, publicRfqMarket);
+      check(matchesPublicInspection(view, who), "Wrong position.");
+      return json(view);
     });
   }
 
@@ -232,7 +225,7 @@ export function exitHandlers({ inspect, store, now, signer = activeSigner, net =
         let market: BlendMarket;
         try { market = marketFor(review.network, review.guard); } catch { throw invalid(); }
         if (!Number.isSafeInteger(review.asOf) || now() - review.asOf > REVIEW_SECONDS) throw conflict();
-        const snapshot = await eligible(borrower, market);
+        const snapshot = await eligibleForNewRequest(borrower, market);
         checkTerms(review, snapshot, limits, now());
         const db = await store(true);
         check(db, "Could not initialize request storage.");
@@ -270,7 +263,7 @@ export function exitHandlers({ inspect, store, now, signer = activeSigner, net =
         // the prompt. Any competing create is still fenced by create-only CAS.
         const market = requestMarket(snapshot);
         if (snapshot.poolStatus !== market.allowedStatus) throw conflict();
-        const current = await eligible(borrower, market);
+        const current = await eligibleForNewRequest(borrower, market);
         const createdAt = now();
         if (createdAt >= challenge.validUntil || createdAt >= s.until) throw denied();
         const bounds = validateLimits(snapshot, limits, createdAt);

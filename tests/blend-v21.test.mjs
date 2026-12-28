@@ -13,6 +13,7 @@ const { v2, v21, markets, marketFor } = await import("../lib/exit/market.ts");
 const { checkTerms, NETWORK } = await import("../lib/terms.ts");
 const { checkOpenForSigning, quoteState } = await import("../lib/chain.ts");
 const { actionMessage, requestMessage } = await import("../lib/exit/message.ts");
+const { receipt } = await import("../lib/receipts.ts");
 const { verifyDraft, verifySigned } = await import("../lib/auth.ts");
 const { decodeReceipt, decodeRecordedClose } = await import("../lib/proof.ts");
 const { reviewOf } = await import("../lib/exit/limits.ts");
@@ -39,8 +40,10 @@ function desk(t, market) {
     api.owner(req({ action: "challenge", review: snapshot, limits }, cookie));
   async function approve(prior = "", snapshot = review) {
     const response = await challenge(prior, snapshot);
-    const cookie = response.headers.get("set-cookie").split(";")[0];
     const { challenge: issued } = await ok(response);
+    return signed(issued, response.headers.get("set-cookie").split(";")[0]);
+  }
+  function signed(issued, cookie) {
     const message = requestMessage(f.origin, issued, limits);
     assert(message.includes(market.guard));
     const signature = Buffer.from(keys.owner.signMessage(message)).toString("base64");
@@ -53,13 +56,91 @@ function desk(t, market) {
       respond: (action, data = {}) => api.dealer(req({ action, dealer, ...data }, "", "/api/dealer/" + id), id),
     };
   }
-  return { ...f, keys, challenge, approve };
+  function legacy() {
+    const { challenge, cookie, seed } = f.legacyRequest(limits);
+    return { ...signed(challenge, cookie), seed };
+  }
+  return { ...f, keys, challenge, approve, legacy };
 }
+
+test("public RFQs discover and create only Blend V2.1 when both loans exist", async t => {
+  const f = desk(t, v21);
+  f.state.alternative = { ...f.state.input, market: v2, status: v2.allowedStatus };
+  const view = await ok(f.api.discover(f.req({ borrower: f.borrower })));
+  assert.equal(view.position.guard, v21.guard);
+  assert.equal(view.alternatives, undefined);
+  const approved = await f.approve();
+  const { request } = await ok(approved.create(), 201);
+  assert.equal(request.guard, v21.guard);
+  assert.equal(request.pool, v21.pool);
+  assert.equal(f.state.writes, 1);
+});
+
+test("a V2-only address has no public RFQ position or fallback", async t => {
+  const f = desk(t, v2);
+  const view = await ok(f.api.discover(f.req({ borrower: f.borrower })));
+  assert.equal(view.state, "no-debt");
+  assert.equal(view.position, undefined);
+  assert.equal(view.alternatives, undefined);
+});
+
+test("new V2 challenges and previously signed V2 creates are rejected without writes", async t => {
+  const f = desk(t, v2);
+  const prior = f.legacy();
+  for (const response of [await f.challenge(), await prior.create()]) {
+    const result = await ok(response, 409);
+    assert.match(result.error, /Blend V2\.1/);
+    assert(!response.headers.has("set-cookie"));
+  }
+  assert.equal(f.state.attempts, 0);
+  assert.equal(await f.makeStore().read(prior.id), undefined);
+});
+
+test("stored V2 requests retain owner and dealer views, session recovery and cancellation", async t => {
+  const f = desk(t, v2);
+  const prior = f.legacy();
+  assert(await prior.seed());
+  const { id } = prior, signer = f.borrower;
+  assert.equal((await ok(prior.read())).request.guard, v2.guard);
+  const dealer = () => f.api.dealer(f.req(undefined, "", "/api/dealer/" + id), id);
+  assert.equal((await ok(dealer())).pool, v2.pool);
+  const response = await f.api.owner(f.req({ action: "recoveryChallenge", id, signer }));
+  const { ticket } = await ok(response);
+  assert.equal(ticket.guard, undefined);
+  const signature = Buffer.from(f.keys.owner.signMessage(actionMessage(f.origin, ticket))).toString("base64");
+  const restored = await f.makeApi().owner(f.req({ action: "recover", id, signer, ticket, signature },
+    response.headers.get("set-cookie").split(";")[0]));
+  assert.equal((await ok(restored)).request.id, id);
+  await ok(prior.read(), 403);
+  const cookie = restored.headers.get("set-cookie").split(";")[0];
+  f.state.alternative = { ...f.state.input, market: v21, status: v21.allowedStatus };
+  const view = await ok(f.api.discover(f.req({ borrower: signer })));
+  const review = reviewOf(view.position);
+  const blocked = await f.challenge(cookie, review);
+  await ok(blocked, 409);
+  assert(!blocked.headers.has("set-cookie"));
+  const { request } = await ok(f.api.owner(f.req({ action: "cancel", id, borrower: signer }, cookie)));
+  assert.equal(request.status, "cancelled");
+  assert.equal((await ok(dealer())).status, "cancelled");
+  assert.equal((await ok(f.challenge(cookie, review))).challenge.snapshot.guard, v21.guard);
+  assert.equal(f.state.sends, 0);
+});
+
+test("the historical public V2 receipt still verifies offline", async () => {
+  const saved = await receipt("4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708", true);
+  assert.equal(saved.verificationSource, "saved_archive");
+  assert.equal(saved.terms.guard, v2.guard);
+  assert.equal(saved.terms.pool, v2.pool);
+  assert.equal(saved.residualDebt, "0");
+  assert.equal(saved.residualShares, "0");
+});
 
 async function reviewed(t, market, blockedInput) {
   const f = desk(t, market);
-  const { id, cookie, signature, read, create, owner, respond } = await f.approve();
-  await ok(create(), 201);
+  const approval = market === v2 ? f.legacy() : await f.approve();
+  if (market === v2) assert(await approval.seed());
+  else await ok(approval.create(), 201);
+  const { id, cookie, signature, read, owner, respond } = approval;
   const { ticket } = await ok(respond("declineChallenge"));
   assert(actionMessage(f.origin, ticket).includes("Guard " + market.guard));
   const draft = await ok(respond("preview", { payout: "3200000001" }));
@@ -178,7 +259,7 @@ for (const market of [v2, v21]) {
     assert.equal(state.sends, 0);
   });
 
-  test(market.name + " rechecks the exact status at discovery, challenge and creation", async t => {
+  if (market === v21) test(market.name + " rechecks the exact status at discovery, challenge and creation", async t => {
     const f = desk(t, market);
     const { create } = await f.approve();
     for (const status of [0, 1, 2, 3, 4, 5, 6, 99]) {
@@ -211,7 +292,7 @@ for (const market of [v2, v21]) {
     assert.equal(f.state.saves, 1);
   });
 
-  test(market.name + " restores a refusal and requires a fresh eligible, independently signed RFQ", async t => {
+  test(market.name + " restores a refusal without authorizing a replacement RFQ", async t => {
     const f = await reviewed(t, market);
     f.state.loseReply = true;
     f.state.beforeSwap = () => { f.state.enabled = false; };
@@ -222,8 +303,13 @@ for (const market of [v2, v21]) {
     assert.equal(request.status, "rejected");
     assert.equal(request.rejection, "submission_disabled");
     assert.equal(request.selection.txHash, f.attempt.txHash);
+    if (market === v2) {
+      await ok(f.challenge(f.cookie, reviewOf(f.position())), 409);
+      assert.equal((await ok(f.read())).request.status, "rejected");
+      return;
+    }
     const review = reviewOf(f.position());
-    f.state.input.status = market === v2 ? 1 : 3;
+    f.state.input.status = 3;
     const blocked = await f.challenge(f.cookie, review);
     await ok(blocked, 409);
     assert(!blocked.headers.has("set-cookie"));
@@ -306,7 +392,10 @@ for (const market of [v2, v21]) test(market.name + " unknown delivery blocks a n
   const { request } = await ok(f.submit());
   assert.equal(request.status, "pending");
   assert.equal(f.state.sends, 1);
-  const blocked = await f.challenge(f.cookie, reviewOf(f.position()));
+  if (market === v2) f.state.alternative = { ...f.state.input, market: v21, status: v21.allowedStatus };
+  const view = await ok(f.api.discover(f.req({ borrower: f.borrower })));
+  assert.equal(view.position.guard, v21.guard);
+  const blocked = await f.challenge(f.cookie, reviewOf(view.position));
   await ok(blocked, 409);
   assert(!blocked.headers.has("set-cookie"));
   f.state.input.status = 3;

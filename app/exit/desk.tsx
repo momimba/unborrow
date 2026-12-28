@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { account, check } from "../../lib/terms.ts";
-import { localVM, requestMarket } from "../../lib/exit/market.ts";
+import { localVM, matchesPublicInspection, publicRfqMarket, requestMarket } from "../../lib/exit/market.ts";
 import { checkReview, COMMIT_GRACE_SECONDS, REVIEW_SECONDS, reviewOf, validateLimits } from "../../lib/exit/limits.ts";
 import { requestId } from "../../lib/exit/message.ts";
-import type { Challenge, Discovery, Inspection, Limits, OwnerRequest, Position } from "../../lib/exit/types.ts";
+import type { Challenge, Inspection, Limits, OwnerRequest, Position } from "../../lib/exit/types.ts";
 import { ConnectWallet, useWallet, WalletNotice } from "../wallet-ui";
 import { AddressField, readClipboardText } from "../address-field";
 import { Workspace, type DeskRole } from "../desk-workspace";
@@ -75,7 +75,6 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
   const [invitation, setInvitation] = useState("");
   const [loading, setLoading] = useState(!!who);
   const [view, setView] = useState<Inspection>();
-  const [loans, setLoans] = useState<Inspection[]>([]);
   const [request, setRequest] = useState<OwnerRequest>();
   const [ownerRevision, setOwnerRevision] = useState(0);
   const [values, setValues] = useState(emptyForm);
@@ -144,27 +143,13 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
         pendingUntil.current = 0;
       }
       setRequest(undefined);
-      const { alternatives = [], ...primary } = await fetchJson<Discovery>("/api/positions", { borrower: address });
+      const next = await fetchJson<Inspection>("/api/positions", { borrower: address });
       if (revision.current !== current) return;
-      const choices = [primary, ...alternatives];
-      const guards = new Set<string>();
-      for (const item of choices) {
-        const p = item.position;
-        check(item.borrower === address && (p || choices.length === 1), "Wrong position.");
-        if (!p) continue;
-        const market = requestMarket(p);
-        check(p.borrower === address && !guards.has(p.guard) &&
-          (item.state !== "eligible" || p.poolStatus === market.allowedStatus), "Wrong market.");
-        guards.add(p.guard);
-      }
-      const previous = view?.borrower === address ? view.position?.guard : undefined;
-      const next = choices.find(item => item.position?.guard === previous) ?? primary;
-      if (next.position?.guard !== previous) setValues(emptyForm);
-      setLoans(choices);
+      check(matchesPublicInspection(next, address), "Wrong position.");
+      if (view?.borrower !== address || view.position?.guard !== next.position?.guard) setValues(emptyForm);
       setView(next);
     } catch {
       if (revision.current === current) {
-        setLoans([]);
         setUncertain(recover);
         setView({ state: "unavailable", borrower: address, reason: "Couldn’t load the latest data. Try again." });
       }
@@ -192,15 +177,6 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
     return () => { active = false; };
   }, [borrower, who]);
 
-  function choosePool(guard: string) {
-    const next = loans.find(item => item.position?.guard === guard);
-    if (!next || busy || uncertain || next === view) return;
-    revision.current++;
-    wallet.clear();
-    setValues(emptyForm);
-    setView(next);
-  }
-
   function lookup() {
     revision.current++;
     returnToDesk.current = true;
@@ -208,14 +184,14 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
     setRequest(undefined);
     setView(undefined);
     setAddress("");
-    setLoans([]);
     setValues(emptyForm);
     setReadOnly(true);
     setUncertain(false);
   }
 
   async function save(p: Position, limits: Limits) {
-    check(!readOnly && p.borrower === who && !stale, "Refresh your connected position.");
+    check(!readOnly && p.borrower === who && !stale && requestMarket(p) === publicRfqMarket,
+      "Refresh your connected position.");
     const signer = wallet.signing();
     const current = revision.current;
     const review = reviewOf(p);
@@ -302,7 +278,7 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
     return <div className={styles.stack}>
       <h3>{stale ? blocked.stale : view.state === "eligible" ? "Read-only position" : blocked[view.state]}</h3>
       <p>{stale ? "Refresh to see current amounts." : view.reason || (view.state === "no-debt" ?
-        "This address has no open debt in the lending pool." : "Eligible for an exit request. Only the borrower can set limits.")}</p>
+        "This address has no open debt in Blend V2.1." : "Eligible for an exit request. Only the borrower can set limits.")}</p>
       {readOnly && !who && view.state === "eligible" && <ConnectWallet busy={busy} focusAfter="desk-title" />}
       {readOnly && who && <button className="button primary wide" disabled={busy}
         onClick={() => load(who, false, true)}>Use connected wallet</button>}
@@ -322,7 +298,7 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
           <p role="status">Checking position</p>
           <div className={styles.placeholder} aria-hidden="true" />
         </> : role === "dealer" ? <Intro dealer /> : request ? <OwnerSnapshot request={request} /> : view ?
-          <Observation view={view} loans={loans} choosePool={choosePool} refresh={() => load(view.borrower, readOnly)} busy={busy || uncertain}
+          <Observation view={view} refresh={() => load(view.borrower, readOnly)} busy={busy || uncertain}
             inspect={uncertain ? undefined : lookup} inspected={readOnly && view.borrower !== who} stale={stale} /> : <Intro />}
         {role === "borrower" && who && view && !request && !readOnly &&
           <RecoverFromLink disabled={busy} restored={owner => {

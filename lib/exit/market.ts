@@ -1,5 +1,5 @@
 import { Asset, Networks } from "@stellar/stellar-sdk";
-import type { Market } from "./types.ts";
+import type { Inspection, Market } from "./types.ts";
 
 export const NETWORK = Networks.TESTNET;
 export const POOL = "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF";
@@ -45,6 +45,8 @@ export type BlendMarket = typeof v2 | typeof v21;
 export const localVM = process.env.NEXT_PUBLIC_UNBORROW_VM === "1" && process.env.NODE_ENV !== "production" &&
   (typeof window === "undefined" ? !process.env.VERCEL : ["localhost", "127.0.0.1"].includes(window.location.hostname));
 export const markets: readonly BlendMarket[] = Object.freeze([v2, v21]);
+// Existing requests and receipts still resolve against both pinned deployments.
+export const publicRfqMarket = v21;
 
 export function marketFor(network: unknown, guard: unknown): BlendMarket {
   const market = markets.find(m => network === m.network && guard === m.guard);
@@ -64,4 +66,10 @@ export function requestMarket(p: Market, reason = "Unrecognized request.") {
     throw new Error(reason);
   }
   return m;
+}
+
+export function matchesPublicInspection(view: Inspection, borrower: string) {
+  const p = view.position;
+  return view.borrower === borrower && (!p || (p.borrower === borrower && requestMarket(p) === publicRfqMarket)) &&
+    (view.state !== "eligible" || p?.poolStatus === publicRfqMarket.allowedStatus);
 }

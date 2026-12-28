@@ -23,7 +23,6 @@ export type Inspection = {
   reason?: string; ledger?: number; asOf?: number; poolStatus?: number;
   position?: Position; withdrawal?: Withdrawal;
 };
-export type Discovery = Inspection & { alternatives?: Inspection[] };
 export type Limits = {
   maxPayout: string; repaymentCap: string; maxFee: string; expiresAt: number;
 };
