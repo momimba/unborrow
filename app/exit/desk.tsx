@@ -32,6 +32,7 @@ function Lookup({ busy, who, address, setAddress, inspect, back }: {
   const [pasteError, setPasteError] = useState("");
   let invalid = false;
   try { if (address) account(address); } catch { invalid = true; }
+  const hasError = invalid || !!pasteError;
   async function paste() {
     const text = await readClipboardText();
     try {
@@ -55,12 +56,11 @@ function Lookup({ busy, who, address, setAddress, inspect, back }: {
       if (!invalid && address && !busy) inspect(address);
     }}>
       <AddressField id="public-address" label="Public address" value={address} disabled={busy}
-        invalid={invalid || !!pasteError} describedBy="address-hint" paste={paste}
+        invalid={hasError} describedBy={hasError ? "address-hint" : undefined} paste={paste}
         change={value => { setPasteError(""); setAddress(value); }} />
       <div className={styles.inspect}>
-        {invalid || pasteError ? <p id="address-hint" role="alert" className={styles.error}>
-          {pasteError || "Enter a valid public Stellar G address."}</p> :
-          <p id="address-hint">Read-only access</p>}
+        {hasError && <p id="address-hint" role="alert" className={styles.error}>
+          {pasteError || "Enter a valid public Stellar G address."}</p>}
         <button className="button secondary" type="submit" disabled={!address || invalid || busy}>Inspect</button>
       </div>
     </form>

@@ -182,10 +182,16 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
         await checkLayout(page, "Borrower entry");
         const inspect = page.getByRole("button", { name: "Inspect", exact: true });
         const field = page.getByLabel("Public address", { exact: true });
+        await expect(desk(page)).not.toContainText("Read-only access");
+        await expect(field).not.toHaveAttribute("aria-describedby");
+        await expect(inspect).toBeDisabled();
         await field.fill("G…");
         await expect(inspect).toBeDisabled();
         await expect(field).toHaveAttribute("aria-invalid", "true");
+        await expect(field).toHaveAccessibleDescription("Enter a valid public Stellar G address.");
         await field.fill(f.borrower);
+        await expect(field).not.toHaveAttribute("aria-describedby");
+        await expect(inspect).toBeEnabled();
         await inspect.click();
         await expect(desk(page).getByText("Read-only position")).toBeVisible();
         await expect(desk(page).getByRole("heading", { name: "Quote Desk" })).toBeFocused();

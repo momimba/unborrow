@@ -84,8 +84,8 @@ dialog.recovery h2 { font-size: 23px; margin-bottom: 22px; }
 .lookup > h3 { margin-bottom: 20px; }
 .lookup > :global(.button) { margin-top: 12px; }
 .publicLookup { border-top: 1px solid var(--line); padding-top: 22px; }
-.inspect { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
-.inspect :global(.button) { min-height: 44px; padding: 8px 20px; font-size: 16px; font-weight: 500; }
+.inspect { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.inspect :global(.button) { margin-inline-start: auto; min-height: 44px; padding: 8px 20px; font-size: 16px; font-weight: 500; }
 .panel {
   padding: clamp(22px, 2.2vw, 32px);
   font-size: 16px; overflow-wrap: anywhere;
