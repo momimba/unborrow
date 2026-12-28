@@ -55,7 +55,7 @@ Staging involves intermediate steps and price exposure; flash loans can be atomi
 
 ![Sandbox comparing two demo dealer offers, with Dealer B selected and zero simulated remaining debt](docs/assets/sandbox-demo.png)
 
-*Simulated comparison: Dealer B uses the recorded 250.1234567 XLM payout from [Blend V2 Legacy, L6351607](https://unborrow.vercel.app/receipt/cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df?source=saved_archive). Dealer A is an illustrative alternative. [Signed transaction on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df).*
+*Simulated comparison of two recorded, signed dealer offers from [Blend V2.1 RFQ 15, L6484338](https://unborrow.vercel.app/receipt/1c7d64c16926b40926ec94e62b0488f967276efa250d7da4f9553c2783828134?source=saved_archive). Dealer B's winning offer settled on Testnet; the Sandbox sends no transactions. [Signed transaction on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/1c7d64c16926b40926ec94e62b0488f967276efa250d7da4f9553c2783828134).*
 
 Live Testnet requires borrower XLM for fees and dealer USDC; quotes are manual. [Wallet and settlement requirements](DEPLOYMENT.md#authorization-and-settlement). [Dealer economics](docs/market-fit.md#bilateral-economics-and-limitations).
 
