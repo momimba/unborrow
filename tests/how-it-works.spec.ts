@@ -6,7 +6,7 @@ import { checkLayout } from "./check-layout";
 const transaction = "https://stellar.expert/explorer/testnet/tx/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930";
 const opening = ["285 XLM", "100.0000003 USDC", "0 USDC"];
 const final = ["100.0000009 USDC", "250.1234567 XLM", "0 USDC", "34.8765433 XLM"];
-const rfqLink = "/receipt/ad5f8a27b491e7f57be2982df263696c842fc1f3abddfe50cd807e3e632a2914?source=saved_archive";
+const rfqLink = "/receipt/e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f?source=saved_archive";
 const payouts = ["252.1234567 XLM", "250.1234567 XLM"];
 
 async function geometry(dialog: Locator) {
@@ -62,7 +62,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800],
         const withdraw = dialog.getByRole("button", { name: "Replay withdrawal" });
         await trigger.click();
         await expect(dialog.getByRole("tab", { name: "Demo dealers" })).toHaveAttribute("aria-selected", "true");
-        await expect(dialog.getByRole("region", { name: "Recorded Sandbox settlement on Testnet" })).toBeVisible();
+        await expect(dialog.getByRole("region", { name: "Recorded V2.1 settlement on Testnet" })).toBeVisible();
         await expect(dialog.getByText("Sandbox · Testnet replay")).toHaveCount(0);
         await expect(dialog.getByRole("link", { name: "View receipt" })).toHaveAttribute("href", rfqLink);
         const offers = dialog.getByRole("group", { name: "Dealer payout quotes" });
@@ -72,8 +72,8 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800],
         await expect(caption).toBeVisible();
         await expect(caption.locator("svg")).toHaveCount(0);
         await expect(offers.locator('svg.coin image[href="/brands/xlm.png"]')).toHaveCount(2);
-        await expect(amounts).toHaveText([...payouts, "100.0000098 USDC", "285.0003470 XLM"]);
-        await expect(dialog.locator("dl dd").last()).toHaveText("906,368,177");
+        await expect(amounts).toHaveText([...payouts, "100.0000398 USDC", "285.0010938 XLM"]);
+        await expect(dialog.locator("dl dd").last()).toHaveText("968,340,806");
         await dialog.evaluate(el => Promise.allSettled(el.getAnimations({ subtree: true }).map(a => a.finished)));
         const first = await geometry(dialog);
         const quoteBoxes = () => offers.locator(":scope > div, :scope > div > span, .digits, .coin")
@@ -99,7 +99,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800],
         const pulse = flow.locator("path[pathLength]");
         const branch = await flow.locator(":scope > svg > path").nth(1).getAttribute("d");
         for (const [phase, label, amount, action] of [
-          ["repayment", "B repays pool", "100.0000098 USDC", "Show payout"],
+          ["repayment", "B repays pool", "100.0000398 USDC", "Show payout"],
           ["payout", "B receives", "250.1234567 XLM", "Show result"],
         ]) {
           await expect(dialog.locator('[data-stage="transfer"]')).toHaveAttribute("data-phase", phase);
@@ -126,11 +126,11 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800],
         await expect(dialog.locator("dl")).toHaveCount(1);
         await expect(dialog.locator("dl dt")).toHaveText(["Residual debt", "Remaining collateral", "Debt shares"]);
         await expect(dialog.locator("dl dd").last()).toHaveText("0");
-        await expect(amounts).toHaveText([...payouts, "100.0000098 USDC", "0 USDC", "34.8768900 XLM"]);
+        await expect(amounts).toHaveText([...payouts, "100.0000398 USDC", "0 USDC", "34.8776371 XLM"]);
         await checkAmounts(page);
         expect(await geometry(dialog)).toEqual(first);
         await dialog.getByRole("button", { name: "Start over" }).click();
-        await expect(amounts).toHaveText([...payouts, "100.0000098 USDC", "285.0003470 XLM"]);
+        await expect(amounts).toHaveText([...payouts, "100.0000398 USDC", "285.0010938 XLM"]);
         await dialog.getByRole("tab", { name: "On Ice" }).click();
         await expect(dialog.getByText("Recorded example")).toHaveCount(0);
         await expect(dialog.getByRole("region", { name: "Recorded On Ice position" })).toBeVisible();

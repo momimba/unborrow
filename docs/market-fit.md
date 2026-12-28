@@ -73,7 +73,7 @@ The [sensitivity analysis](market-fit/sensitivity.md) varies price, fees, fundin
 
 ### What the Testnet evidence covers
 
-The [18 controlled closes](../DEPLOYMENT.md#receipt-registry) comprise 16 V2, one isolated On Ice and one V2.1. In the [25 December public RFQ](../DEPLOYMENT.md#public-marketplace-rfq) the borrower compared two offers. The archive verifies the winning signed close. The losing authorization is unavailable.
+The [15 new Blend V2.1 RFQs](evidence/rfq-v21.json) each had two executable offers from controlled dealers. All 15 settled with zero debt. The [receipts](../DEPLOYMENT.md#receipt-registry) verify the winning transactions. The competing prices are test inputs.
 
 The [public Testnet desk](../DEPLOYMENT.md#authorization-and-settlement) accepts eligible, self-funded wallets on its pinned active pools. Sandbox uses demo offers and sends no transactions. Automatic funding is disabled.
 

@@ -19,7 +19,7 @@ export async function checkAmounts(page: Page) {
     const src = ticker === "USDC" ? "/brands/usdc.png" : ticker === "XLM" ? "/brands/xlm.png" : null;
     const primary = n.closest('dl[data-primary], dl[aria-label="Position snapshot"], dl[aria-label="Loan position"], ' +
       'dl[aria-label="Settlement summary"], [aria-label="Dealer offers"], [aria-label="Rehearsal result"], ' +
-      '[aria-label="Recorded On Ice position"], [aria-label="Recorded Sandbox settlement on Testnet"], [aria-labelledby="ice-title"]');
+      '[aria-label="Recorded On Ice position"], [aria-label="Recorded V2.1 settlement on Testnet"], [aria-labelledby="ice-title"]');
     if (!src || !primary || n.closest(".fold, details, table")) {
       return n.querySelector(".coin") || !n.querySelector(":scope > .digits + .asset");
     }

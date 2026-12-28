@@ -127,7 +127,7 @@ test("stored V2 requests retain owner and dealer views, session recovery and can
 });
 
 test("the historical public V2 receipt still verifies offline", async () => {
-  const saved = await receipt("4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708", true);
+  const saved = await receipt("cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df", true);
   assert.equal(saved.verificationSource, "saved_archive");
   assert.equal(saved.terms.guard, v2.guard);
   assert.equal(saved.terms.pool, v2.pool);

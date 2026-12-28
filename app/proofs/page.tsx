@@ -1,8 +1,7 @@
 import Link from "next/link";
 import ice from "../../evidence/on-ice-rehearsal.json";
 import guard from "../../records/guard-checks.json";
-import v21 from "../../records/receipts/blend-v21-6425671.json";
-import rfq from "../../records/receipts/full-orbit-6420845.json";
+import legacy from "../../records/receipts/run1-tight.json";
 import { archivedRecord } from "../../lib/archive.ts";
 import { decodeCancellation } from "../../lib/proof.ts";
 import { bundledReceipts } from "../../lib/receipts.ts";
@@ -138,7 +137,7 @@ function ArchivedReceipts() {
         {receipts.map(({ txHash, ledger }) =>
           <Link prefetch={false} key={txHash} href={"/receipt/" + txHash + "?source=saved_archive"}>
             {txHash === ice.testnet.transactions.close.txHash ? "On Ice" :
-              txHash === v21.txHash ? "Blend V2.1" : txHash === rfq.txHash ? "Blend V2 RFQ" : "Blend V2"}
+              txHash === legacy.txHash ? "Blend V2 Legacy" : "Blend V2.1"}
             <code>L{ledger}</code>
           </Link>)}
       </nav>
@@ -148,7 +147,10 @@ function ArchivedReceipts() {
 
 export default function Proofs() {
   return <CompactFigures icons><RecordPage title="Proofs"
-    actions={<Link prefetch={false} href="/proofs/example">Example receipt</Link>}>
+    actions={<>
+      <Link prefetch={false} href="/proofs/example">Example receipt</Link>
+      <a href="https://unborrow.vercel.app/receipt/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae?source=saved_archive">Filmed receipt</a>
+    </>}>
     <div className={styles.overview}>
       <OnIceProof />
       <GuardChecks />

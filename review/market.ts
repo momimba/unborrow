@@ -5,7 +5,7 @@ import { quoteHash } from "../lib/codec.ts";
 import { collateralAfter } from "../lib/collateral.ts";
 import { lastLedger } from "../lib/exit/rules.ts";
 import { check, payoff, RATE, type Terms } from "../lib/terms.ts";
-import { v2 } from "../lib/exit/market.ts";
+import { v21 } from "../lib/exit/market.ts";
 import type { Comparison, Limits, OfferView, OwnerRequest, Position, Selection } from "../lib/exit/types.ts";
 import { archive } from "./archives.json";
 import { dealer, owner, requestId } from "./scenes";
@@ -24,8 +24,8 @@ export function snapshot(address: string, age = 0, updated = false): Position {
   const asOf = now() - age;
   const dRate = updated ? "1104306354581" : "1104305354581";
   return {
-    ...v2, borrower: address, ledger: 6403937 + (updated ? 120 : 0), asOf, priceTime: asOf, liveUntil: 6500000,
-    positionHash: "f".repeat(64), poolStatus: 0, baseFee: "100", collateralShares: "114317209", collateral: "400044844",
+    ...v21, borrower: address, ledger: 6403937 + (updated ? 120 : 0), asOf, priceTime: asOf, liveUntil: 6500000,
+    positionHash: "f".repeat(64), poolStatus: v21.allowedStatus, baseFee: "100", collateralShares: "114317209", collateral: "400044844",
     bRate: "3499428019222", debtShares: "90555900", debt: String(payoff(90555900n, BigInt(dRate))), dRate,
     maxApr: "29500000", cFactor: "9000000", lFactor: "9500000", xlmPrice: "4200000", usdcPrice: "10000000",
     healthFactor: "14365413", headroom: "121564288", payoutRoom: "400044844", walletUsdc: "0", walletXlm: "98543048858",
@@ -55,7 +55,7 @@ function dealerResponse(r: OwnerRequest, data: Action, scene: string) {
   if (!action) {
     const { borrower, ledger, asOf, debtShares, debt, dRate, collateralShares, collateral, bRate, repaymentCap,
       expiresAt, createdAt, version, id, status } = r;
-    return Response.json({ ...v2, borrower, ledger, asOf, debtShares, debt, dRate, collateralShares, collateral,
+    return Response.json({ ...v21, borrower, ledger, asOf, debtShares, debt, dRate, collateralShares, collateral,
       bRate, repaymentCap, expiresAt, createdAt, version, id, status });
   }
   if (!dealer || !dealers.includes(dealer)) return reject("Use a demo dealer.");
@@ -76,13 +76,13 @@ function dealerResponse(r: OwnerRequest, data: Action, scene: string) {
         address: new Address(dealer).toScAddress(), nonce: 19n, signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid(),
       })), rootInvocation: expectedTree(t, "dealer"),
     });
-    const ticket = { purpose: "offer", actor: dealer, id: r.id, validUntil: Math.min(now() + 90, r.expiresAt),
+    const ticket = { purpose: "offer", guard: r.guard, actor: dealer, id: r.id, validUntil: Math.min(now() + 90, r.expiresAt),
       nonce: "x".repeat(43), tag: "z".repeat(43) };
     return Response.json({ funding, ticket, quote: { createdLedger: ledger, id: quoteHash(t), state: "OPEN",
       terms: t, unsignedEntry: unsigned.toXdr("base64") } });
   }
   if (action === "declineChallenge") return Response.json({ ticket: {
-    purpose: "decline", actor: dealer, id: r.id, validUntil: Math.min(now() + 90, r.expiresAt),
+    purpose: "decline", guard: r.guard, actor: dealer, id: r.id, validUntil: Math.min(now() + 90, r.expiresAt),
     nonce: "d".repeat(43), tag: "z".repeat(43),
   } });
   if (action === "offer" && scene === "dealer-unknown") return reject("Local response unavailable.", 503);
@@ -123,12 +123,12 @@ function select(r: OwnerRequest, comparison: Comparison, hash?: string): Selecti
 function archivedResult(): OwnerRequest {
   const { terms: t, collateral: c, ledger, debtSpent: spent, payout, refund, networkFee, txHash, quoteHash: hash } = archive;
   const r: OwnerRequest = {
-    ...v2, id: requestId, version: 1, borrower: t.borrower, debt: spent, repaymentCap: t.cap, asOf: now() - 120,
+    ...v21, id: requestId, version: 1, borrower: t.borrower, debt: spent, repaymentCap: t.cap, asOf: now() - 120,
     ledger: ledger - 12, status: "settled", collateral: String(BigInt(c.sharesBefore) * BigInt(c.bRate) / RATE),
     collateralShares: c.sharesBefore, debtShares: t.debtShares, dRate: archive.rate, bRate: c.bRate,
     maxPayout: "2550000000", maxFee: "10000000", expiresAt: now() - 10, createdAt: now() - 120, retained: c.remaining,
   };
-  const other = { ...t, dealer: dealers[0], payout: "2520000000", nonce: "87496289343823" };
+  const other = { ...t, dealer: dealers[0], payout: "2521234567", nonce: "87496289343823" };
   const offers = [eligible(t, r, networkFee.debitStroops), eligible(other, r, "9679411")];
   check(offers[0].hash === hash && offers[0].retained === c.remaining && archive.residualDebt === "0" &&
     archive.residualShares === "0", "Archive mismatch.");

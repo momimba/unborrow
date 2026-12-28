@@ -18,7 +18,7 @@ The [Stellar Classic bids](snapshot.json) require 4,751.9868421 XLM to buy the p
 
 The dealer-funded premium is **4.0507962 XLM** over staging and **4.0537894 XLM** over self-repayment. At the direct path’s effective rate, `4.0507962 × 566.3476283 / 4751.9868421 ≈ 0.48278 USDC`, about $0.48 or 8.5 bps of debt.
 
-The [fee proxies](method.md#same-loan-same-endpoint) use historical Mainnet charges for the first two routes and the [net L6420845 Testnet fee](../evidence/receipt-6420845.json) for the dealer route. Live offer ranking uses the maximum fee, while this historical comparison estimates the final charge. Run `node docs/market-fit/replay.mjs` from the repository root to reproduce the base case offline.
+The [fee proxies](method.md#same-loan-same-endpoint) use historical Mainnet charges for the first two routes and the [net L6420845 Testnet fee](fee-proxy.json) for the dealer route. Live offer ranking uses the maximum fee, while this historical comparison estimates the final charge. Run `node docs/market-fit/replay.mjs` from the repository root to reproduce the base case offline.
 
 ## Dealer break-even
 

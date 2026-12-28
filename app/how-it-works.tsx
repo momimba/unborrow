@@ -1,15 +1,13 @@
-import rfq from "../records/receipts/rfq.json";
-import { verifySaved } from "../lib/receipts.ts";
+import { exampleReceipt as rfq, verifySaved } from "../lib/receipts.ts";
 import { amount, RATE, SANDBOX_PAYOUTS } from "../lib/terms.ts";
 import HowItWorksDialog from "./how-it-works-dialog";
 import { onIceExample } from "./proofs/on-ice/example";
 
-// Decode the pinned RFQ on the server. Only the winning quote was consumed.
-// A is the fixed Sandbox comparison, never a second payment or a live price.
+// Decode the winner on the server. Both signed asks matched the Sandbox prices.
 const result = verifySaved(rfq.txHash, rfq);
-if (result.quoteHash !== "48a4798f82de5b6dbeec32e9eff49c0fee9af228bb3a6773663333dc34aecc70" ||
+if (result.quoteHash !== "c65358371887f74d68f769369e04d48c9bcfcf5448cd00e661a0d69a5d3851af" ||
     result.payout !== String(SANDBOX_PAYOUTS[1]) || result.residualDebt !== "0" || result.residualShares !== "0") {
-  throw new Error("The archived Sandbox winner does not match the recorded example");
+  throw new Error("The archived V2.1 winner does not match the recorded example");
 }
 
 const { collateral } = result;

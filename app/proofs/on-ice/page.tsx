@@ -13,7 +13,7 @@ import styles from "./on-ice.module.css";
 
 export const metadata = {
   title: "On Ice pool exit",
-  description: "A dealer-funded Blend V2 close on an isolated Stellar Testnet pool. Compare the simulations with the finalized settlement.",
+  description: "A dealer-funded close on an isolated Blend pool on Stellar Testnet. Compare the simulations with the finalized settlement.",
 };
 
 const { testnet, simulations, close, settlement, provenance, mainnet } = proof;
@@ -133,7 +133,7 @@ function Provenance() {
   return <section aria-labelledby="parity">
     <div className={record.section}>
       <h2 id="parity">Test pool and WASM parity</h2>
-      <p>The <strong>Blend V2</strong> test pool used fixed oracle prices and a synthetic test backstop.
+      <p>The isolated Blend pool used fixed oracle prices and a synthetic test backstop.
         The isolated guard and public Sandbox guard have identical WASM.</p>
       <h3>Read-only Mainnet snapshot</h3>
       <p><strong>{mainnet.name}</strong>, <strong>{mainnet.statusName} ({mainnet.status})</strong> at <code>L{mainnet.ledger}</code>

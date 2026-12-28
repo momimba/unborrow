@@ -4,7 +4,7 @@
 
 Dealers compete to repay a borrower’s USDC debt for an agreed collateral payout. One atomic settlement clears debt; the borrower keeps the rest in the pool.
 
-Built on Stellar. First lending integration: Blend V2.1 and V2 (Testnet).
+Built on Stellar Testnet. New RFQs use Blend V2.1.
 
 [![CI](https://github.com/momimba/unborrow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/momimba/unborrow/actions/workflows/ci.yml)
 
@@ -17,7 +17,7 @@ Built on Stellar. First lending integration: Blend V2.1 and V2 (Testnet).
 No account, wallet or signature needed.
 
 1. **Sandbox (simulation):** [get quotes and compare offers](https://unborrow.vercel.app/sandbox).
-2. **Testnet proof (saved):** [inspect a signed V2.1 close](https://unborrow.vercel.app/receipt/9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5?source=saved_archive), verified from the saved transaction, debt zero.
+2. **Saved Testnet proof.** [Inspect a two-dealer Blend V2.1 close](https://unborrow.vercel.app/receipt/e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f?source=saved_archive) with zero debt.
 3. **Restricted pool (proof only):** [On Ice experiment](https://unborrow.vercel.app/proofs/on-ice), flash loan failed in simulation; dealer-funded close settled.
 
 ### Evidence index
@@ -27,7 +27,7 @@ No account, wallet or signature needed.
 
 | [Full Orbit criterion](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail#judging) | Where to check |
 | --- | --- |
-| Working product (30 points) | [V2.1 demo video (1:43)](https://youtu.be/FF4q99o2bSQ), [public RFQ settlement](DEPLOYMENT.md#public-marketplace-rfq) and [local startup](#how-to-run) |
+| Working product (30 points) | [V2.1 demo video (1:43)](https://youtu.be/FF4q99o2bSQ), [15 verified RFQs](DEPLOYMENT.md#public-marketplace-rfq) and [local startup](#how-to-run) |
 | Innovation (25 points) | [Dealer-funded On Ice close](DEPLOYMENT.md#on-ice), [atomic Guard enforcing signed terms](contracts/close_quote_guard/src/lib.rs) and [offline receipt verification](scripts/check-archives.mjs) |
 | Market fit (25 points) | [Mainnet screen, alternatives and economics](docs/market-fit.md) |
 | Code quality (20 points) | [Guard checks](https://unborrow.vercel.app/proofs), [archive verifier](scripts/check-archives.mjs) and [tests](tests/) |
@@ -55,7 +55,7 @@ Staging involves intermediate steps and price exposure; flash loans can be atomi
 
 ![Sandbox comparing two demo dealer offers, with Dealer B selected and zero simulated remaining debt](docs/assets/sandbox-demo.png)
 
-*Simulated comparison: Dealer B uses the recorded 250.1234567 XLM payout from [L6351607 (saved receipt)](https://unborrow.vercel.app/receipt/cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df?source=saved_archive). Dealer A is an illustrative alternative. [Signed transaction on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df).*
+*Simulated comparison: Dealer B uses the recorded 250.1234567 XLM payout from [Blend V2 Legacy, L6351607](https://unborrow.vercel.app/receipt/cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df?source=saved_archive). Dealer A is an illustrative alternative. [Signed transaction on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df).*
 
 Live Testnet requires borrower XLM for fees and dealer USDC; quotes are manual. [Wallet and settlement requirements](DEPLOYMENT.md#authorization-and-settlement). [Dealer economics](docs/market-fit.md#bilateral-economics-and-limitations).
 
@@ -73,28 +73,30 @@ Live Testnet requires borrower XLM for fees and dealer USDC; quotes are manual. 
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/assets/funds-mobile.svg">
-  <img src="docs/assets/funds.svg" alt="At ledger 6420845 Dealer 2 sent 10.05 USDC and received 0.0499371 USDC back plus 25 XLM. The borrower kept 15.0271960 XLM in Blend and paid a separate 0.0436238 XLM network fee.">
+  <img src="docs/assets/funds.svg" alt="At ledger 6484077 Dealer 2 sent 100.5 USDC and received 0.4999602 USDC back plus 250.1234567 XLM. The borrower kept 34.8776371 XLM in Blend and paid a separate 0.0511073 XLM network fee.">
 </picture>
 
-[Controlled V2 close L6420845](https://unborrow.vercel.app/receipt/022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a?source=saved_archive): 25 XLM vs 25.2. Unused USDC returns to the dealer. [Exact amounts](DEPLOYMENT.md#settlement-amounts).
+[Blend V2.1 at L6484077](https://unborrow.vercel.app/receipt/e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f?source=saved_archive). Dealer 2 asked for 250.1234567 XLM, 2 XLM less than Dealer 1. [Exact amounts](DEPLOYMENT.md#settlement-amounts).
 
 ## Architecture
 
 <picture>
   <source media="(max-width: 700px)" srcset="docs/assets/architecture-mobile.svg">
-  <img src="docs/assets/architecture.svg" alt="Wallets exchange quotes through the desk. After borrower approval, the Soroban Guard calls Blend V2 or V2.1. A reader verifies the finalized transaction and displays a receipt.">
+  <img src="docs/assets/architecture.svg" alt="Wallets exchange quotes through the desk. After borrower approval, the Soroban Guard calls Blend V2.1. A reader verifies the finalized transaction and displays a receipt.">
 </picture>
 
 Next.js Quote Desk; Rust/Soroban Guard; Stellar SDK receipt verification. The desk can go offline, hide or misrank offers, but cannot sign for either party or alter signed terms. [Responsibilities and markets](DEPLOYMENT.md#architecture-and-quote-eligibility).
 
 ## Verified Testnet results
 
-**19 controlled Testnet closes**, zero debt and debt shares: 18 [bundled receipts](DEPLOYMENT.md#receipt-registry) + one separately archived V2.1 video close. Representative examples use different controlled inputs, not market prices. [Detailed deployment records](DEPLOYMENT.md).
+**19 controlled Testnet closes** with zero debt and zero debt shares. The [18 bundled receipts](DEPLOYMENT.md#receipt-registry) cover 16 Blend V2.1 closes, one Blend V2 Legacy and one On Ice. The filmed V2.1 close is archived separately.
+
+[15 V2.1 RFQs](docs/evidence/rfq-v21.json) each had two executable offers from controlled dealers. Loan sizes ranged from 0.5 to 120 USDC.
 
 | Verified close (receipt) | USDC repaid | XLM to dealer | XLM left in Blend | Net fee (XLM) |
 | --- | ---: | ---: | ---: | ---: |
 | [V2.1 two-dealer RFQ, filmed (L6457170)](https://unborrow.vercel.app/receipt/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae?source=saved_archive) | 1.00 | 2.45 | 11.18 | 0.152 |
-| [V2, public Marketplace RFQ (L6438057)](https://unborrow.vercel.app/receipt/4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708?source=saved_archive) | 10.00 | 10.04 | 29.96 | 0.111 |
+| [V2.1 two-dealer RFQ (L6484077)](https://unborrow.vercel.app/receipt/e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f?source=saved_archive) | 100.00 | 250.12 | 34.88 | 0.051 |
 | [On Ice (L6367102)](https://unborrow.vercel.app/receipt/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930?source=saved_archive) | 100.00 | 250.12 | 34.88 | 0.271 |
 
 [Exact amounts and explorers](DEPLOYMENT.md#comparison-receipts). [Filmed receipt JSON](docs/evidence/receipt-6457170.json); its server archive does not require live RPC. Bundled records support offline verification.
@@ -106,7 +108,7 @@ Next.js Quote Desk; Rust/Soroban Guard; Stellar SDK receipt verification. The de
 ### Contract IDs
 
 - V2.1: [`CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC`](https://stellar.expert/explorer/testnet/contract/CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC)
-- V2: [`CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB`](https://stellar.expert/explorer/testnet/contract/CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB)
+- V2 Legacy: [`CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB`](https://stellar.expert/explorer/testnet/contract/CAPT2G4ERIK4XXL4GUC532DJ6CQ4CV5AXZQ3JTBESUWWOAGDDF6PSLAB)
 
 Same Wasm, separate market instances. [Build and hash verification](DEPLOYMENT.md#verification) | [All Testnet contracts](DEPLOYMENT.md#contract-ids).
 
@@ -132,7 +134,7 @@ The two screened Blend pools held [23.8M USDC in outstanding debt](docs/market-f
 Built the Guard, borrower/dealer flows and receipt verification during [Full Orbit (14–29 December 2026)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules). [Work log](DEPLOYMENT.md#full-orbit-work).
 
 - **Sandbox:** simulated comparison, no new transactions or receipt.
-- **Live desk:** active pools only, full closes; automatic funding disabled. Deployed Guard does not independently check pool status at execution.
+- **Live desk:** full closes on Blend V2.1 only. Automatic funding is disabled. Deployed Guard does not independently check pool status at execution.
 - **Proofs:** controlled Testnet closes; V2.1 mock oracle ([receipt matched archive](DEPLOYMENT.md#production-verification)); isolated On Ice used fixed prices and synthetic backstop, not a live desk feature. External flash liquidity untested.
 - **Limits:** no Mainnet deployment, Mainnet signatures or independent audit. Candidate stock is not demand; independent dealer participation, borrower willingness to pay and sustainable margins are unvalidated.
 
@@ -150,7 +152,7 @@ npm run dev
 
 Open [local Sandbox](http://127.0.0.1:3000/sandbox), click **Get quotes** and choose a dealer. [Local proofs](http://127.0.0.1:3000/proofs) work without a wallet.
 
-[CI workflow](.github/workflows/ci.yml): 184 core tests, 23 Rust tests, 18 bundled closes verified offline, build and typecheck passed. [All verification commands](DEPLOYMENT.md#local-verification-commands) | [Test records](DEPLOYMENT.md#candidate-checks).
+[CI workflow](.github/workflows/ci.yml): 188 core tests, 23 Rust tests, 18 bundled closes verified offline, build and typecheck passed. [All verification commands](DEPLOYMENT.md#local-verification-commands) | [Test records](DEPLOYMENT.md#candidate-checks).
 
 ## Next steps
 

@@ -1,5 +1,4 @@
-import saved from "../../../records/receipts/stage3-wallet.json";
-import { verifySaved } from "../../../lib/receipts.ts";
+import { exampleReceipt as saved, verifySaved } from "../../../lib/receipts.ts";
 import { ReceiptView } from "../../receipt-view";
 
 export const metadata = { title: "Saved settlement example" };

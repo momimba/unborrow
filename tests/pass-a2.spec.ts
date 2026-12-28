@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import archiveB from "../records/receipts/gate2-wallet.json" with { type: "json" };
+import archiveB from "../records/receipts/blend-v21-6425671.json" with { type: "json" };
 import { verifySaved, type Receipt } from "../lib/receipts.ts";
 import { amount } from "../lib/terms.ts";
 import { checkLayout } from "./check-layout";
@@ -36,10 +36,10 @@ async function expectRestored(page: Page, result: Receipt, withSimulation = fals
   await expect(details(page)).toHaveAttribute("aria-expanded", "false");
   await expect(panel.getByText("Debt shares: 0", { exact: true })).toHaveCount(0);
   await expect(panel.locator('dt:text-is("Residual debt") + dd')).toHaveText("0.0000000 USDC");
-  for (const [label, raw, unit] of [
-    ["Remaining collateral", result.collateral.remaining, "XLM"], ["Paid to dealer", result.payout, "XLM"],
-  ]) await expect(panel.locator('dt:has-text("' + label + '") + dd .amount').last())
-    .toHaveText(amount(raw).replace(/\.?0+$/, "") + " " + unit);
+  await expect(panel.locator('dt:has-text("Remaining collateral") + dd .amount').last())
+    .toHaveText(amount(result.collateral.remaining).replace(/\.?0+$/, "") + " XLM");
+  await expect(panel.locator('dt:has-text("Paid to dealer") + dd .amount').last())
+    .toHaveText(amount(result.payout) + " XLM");
   await expect(explorer(page)).toHaveCount(0);
   await expect(open(page)).toHaveAttribute("href", "/receipt/" + result.txHash + "?from=sandbox");
   await expect(start(page)).toHaveCount(0);

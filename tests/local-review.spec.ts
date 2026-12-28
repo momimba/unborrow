@@ -1,13 +1,10 @@
 import { expect, test as base, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { Transaction } from "@stellar/stellar-sdk";
+import { sandboxFixture } from "../app/sandbox/preview.ts";
 import { verifySigned } from "../lib/auth.ts";
 import { verifySaved } from "../lib/receipts.ts";
-import { NETWORK } from "../lib/terms.ts";
-import rfq from "../records/receipts/rfq.json" with { type: "json" };
-import wallet from "../records/receipts/stage3-wallet.json" with { type: "json" };
+import rfq from "../records/receipts/blend-v21-rfq-6484077.json" with { type: "json" };
 import tight from "../records/sandbox/tight.json" with { type: "json" };
-import original from "../evidence/stage3-freighter-settlement.json" with { type: "json" };
 import archives from "../review/archives.json" with { type: "json" };
 import { groups, route, walkthrough, reviewScene, sandboxHash, rfqHash, directHash } from "../review/scenes.ts";
 
@@ -43,13 +40,11 @@ const test = base.extend({
 });
 
 test("demo results match their public archives", () => {
-  expect([sandboxHash, rfqHash, directHash]).toEqual([tight.after.txHash, rfq.txHash, wallet.txHash]);
+  expect([sandboxHash, rfqHash, directHash]).toEqual([tight.after.txHash, rfq.txHash, tight.after.txHash]);
   expect(verifySaved(rfqHash, rfq)).toMatchObject(archive);
-  const { networkFee, collateral } = verifySaved(directHash, wallet);
-  const { terms, createdLedger, unsignedEntry, signedEntry, signedAt, before, proof } = original.quote;
-  const maxFee = new Transaction(wallet.envelopeXdr, NETWORK).fee;
-  expect(direct).toEqual({ terms, createdLedger, unsignedEntry, signedEntry, signedAt, before, maxFee,
-    proof: { ...proof, networkFee, collateral } });
+  const { ready, proof, maxFee } = sandboxFixture("preview-direct");
+  const { terms, createdLedger, unsignedEntry, signedEntry, signedAt, before } = ready;
+  expect({ terms, createdLedger, unsignedEntry, signedEntry, signedAt, before, maxFee, proof }).toMatchObject(direct);
   verifySigned({ id: "preview-direct", state: "DEALER_SIGNED", terms, createdLedger, unsignedEntry, signedEntry });
 });
 

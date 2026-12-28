@@ -43,7 +43,7 @@ function Competition({ record }: { record: RecordedClose }) {
   }
 
   return <CompactFigures icons>
-    <section ref={surface} className={styles.demo} aria-label="Recorded Sandbox settlement on Testnet"
+    <section ref={surface} className={styles.demo} aria-label="Recorded V2.1 settlement on Testnet"
       data-stage={transfer ? "transfer" : frame} data-phase={transfer ? frame : undefined}>
       <Link prefetch={false} href={record.receipt}>View receipt</Link>
       <div className={styles.quotes} role="group" aria-label="Dealer payout quotes">

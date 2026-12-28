@@ -84,6 +84,14 @@
   background: var(--inset); color: var(--ink); text-decoration: none;
 }
 .archive a:is(:hover, :focus-visible) { background: var(--accent-tint); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Both panels can exceed a viewport. Ease into the first frame and allow reversal. */
+  .archive :global(.fold), .overview :global(.fold) {
+    transition: grid-template-rows 360ms cubic-bezier(.36, 0, .34, 1),
+      opacity 280ms ease-in-out, visibility 360ms;
+  }
+}
 .archive code { font-size: 14px; color: var(--link); }
 
 @media (max-width: 940px) {

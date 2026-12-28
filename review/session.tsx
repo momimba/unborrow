@@ -4,7 +4,7 @@ import { Direct, fillExample, replayQuote } from "./direct";
 import { createRequests } from "./market";
 import { demoWallet } from "./wallet";
 import { openScreen } from "./open-screen";
-import { dealerPath, direct, directHash, groups, rfqHash, route, sandboxHash, walkthrough } from "./scenes";
+import { dealerPath, direct, groups, rfqHash, route, sandboxHash, walkthrough } from "./scenes";
 import "./panel.css";
 
 function go(screen: string) {
@@ -22,8 +22,10 @@ function navigate(event: MouseEvent) {
   const path = link.pathname;
   let href = link.href;
   if (path === "/receipt/" + rfqHash) href = route("09d");
-  if (path === "/receipt/" + directHash) href = route("10g");
-  if (path === "/receipt/" + sandboxHash) href = path + "?source=saved_archive&from=preview";
+  if (path === "/receipt/" + sandboxHash) {
+    href = location.pathname === "/quote/preview-direct-settled"
+      ? route("10g") : path + "?source=saved_archive&from=preview";
+  }
   if (path === "/quote/preview-direct" && !link.search) href = route("10d");
   if (path === dealerPath && !link.search) href = route("05a");
   if (link.target === "_blank" || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {

@@ -1,22 +1,22 @@
 import { rpc } from "@stellar/stellar-sdk";
-import gate1 from "../records/receipts/stage3-wallet.json" with { type: "json" };
-import playwright from "../records/receipts/stage3-playwright.json" with { type: "json" };
-import wallet from "../records/receipts/gate2-wallet.json" with { type: "json" };
-import sandbox from "../records/receipts/gate2-sandbox.json" with { type: "json" };
-import tight from "../records/receipts/run1-tight.json" with { type: "json" };
-import onIce from "../records/receipts/on-ice.json" with { type: "json" };
-import rfq from "../records/receipts/rfq.json" with { type: "json" };
-import warmB from "../records/receipts/warm-b.json" with { type: "json" };
-import warmA from "../records/receipts/warm-a.json" with { type: "json" };
-import warmFinal from "../records/receipts/warm-final.json" with { type: "json" };
-import coldA from "../records/receipts/cold-a.json" with { type: "json" };
-import coldB from "../records/receipts/cold-b.json" with { type: "json" };
-import coldB2 from "../records/receipts/cold-b2.json" with { type: "json" };
-import coldFinal from "../records/receipts/cold-final.json" with { type: "json" };
-import fullOrbit from "../records/receipts/full-orbit.json" with { type: "json" };
-import fullOrbit6420845 from "../records/receipts/full-orbit-6420845.json" with { type: "json" };
+import rfq6483877 from "../records/receipts/blend-v21-rfq-6483877.json" with { type: "json" };
+import rfq6483917 from "../records/receipts/blend-v21-rfq-6483917.json" with { type: "json" };
+import rfq6483966 from "../records/receipts/blend-v21-rfq-6483966.json" with { type: "json" };
+import rfq6484077 from "../records/receipts/blend-v21-rfq-6484077.json" with { type: "json" };
+import rfq6484103 from "../records/receipts/blend-v21-rfq-6484103.json" with { type: "json" };
+import rfq6484129 from "../records/receipts/blend-v21-rfq-6484129.json" with { type: "json" };
+import rfq6484151 from "../records/receipts/blend-v21-rfq-6484151.json" with { type: "json" };
+import rfq6484177 from "../records/receipts/blend-v21-rfq-6484177.json" with { type: "json" };
+import rfq6484200 from "../records/receipts/blend-v21-rfq-6484200.json" with { type: "json" };
+import rfq6484225 from "../records/receipts/blend-v21-rfq-6484225.json" with { type: "json" };
+import rfq6484249 from "../records/receipts/blend-v21-rfq-6484249.json" with { type: "json" };
+import rfq6484272 from "../records/receipts/blend-v21-rfq-6484272.json" with { type: "json" };
+import rfq6484294 from "../records/receipts/blend-v21-rfq-6484294.json" with { type: "json" };
+import rfq6484316 from "../records/receipts/blend-v21-rfq-6484316.json" with { type: "json" };
+import rfq6484338 from "../records/receipts/blend-v21-rfq-6484338.json" with { type: "json" };
 import blendV21 from "../records/receipts/blend-v21-6425671.json" with { type: "json" };
-import rfq6438057 from "../records/receipts/rfq-6438057.json" with { type: "json" };
+import onIce from "../records/receipts/on-ice.json" with { type: "json" };
+import legacyV2 from "../records/receipts/run1-tight.json" with { type: "json" };
 import { archivedRecord } from "./archive.ts";
 import { admit } from "./admission.ts";
 import { AdmissionError } from "./http.ts";
@@ -25,9 +25,14 @@ import { storedReceipt, type SavedReceipt } from "./receipt-store.ts";
 import { check, NETWORK, RPC_URL } from "./terms.ts";
 
 // The release proofs survive both an RPC history reset and loss of quote storage.
+export const competitiveV21: readonly SavedReceipt[] = [
+  rfq6483877, rfq6483917, rfq6483966, rfq6484077, rfq6484103,
+  rfq6484129, rfq6484151, rfq6484177, rfq6484200, rfq6484225,
+  rfq6484249, rfq6484272, rfq6484294, rfq6484316, rfq6484338,
+];
+export const exampleReceipt = rfq6484077;
 export const bundledReceipts: readonly SavedReceipt[] = [
-  gate1, playwright, wallet, sandbox, onIce, rfq,
-  warmB, warmA, warmFinal, coldA, coldB, coldB2, coldFinal, tight, fullOrbit, fullOrbit6420845, blendV21, rfq6438057,
+  ...competitiveV21, blendV21, onIce, legacyV2,
 ];
 
 type Source = "live_rpc" | "live_horizon_fallback" | "saved_archive";

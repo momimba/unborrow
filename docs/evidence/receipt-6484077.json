@@ -1,0 +1,45 @@
+{
+  "terms": {
+    "guard": "CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC",
+    "pool": "CB3447A446DY3USGWPIDXTNQHF5EX24XDQA2EN6TAZP62JTPBTNOA52Q",
+    "dealer": "GB647QWRAEQFRJ5F5NY622HE4EY4AT7XJOWR7VUJX3L4RAIP4QUVV4QJ",
+    "borrower": "GD77HEHG36YO7RJQYQ2YG3UEJLQE77GQM5BEKUSJQTLUYKD5MOE65WV6",
+    "debtAsset": "CAQCFVLOBK5GIULPNZRGATJJMIZL5BSP7X5YJVMGCPTUEPFM4AVSRCJU",
+    "collateralAsset": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "debtShares": "968340806",
+    "cap": "1005000000",
+    "payout": "2501234567",
+    "expiryLedger": 6484248,
+    "nonce": "3438017989774882381"
+  },
+  "quoteHash": "c65358371887f74d68f769369e04d48c9bcfcf5448cd00e661a0d69a5d3851af",
+  "ledger": 6484077,
+  "txHash": "e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f",
+  "fee": "511073",
+  "networkFee": {
+    "label": "Network fee",
+    "payer": "GD77HEHG36YO7RJQYQ2YG3UEJLQE77GQM5BEKUSJQTLUYKD5MOE65WV6",
+    "feeBump": false,
+    "stroops": "511073",
+    "debitStroops": "647219",
+    "refundStroops": "136146",
+    "rentStroops": "479655"
+  },
+  "collateral": {
+    "bRate": "1371473078238",
+    "sharesBefore": "2078065537",
+    "sharesBurned": "1823757686",
+    "sharesLeft": "254307851",
+    "remaining": "348776371"
+  },
+  "debtSpent": "1000000398",
+  "refund": "4999602",
+  "payout": "2501234567",
+  "residualShares": "0",
+  "rate": "1032694678304",
+  "residualDebt": "0",
+  "verificationSource": "saved_archive",
+  "stellarExpertTxUrl": "https://stellar.expert/explorer/testnet/tx/e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f",
+  "horizonTxUrl": "https://horizon-testnet.stellar.org/transactions/e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f",
+  "stellarExpertContractUrl": "https://stellar.expert/explorer/testnet/contract/CBOIJK3VPENMIU7F7DY75V3UVL4JDOGITTY5MXZOLXS4DJYZ5VY7ENTC"
+}

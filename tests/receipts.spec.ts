@@ -1,17 +1,17 @@
 import { expect, test } from "@playwright/test";
-import { bundledReceipts, verifySaved } from "../lib/receipts.ts";
+import { bundledReceipts, exampleReceipt, verifySaved } from "../lib/receipts.ts";
 import { amount } from "../lib/terms.ts";
 import tight from "../records/receipts/run1-tight.json" with { type: "json" };
-import fullOrbit from "../records/receipts/full-orbit.json" with { type: "json" };
+import originalV21 from "../records/receipts/blend-v21-6425671.json" with { type: "json" };
 import { checkAmounts } from "./amounts-ui";
 import { capture, checkLayout } from "./check-layout";
 import { checkReceipt } from "./receipt-ui";
 
 test("receipt summaries, balances and expanded fees retain exact compact values", async ({ page }) => {
   for (const [url, saved] of [
-    ["/proofs/example", bundledReceipts[0]],
+    ["/proofs/example", exampleReceipt],
     ["/receipt/" + tight.txHash + "?source=saved_archive", tight],
-    ["/receipt/" + fullOrbit.txHash + "?source=saved_archive", fullOrbit],
+    ["/receipt/" + originalV21.txHash + "?source=saved_archive", originalV21],
   ] as const) {
     const receipt = verifySaved(saved.txHash, saved);
     await page.goto(url);
@@ -36,7 +36,7 @@ test("receipt summaries, balances and expanded fees retain exact compact values"
     await page.evaluate(() => document.fonts.ready);
     const summary = page.locator('dl[aria-label="Settlement summary"] dd');
     await expect(summary).toHaveText([
-      "0 USDC", amount(receipt.payout) + " XLM", amount(receipt.collateral.remaining) + " XLM",
+      "0 USDC", amount(receipt.payout) + " XLM", amount(receipt.collateral.remaining).replace(/\.?0+$/, "") + " XLM",
     ]);
     await expect(page.locator('dt:has-text("USDC Repaid") + dd')).toHaveText(amount(receipt.debtSpent) + " USDC");
     await expect(page.locator("article [data-place]")).toHaveCount(0);
@@ -165,4 +165,26 @@ test("signed-out receipts match public XDR with no wallet or quote access", asyn
       .toEqual(["undefined", 0, 0]);
     expect(calls).toBe(0);
   } finally { await clean.close(); }
+});
+
+test("Proofs folds reverse smoothly, keep keyboard focus and respect reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/proofs");
+  for (const name of [/18 archived Testnet receipts/i, /^guard checks$/i]) {
+    const trigger = page.getByRole("button", { name });
+    await trigger.press("Enter");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const panel = page.locator('[id="' + await trigger.getAttribute("aria-controls") + '"]');
+    await expect(panel).toBeVisible();
+    await trigger.press("Space");
+    await expect(trigger).toBeFocused();
+    await expect(panel).toBeHidden();
+    await expect(panel).toHaveAttribute("inert", "");
+    await expect.poll(() => panel.evaluate(el => el.clientHeight)).toBe(0);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const button = page.getByRole("button", { name: /18 archived Testnet receipts/i });
+  await button.press("Enter");
+  await expect(page.getByRole("navigation", { name: "Archived receipts" })).toBeVisible();
+  expect(await button.evaluate(el => el.nextElementSibling!.getAnimations().length)).toBe(0);
 });

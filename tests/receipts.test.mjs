@@ -48,25 +48,26 @@ test("the public On Ice summary reconciles exactly with the saved receipt and ex
 });
 
 const v21Hash = "9a44508721b19635d84092cf68414671d6a1df1d279a952bee7a7551a3ac9fe5";
+const legacyHash = "cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df";
 const cases = new Map([
-  ["03f59e78e2e0d2eb71a72dd8f60dd016de95e5c539d4dbcef2fc9bb0a14fb150", 6349173],
-  ["556b8f84adffa1240566dcb862542ec2cedf096b25d2eced6810d0f918313212", 6349239],
-  ["ca3d18d4cbc72d78e85265a6f27dd9fa64d782a5b91615ded0368532d9d55a0f", 6350749],
-  ["82ca09b8ba1f465d7b60eaba0ee46fdc48cf79155e4649bf8d3e3b9f062eae71", 6350851],
-  ["cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df", 6351607],
-  ["94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930", 6367102],
-  ["ad5f8a27b491e7f57be2982df263696c842fc1f3abddfe50cd807e3e632a2914", 6381316],
-  ["b5288c4de50d75aa9e2b4a17273d6f0442537b1b66bcd4fe0f7a0dc7b347eaa5", 6382243],
-  ["3c33e90479060cee4a68d2f149760029b9c2ce207aa12851a7e4f873e4ed029f", 6382315],
-  ["afa82fe2f3b7c8069e57801ed27dd7c5d53bdc4e20ad616cc38ed29dcd2b70ae", 6382455],
-  ["847417b8a598c7cfdce947735f277b2d139f3a07eefc84ddc027ad44f6b16139", 6382279],
-  ["c62067f2581e09b93a00f2c244592f56781e94c816f138d8f4b55c508842030e", 6382349],
-  ["ddcb3a9838ffcb2b8895da4047d2e778b5277dffd81a6ac722086b806d424184", 6382398],
-  ["2bfd37cc81cac581acc589a07bc77c4bcdbe41e854598b5564cb081ce9990bca", 6382475],
-  ["b4bb119d7fc7681bf579f89b7ee11861f5aeea9bcf7e30e2cedd6f993a0663ab", 6419429],
-  ["022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a", 6420845],
+  [legacyHash, 6351607],
+  [ice.hash, 6367102],
   [v21Hash, 6425671],
-  ["4fe3cdfe48c69f4cc6a49cd0a527a847e46e543f0328955b41faba0221899708", 6438057],
+  ["01f24b7657ce7116eb8ba6d5649d88a974057d91212bb0a212c062210ca428b3", 6483877],
+  ["2f3bcf03fab3ae8cf34effe9587dc20397edbf70ae1cd97c6ca6ad415a42dac0", 6483917],
+  ["07ac4fa6d0d58b5e5c7135ddbcb67ddac52650281dadfc597c41c9618c20cd9d", 6483966],
+  ["e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f", 6484077],
+  ["b72b994552c83e9c8ec758288218701bcfb624184c6efd47c347d76dd1f87c5e", 6484103],
+  ["4ac6cb85c3c3ed8b256d60e3d50ece7849a2554f036a67dc13ae77ed45a31b03", 6484129],
+  ["7335949613d9eb06811044530ba2ec726a6bf687fa7353c9047e01a74b79eb7e", 6484151],
+  ["6fa20f18a0404bfb1b6a6561a036c620e804ac2dbde872e1b9d18c6aaee8cc78", 6484177],
+  ["fb60fe70ae5e27d9cfb99c180dd0b8fd301615415d3457aa7ce210e28ac488af", 6484200],
+  ["3f2afe103eb616c0e0f784acbd34ca994739f2db29012069dc29b3a79d520c09", 6484225],
+  ["ba7dc3290a77bfaa009c603e7e9061c19d831ce55cc0d4b4e40c8ae53e7e6bc1", 6484249],
+  ["35af89504ead67dc8d47d264925a177723ed90975eb8367a9ef8c8ea0abfa31e", 6484272],
+  ["8198ec0c368c77d4bb32b38a3e086d0cbe4296936260a314ec1e2d5690edbe4d", 6484294],
+  ["2e65ef2e0d1277c1adc68dce9bf7d2f91bb9cc489c3321ecb81508b7b5d64682", 6484316],
+  ["1c7d64c16926b40926ec94e62b0488f967276efa250d7da4f9553c2783828134", 6484338],
 ]);
 
 test("V2.1 verifies one exact close offline and rejects crossed pairs and substituted evidence", async () => {
@@ -88,30 +89,34 @@ test("V2.1 verifies one exact close offline and rejects crossed pairs and substi
     assert.throws(() => verifySaved(v21Hash, { ...saved, [key]: bundledReceipts[0][key] }));
 });
 
-test("the L6420845 close with Dealer 2 is in the public archive without local storage or RPC", async () => {
-  const hash = "022ab575032916cadafae47a9ec2c9525a9480a3814f3a3fb60ba150e6223f1a";
+test("V2.1 RFQ L6484077 verifies the Dealer 2 close without RPC", async () => {
+  const hash = "e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f";
   const saved = bundledReceipts.find(r => r.txHash === hash);
-  assert.ok(saved, "Missing L6420845 in the release");
-  const result = verifySaved(hash, saved);
-  assert.deepEqual(await receipt(hash, true, () => assert.fail("Unexpected RPC lookup")), result);
-  assert.equal(result.ledger, 6420845);
+  assert(saved);
+  const result = await receipt(hash, true, () => assert.fail("Unexpected RPC lookup"));
+  assert.deepEqual(result, verifySaved(hash, saved));
+  assert.equal(result.ledger, 6484077);
   assert.equal(result.terms.dealer, "GB647QWRAEQFRJ5F5NY622HE4EY4AT7XJOWR7VUJX3L4RAIP4QUVV4QJ");
-  assert.equal(result.payout, "250000000");
-  assert.equal(result.debtSpent, "100000629");
-  assert.equal(result.networkFee.stroops, "436238");
+  assert.equal(result.payout, "2501234567");
+  assert.equal(result.debtSpent, "1000000398");
+  assert.equal(result.collateral.remaining, "348776371");
+  assert.equal(result.networkFee.stroops, "511073");
   assert.equal(result.residualDebt, "0");
   assert.equal(result.residualShares, "0");
 });
 
-test("the Full Orbit receipt reproduces the finalized Gate 2 close without RPC", async () => {
-  const hash = "b4bb119d7fc7681bf579f89b7ee11861f5aeea9bcf7e30e2cedd6f993a0663ab";
-  const result = await receipt(hash, true);
-  assert.equal(result.verificationSource, "saved_archive");
-  assert.equal(result.txHash, hash);
-  assert.equal(result.ledger, 6419429);
-  assert.match(result.terms.dealer, /^GDAN[A-Z2-7]{48}XRDZ$/);
-  assert.equal(result.payout, "252000000");
-  assert.equal(result.debtSpent, "100074378");
+test("V2.1 RFQ L6484225 verifies the Dealer 1 close without RPC", async () => {
+  const hash = "3f2afe103eb616c0e0f784acbd34ca994739f2db29012069dc29b3a79d520c09";
+  const saved = bundledReceipts.find(r => r.txHash === hash);
+  assert(saved);
+  const result = await receipt(hash, true, () => assert.fail("Unexpected RPC lookup"));
+  assert.deepEqual(result, verifySaved(hash, saved));
+  assert.equal(result.ledger, 6484225);
+  assert.equal(result.terms.dealer, "GDANVCWJIOW5FXWGMTZL2TJPJUKZQ4ZMLDF3QNJOSGSZXKIZHJPYXRDZ");
+  assert.equal(result.payout, "2980123456");
+  assert.equal(result.debtSpent, "1200000512");
+  assert.equal(result.collateral.remaining, "439890603");
+  assert.equal(result.networkFee.stroops, "502937");
   assert.equal(result.residualDebt, "0");
   assert.equal(result.residualShares, "0");
 });
@@ -125,7 +130,7 @@ test("pruned or unreachable RPC replays each exact archive with clear provenance
     assert.equal(r.txHash, hash);
     assert.equal(r.ledger, cases.get(hash));
     assert.equal(r.stellarExpertTxUrl, "https://stellar.expert/explorer/testnet/tx/" + hash);
-    assert.equal(r.stellarExpertContractUrl, "https://stellar.expert/explorer/testnet/contract/" + (hash === ice.hash ? ice.guard : hash === v21Hash ? v21.guard : GUARD));
+    assert.equal(r.stellarExpertContractUrl, "https://stellar.expert/explorer/testnet/contract/" + (hash === ice.hash ? ice.guard : hash === legacyHash ? GUARD : v21.guard));
     assert.equal(r.horizonTxUrl, "https://horizon-testnet.stellar.org/transactions/" + hash);
     assert.equal(r.terms.debtAsset, USDC);
     assert.equal(r.terms.collateralAsset, XLM);

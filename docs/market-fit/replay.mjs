@@ -6,7 +6,9 @@ import { buy, ceil, feeBudget, format, loan, parse7, rate, units } from './model
 const read = file => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
 const {assets, ledger, byPool, summary, example, pricing} = read('snapshot.json');
 const {events, earlierModel, chargedStroops} = read('history.json');
-const rfq = read('../evidence/receipt-6420845.json');
+// Preserve the original Testnet fee proxy for this historical model.
+const {debitStroops, refundStroops, stroops} = read('fee-proxy.json');
+assert.equal(BigInt(debitStroops) - BigInt(refundStroops), BigInt(stroops));
 const {classic, receive, dealer} = pricing;
 const median = values => {
   const x = [...values].sort((a, b) => a - b);
@@ -31,7 +33,7 @@ for (const m of byPool) {
 for (const f of ['positions','blocked','candidates','debt']) assert.equal(total(f), BigInt(summary[f]));
 assert.equal(example.rank, Math.ceil(summary.candidates / 2));
 assert.equal(summary.feeAllowance, String(feeBudget));
-assert.equal(summary.feeAllowance, rfq.networkFee.debitStroops);
+assert.equal(summary.feeAllowance, debitStroops);
 assert([classic.ledger, receive.ledger, pricing.feeLedger].every(l => Number(l) === ledger));
 console.log('Ledger', ledger, '·', summary.positions, 'positions,', summary.addresses, 'addresses ·',
   summary.candidates, 'candidates,', summary.borrowers, 'addresses ·', format(total('debt')), 'USDC');
@@ -80,7 +82,7 @@ const clear = loan(m, assets, b, 0n);
 assert(clear.after(whole).passes && clear.after(payout).passes);
 const classicFee = BigInt(median(chargedStroops.repay) + median(chargedStroops.withdraw_collateral)) +
   BigInt(pricing.classicFeeStroops);
-const guardFee = BigInt(rfq.networkFee.stroops);
+const guardFee = BigInt(stroops);
 const route = (left, fee) => ({fee, left, cost: v.collateral - left + fee, net: left - fee});
 const self = route(clear.after(whole).left, classicFee);
 const staged = route(second.left, 2n * classicFee);

@@ -1,17 +1,21 @@
 // Read-only cross-check. Horizon is a candidate only if its own metadata
 // verifies independently. Never complete its response with RPC/archive fields.
 import assert from "node:assert/strict";
-import { contract, hash, scValToNative, StrKey, Transaction, xdr } from "@stellar/stellar-sdk";
+import { Contract, contract, hash, scValToNative, StrKey, Transaction, xdr } from "@stellar/stellar-sdk";
 import control from "../records/sandbox/gate2-control.json" with { type: "json" };
 import tight from "../records/sandbox/tight.json" with { type: "json" };
-import { assertTestnet, checkDeployment, server } from "../lib/chain.ts";
+import { assertTestnet, checkDeployment, server, verifyContracts } from "../lib/chain.ts";
+import { v21 } from "../lib/exit/market.ts";
 import { decodeRecordedClose, txId, verifyEnvelope } from "../lib/proof.ts";
 import { bundledReceipts, verifySaved } from "../lib/receipts.ts";
 import { DEPOSIT, GUARD, GUARD_WASM, ISSUER, NETWORK, POOL, POOL_WASM, PRINCIPAL,
   SANDBOX_DEPOSIT, USDC, usd, XLM } from "../lib/terms.ts";
 
 await assertTestnet();
-console.log("Pinned contracts at ledger", await checkDeployment());
+const pair = await server.getLedgerEntries(new Contract(v21.guard).getFootprint(), new Contract(v21.pool).getFootprint());
+verifyContracts(pair, v21);
+console.log("Blend V2.1 contracts at ledger", pair.latestLedger);
+console.log("Legacy contracts at ledger", await checkDeployment());
 const wasm = await server.getContractWasmByContractId(POOL);
 assert.equal(xdr.encodeBytes(hash(wasm), "hex"), POOL_WASM);
 assert.equal(String(contract.Spec.fromWasm(wasm).errorCases().find(e => e.value === 1205)?.name), "InvalidHf");
@@ -23,6 +27,11 @@ assert.equal(method.inputs[0].type.bytesN.n, 32);
 assert.equal(String(method.outputs[0].value.name), "QuoteStatus");
 assert.equal(usd.contractId(NETWORK), USDC);
 
+// Do not label an aged-out archive as live or hide a missing in-window transaction.
+function outsideHistory(result, ledger) {
+  return result.status === "NOT_FOUND" && ledger < result.oldestLedger;
+}
+
 // Independently bind each probe to the funded loan and its subsequent close.
 // In particular, verify the issuer in the pool-to-dealer transfer event.
 for (const [sample, position, deposit, close] of [
@@ -31,6 +40,10 @@ for (const [sample, position, deposit, close] of [
 ]) {
   const { borrower, dealer, loan } = sample;
   const [opened, settled] = await Promise.all([server.getTransaction(loan.txHash), server.getTransaction(close.txHash)]);
+  if (outsideHistory(opened, loan.ledger) && outsideHistory(settled, close.ledger)) {
+    console.log("Historical probe outside RPC history", loan.ledger, close.ledger);
+    continue;
+  }
   assert.equal(opened.status, "SUCCESS");
   assert.equal(opened.ledger, loan.ledger);
   const tx = new Transaction(opened.envelopeXdr, NETWORK);
@@ -59,6 +72,7 @@ for (const [sample, position, deposit, close] of [
   console.log(loan.txHash, "opening asset, issuer, position and close verified", close.txHash);
 }
 
+let rpcMatches = 0;
 for (const saved of bundledReceipts) {
   const { txHash, ledger } = saved;
   const { verificationSource, stellarExpertContractUrl, stellarExpertTxUrl, horizonTxUrl, ...expected } =
@@ -68,8 +82,13 @@ for (const saved of bundledReceipts) {
     fetch(horizonTxUrl, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(20000) }),
     server.getTransaction(txHash),
   ]);
-  assert.equal(live.status, "SUCCESS");
-  assert.deepEqual(decodeRecordedClose(live), expected);
+  const expired = outsideHistory(live, ledger);
+  if (!expired) {
+    assert.equal(live.status, "SUCCESS");
+    assert.deepEqual(decodeRecordedClose(live), expected);
+    rpcMatches++;
+  }
+  const sources = expired ? "archive, outside RPC history" : "archive = RPC";
   assert.equal(response.status, 200);
   const h = await response.json();
   assert.equal(h.successful, true);
@@ -83,12 +102,13 @@ for (const saved of bundledReceipts) {
   assert.equal(h.fee_charged, String(resultXdr.feeCharged));
   assert.equal(h.fee_charged, expected.fee);
   if (!h.result_meta_xdr) {
-    console.log(txHash, ledger, "archive = RPC, Horizon missing result_meta_xdr");
+    console.log(txHash, ledger, sources, "Horizon envelope, result and fee only");
     continue;
   }
   const resultMetaXdr = xdr.TransactionMeta.fromXdr(h.result_meta_xdr, "base64");
   const decoded = decodeRecordedClose({ txHash: h.hash, ledger: h.ledger, envelopeXdr, resultXdr, resultMetaXdr });
   assert.ok(decoded.networkFee.rentStroops !== undefined);
   assert.deepEqual(decoded, expected);
-  console.log(txHash, ledger, "archive = RPC = Horizon");
+  console.log(txHash, ledger, sources, "full Horizon match");
 }
+console.log("RPC matches", rpcMatches, "of", bundledReceipts.length, "Horizon checks", bundledReceipts.length);

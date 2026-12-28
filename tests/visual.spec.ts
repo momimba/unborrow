@@ -59,10 +59,16 @@ test("public Sandbox compares both demo offers without a worker, wallet or API",
   await main.getByRole("link", { name: "View verified proofs" }).click();
   await expect(page).toHaveURL(baseURL + "/proofs");
   await expect(page.getByRole("heading", { name: "Guard checks" })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("Two controlled dealers");
   await page.getByRole("button", { name: /18 archived Testnet receipts/i }).click();
   const receipts = page.getByRole("navigation", { name: "Archived receipts" }).getByRole("link");
   await expect(receipts).toHaveCount(18);
-  await expect(receipts.first()).toContainText("L6438057");
+  await expect(receipts.first()).toContainText("L6484338");
+  await expect(receipts.filter({ hasText: "Blend V2.1" })).toHaveCount(16);
+  await expect(receipts.filter({ hasText: "RFQ" })).toHaveCount(0);
+  await expect(receipts.filter({ hasText: "Legacy" })).toHaveCount(1);
+  await expect(receipts.last()).toContainText("Blend V2 Legacy");
+  await expect(receipts.last()).toContainText("L6351607");
   expect((await receipts.evaluateAll(links => links.map(a => a.getAttribute("href")))).sort())
     .toEqual(bundledReceipts.map(r => "/receipt/" + r.txHash + "?source=saved_archive").sort());
   expect((await context.cookies()).some(c => c.name === "cq_sandbox")).toBe(false);
@@ -178,7 +184,7 @@ for (const width of [1440, 390, 360]) {
         await expect(receipt.getByRole("heading", { name: "Saved settlement example" })).toBeVisible();
         await expect(receipt.getByText("Live RPC verified")).toHaveCount(0);
         await expect(receipt.getByText("Archive verified")).toBeVisible();
-        await checkReceipt(receipt, { remaining: "17498830013", fee: "2419736" });
+        await checkReceipt(receipt, { remaining: "348776371", fee: "511073" });
         await capture(receipt, "saved");
         if (txHash) {
           await receipt.goto("/receipt/" + txHash);

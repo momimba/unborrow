@@ -3,7 +3,7 @@ import { checkLayout } from "./check-layout";
 import { checkSettlementSizes } from "./amounts-ui";
 import rejections from "../evidence/stage2-verification.json" with { type: "json" };
 import finalized from "../records/receipts/run1-tight.json" with { type: "json" };
-import unrelated from "../records/receipts/gate2-sandbox.json" with { type: "json" };
+import unrelated from "../records/receipts/blend-v21-6425671.json" with { type: "json" };
 import { after, balances, checking, closed, draft, hash, loan, replay, replayRpc, result, signed, verified } from "./sandbox-replay";
 
 const start = (page: Page) => page.getByRole("button", { name: "Get quotes" });

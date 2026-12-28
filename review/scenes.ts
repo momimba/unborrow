@@ -2,9 +2,9 @@
 // request, transaction pointer or real quote URL as a local fixture.
 export const requestId = "a".repeat(48);
 export const dealerPath = "/request/" + requestId;
-export const rfqHash = "ad5f8a27b491e7f57be2982df263696c842fc1f3abddfe50cd807e3e632a2914";
-export const directHash = "03f59e78e2e0d2eb71a72dd8f60dd016de95e5c539d4dbcef2fc9bb0a14fb150";
+export const rfqHash = "e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f";
 export const sandboxHash = "cd2f9e0f7d5afdac978cdd8bc6cdf0ad14966519db496d614ea0ada5ae05d8df";
+export const directHash = sandboxHash;
 
 export const desk = {
   "01a": "Disconnected", "01b": "Wallet picker", "02a": "Your position", "02b": "Position details",

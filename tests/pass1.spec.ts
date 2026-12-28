@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import settlement from "../evidence/stage3-freighter-settlement.json" with { type: "json" };
 import tight from "../records/sandbox/tight.json" with { type: "json" };
 import { checkAmounts } from "./amounts-ui";
-import { bundledReceipts, verifySaved } from "../lib/receipts.ts";
+import { verifySaved } from "../lib/receipts.ts";
 
 for (const width of [1440, 390, 360]) {
   test.describe("Quote UI at " + width, () => {
@@ -178,7 +178,8 @@ for (const width of [1440, 390, 360]) {
         return route.fulfill({ json: { quote: response, ledger: quote.before.ledger } });
       });
       // This early signed quote predates the collateral index field.
-      const legacy = bundledReceipts.find(r => r.txHash === quote.proof.txHash)!;
+      const legacy = { ...settlement.transactions[1], network: settlement.network };
+      expect(legacy.txHash).toBe(quote.proof.txHash);
       await page.route("**/api/receipts/" + legacy.txHash, route =>
         route.fulfill({ json: verifySaved(legacy.txHash, legacy) }));
       await page.goto("/quote/" + quote.id);
