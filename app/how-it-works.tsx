@@ -1,12 +1,15 @@
-import { exampleReceipt as rfq, verifySaved } from "../lib/receipts.ts";
-import { amount, RATE, SANDBOX_PAYOUTS } from "../lib/terms.ts";
+import { competitiveV21, verifySaved } from "../lib/receipts.ts";
+import { amount, RATE } from "../lib/terms.ts";
 import HowItWorksDialog from "./how-it-works-dialog";
 import { onIceExample } from "./proofs/on-ice/example";
+import { demo } from "./sandbox/demo";
 
-// Decode the winner on the server. Both signed asks matched the Sandbox prices.
-const result = verifySaved(rfq.txHash, rfq);
-if (result.quoteHash !== "c65358371887f74d68f769369e04d48c9bcfcf5448cd00e661a0d69a5d3851af" ||
-    result.payout !== String(SANDBOX_PAYOUTS[1]) || result.residualDebt !== "0" || result.residualShares !== "0") {
+const rfq = competitiveV21.find(r => r.txHash === demo.txHash);
+if (!rfq) throw new Error("Missing Sandbox V2.1 receipt");
+const result = verifySaved(demo.txHash, rfq);
+const [dealerA, dealerB] = demo.offers;
+if (result.quoteHash !== dealerB.hash || result.payout !== dealerB.payout ||
+    result.residualDebt !== "0" || result.residualShares !== "0") {
   throw new Error("The archived V2.1 winner does not match the recorded example");
 }
 
@@ -14,7 +17,7 @@ const { collateral } = result;
 const record = {
   onIce: onIceExample,
   receipt: "/receipt/" + result.txHash + "?source=saved_archive",
-  quoteA: amount(SANDBOX_PAYOUTS[0]),
+  quoteA: amount(dealerA.payout),
   payout: amount(result.payout),
   repaid: amount(result.debtSpent),
   residual: amount(result.residualDebt),

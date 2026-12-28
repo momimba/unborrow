@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { CAP, PAYOUT, PRINCIPAL, SANDBOX_DEPOSIT } from "../../lib/terms.ts";
-import example from "../../records/sandbox/tight.json";
+import { demo as example } from "./demo";
 import { Amount, CompactFigures } from "../figures";
 import DeskCard from "../desk-raster";
 import { newTab, SettlementLink } from "../links";
@@ -25,7 +25,7 @@ function Examples({ finished, inProgress, hasHash }: { finished: boolean; inProg
   return <div className={styles.examples}>
     {finished && <a href="/sandbox">Start new run</a>}
     {!hasHash && <Link prefetch={false}
-        href={"/receipt/" + example.after.txHash + "?source=saved_archive&from=sandbox"} {...newTab}>
+        href={"/receipt/" + example.txHash + "?source=saved_archive&from=sandbox"} {...newTab}>
         Saved receipt
       </Link>}
     <Link prefetch={false} href="/proofs/on-ice"
@@ -109,7 +109,7 @@ function description(data: Display, preview?: boolean) {
 type CardProps = {
   data: Display;
   run?: ReturnType<typeof useSettlement>;
-  demo?: { ready: boolean; start: () => void };
+  demo?: { ready: boolean; start: () => void; comparison: Review["comparison"] };
   preview?: boolean;
   previewChoice?: (choice: Choice) => void;
 };
@@ -158,7 +158,7 @@ function Card(props: CardProps) {
   const closed = result && (verified || step === "unavailable") ? result : undefined;
   const observed = quote?.before ?? quote?.signedAt ?? quote?.atDraft;
   const sample = observed && step === "close" && data.accruedDebt ? { ...observed, debt: data.accruedDebt } : observed;
-  const opening = { collateral: quote?.sandbox?.before.metrics.totalCollateralXlm ?? SANDBOX_DEPOSIT,
+  const opening = props.demo ? example.opening : { collateral: quote?.sandbox?.before.metrics.totalCollateralXlm ?? SANDBOX_DEPOSIT,
     debt: quote?.sandbox?.before.accruedDebt ?? PRINCIPAL };
   return <Frame description={props.demo ? demoDescription : description(data, preview)}
     actions={<Examples finished={verified} hasHash={!!hash}
@@ -166,10 +166,10 @@ function Card(props: CardProps) {
     <DeskCard as="section" className={"sheet " + panel.card} aria-label="Settlement" data-step={step}>
       {"comparison" in data ? <Offers data={data} choose={run?.choose ?? props.previewChoice} /> :
         <>
-          <Position payout={closed?.payout ?? terms?.payout ?? PAYOUT}
+          <Position payout={closed?.payout ?? terms?.payout ?? props.demo?.comparison.offers[1].payout ?? PAYOUT}
             opening={opening} sample={sample} settled={closed} />
           {closed ? <SettlementTerms terms={closed.terms} fee={closed.networkFee} /> : <>
-            <ReviewTerms cap={terms?.cap ?? CAP} expiry={terms?.expiryLedger} inactive={!!props.demo}
+            <ReviewTerms cap={terms?.cap ?? props.demo?.comparison.cap ?? CAP} expiry={terms?.expiryLedger} inactive={!!props.demo}
               maxFee={"maxFee" in data ? data.maxFee : undefined} feeLabel="Maximum fee debit" />
             {hash ? <FundingLine status={status}><SettlementLink hash={hash} /></FundingLine> :
               <div className={panel.funding}>
@@ -179,7 +179,7 @@ function Card(props: CardProps) {
         </>}
       {step === "unavailable" && <SettlementLink hash={hash} />}
       <div className={panel.slot}><Action {...props} /></div>
-      <TechnicalDetails key={verified ? "settled" : "review"} data={data} closed={!!closed} />
+      <TechnicalDetails key={verified ? "settled" : "review"} data={data} closed={!!closed} demo={!!props.demo} />
     </DeskCard>
   </Frame>;
 }
@@ -190,7 +190,7 @@ export function DemoSandbox({ comparison }: { comparison: Review["comparison"] }
   const [review, setReview] = useState(false);
   const [selected, select] = useState<string>();
   useEffect(() => setReady(true), []);
-  if (!review) return <Card data={{ step: "ready" }} demo={{ ready, start: () => setReview(true) }} />;
+  if (!review) return <Card data={{ step: "ready" }} demo={{ ready, comparison, start: () => setReview(true) }} />;
   const offer = comparison.offers.find(o => o.id === selected);
   const dealer = offer === comparison.offers[0] ? "Dealer A" : "Dealer B";
   const difference = BigInt(comparison.offers[0].payout) - BigInt(comparison.offers[1].payout);

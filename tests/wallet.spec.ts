@@ -7,6 +7,7 @@ import { deploymentEntries } from "./deployment-fixture";
 import deployment from "../evidence/stage2-deployment.json" with { type: "json" };
 import { NETWORK, RPC_URL } from "../lib/terms.ts";
 import { v2 } from "../lib/exit/market.ts";
+import { demo } from "../app/sandbox/demo.ts";
 
 const { quote } = sample;
 const { borrower, dealer } = quote.terms;
@@ -448,7 +449,8 @@ test("one memory-only connection crosses routes and disconnect stops wallet chec
   await page.locator(".desktop-nav").getByText("Proofs").click();
   await expect(page.getByRole("heading", { name: "Proofs" })).toBeVisible();
   await page.getByRole("link", { name: "Example receipt" }).click();
-  await expect(page.getByRole("heading", { name: "Saved settlement example" })).toBeVisible();
+  await expect(page).toHaveURL("/receipt/" + demo.txHash + "?source=saved_archive");
+  await expect(page.getByRole("heading", { name: "Settlement receipt" })).toBeVisible();
   await expect(header(page)).toHaveText(short(dealer));
   await page.locator(".desktop-nav").getByText("Quote Desk").click();
   await page.getByRole("link", { name: "Direct quote" }).click();

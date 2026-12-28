@@ -7,6 +7,8 @@ import { sandboxSettlement, type SandboxProof } from "../../lib/sandbox.ts";
 import { check, NETWORK, type Quote, SANDBOX_PAYOUTS } from "../../lib/terms.ts";
 import archive from "../../records/receipts/run1-tight.json" with { type: "json" };
 import tight from "../../records/sandbox/tight.json" with { type: "json" };
+import settlement from "../../records/receipts/blend-v21-rfq-6484338.json" with { type: "json" };
+import { demo } from "./demo.ts";
 import type { Progress } from "./settlement";
 
 // Development previews and the browser replay share public evidence only.
@@ -55,9 +57,25 @@ export function sandboxFixture(id: string) {
   return { ready, sandbox, comparison, result, proof, maxFee: tx.fee, hash: result.txHash, loan: before.loan.txHash };
 }
 
-// Decode the pinned example once on the server. Only the comparison crosses
-// the demo boundary, never the recorded authorization, loan or settlement.
-export const demoComparison = sandboxFixture("demo-b").comparison;
+// The receipt verifies Dealer B. The losing offer and both estimates are
+// separate observations at the comparison ledger.
+function archivedComparison() {
+  const { terms, quoteHash } = verifySaved(demo.txHash, settlement);
+  const winner = demo.offers[1];
+  check(quoteHash === winner.hash && terms.dealer === winner.dealer &&
+    terms.payout === winner.payout && terms.expiryLedger === winner.expiryLedger,
+    "Sandbox offers do not match the archived settlement.");
+  return {
+    ledger: demo.ledger, debt: demo.debt, debtShares: terms.debtShares, cap: terms.cap,
+    // Both offers must still be valid for comparison.
+    expiryLedger: Math.min(...demo.offers.map(o => o.expiryLedger)),
+    offers: demo.offers.map(({ hash, dealer, payout, remaining, maxFee }) => ({
+      id: hash, tieBreaker: hash, dealer, payout, remaining, maxFee, simulationLedger: demo.ledger,
+    })),
+  };
+}
+
+export const demoComparison = archivedComparison();
 
 export function preview(stage: string): Progress {
   const { ready, sandbox, comparison, result, proof, maxFee, hash, loan } = sandboxFixture("preview-settled");

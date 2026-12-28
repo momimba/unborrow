@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import settlement from "../evidence/stage3-freighter-settlement.json" with { type: "json" };
-import tight from "../records/sandbox/tight.json" with { type: "json" };
+import saved from "../records/receipts/blend-v21-rfq-6484338.json" with { type: "json" };
 import { checkAmounts } from "./amounts-ui";
 import { verifySaved } from "../lib/receipts.ts";
 
@@ -129,10 +129,10 @@ for (const width of [1440, 390, 360]) {
       await expect(page.getByRole("heading", { name: "Sandbox" })).toBeVisible();
       expect(await fonts(".debt-row .digits")).toEqual(["OverusedGrotesk 400"]);
       const position = page.locator('dl[aria-label="Loan position"]');
-      await expect(position.locator(".amount")).toHaveText(["250.1234567 XLM", "285 XLM", "100 USDC"]);
+      await expect(position.locator(".amount")).toHaveText(["260.9250000 XLM", "299.25 XLM", "105 USDC"]);
       await expect(position.locator(".digits + .coin + .asset")).toHaveText(["XLM", "XLM", "USDC"]);
       const cap = page.locator('dt:has-text("Dealer repayment cap") + dd');
-      await expect(cap).toHaveText("100.5000000 USDC");
+      await expect(cap).toHaveText("105.5250000 USDC");
       const explanation = page.getByRole("button", { name: "Dealer repayment cap" });
       await expect(explanation).toHaveText("!");
       if (width < 600) await explanation.tap();
@@ -154,13 +154,13 @@ for (const width of [1440, 390, 360]) {
       await expect(page.locator("main")).not.toContainText(/Saved simulation|InvalidHf|Withdrawal blocked|Residual debt/);
       const receipt = page.getByRole("link", { name: "Saved receipt" });
       await expect(receipt).toHaveAttribute("target", "_blank");
-      await expect(receipt).toHaveAttribute("href", "/receipt/" + tight.after.txHash + "?source=saved_archive&from=sandbox");
+      await expect(receipt).toHaveAttribute("href", "/receipt/" + saved.txHash + "?source=saved_archive&from=sandbox");
       const [proof] = await Promise.all([page.waitForEvent("popup"), receipt.click()]);
       // The new tab can paint the disclosure before it is interactive.
       // Its tooltip portals are attached only after React has mounted.
       await expect(proof.locator("body > .tooltip").first()).toBeAttached();
       await proof.getByRole("button", { name: /^Transaction details/ }).click();
-      await expect(proof.getByText(tight.after.txHash, { exact: true })).toBeVisible();
+      await expect(proof.getByText(saved.txHash, { exact: true })).toBeVisible();
       await expect(proof.locator(".explorer code").first()).toHaveCSS("font-family", "SuperiorMono");
       await expect(proof.locator(".explorer code").first()).toHaveCSS("font-weight", "400");
       await proof.close();

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Receipt } from "../lib/receipts.ts";
 import { amount, GUARD, RATE } from "../lib/terms.ts";
+import { demo } from "./sandbox/demo";
 import { Copy } from "./copy";
 import DeskCard from "./desk-raster";
 import { Amount, CompactFigures, Digits } from "./figures";
@@ -74,10 +75,11 @@ function Verification({ result: r }: { result: Receipt }) {
 
 export function ReceiptView({ result: r, example = false, back }: { result: Receipt; example?: boolean; back?: ReactNode }) {
   const saved = r.verificationSource === "saved_archive";
+  const market = r.terms.guard === GUARD ? "Blend V2 Legacy" : r.txHash === demo.txHash ? "Blend V2.1" : undefined;
   const path = "/receipt/" + r.txHash;
   const source = saved ? "?source=saved_archive" : "";
   return <CompactFigures><RecordPage compact title={example ? "Saved settlement example" : "Settlement receipt"}
-    description={saved && r.terms.guard === GUARD ? "Blend V2 Legacy" : undefined} actions={back}>
+    description={saved ? market : undefined} actions={back}>
     <DeskCard as="article" className={"sheet " + panel.card} data-verification-source={r.verificationSource}>
       <div className={panel.heading + " " + record.copyRow}>
         <span className="tag verified">{saved ? "Archive verified" : "Live RPC verified"}</span>

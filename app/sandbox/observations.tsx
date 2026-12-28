@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { SandboxProof } from "../../lib/sandbox.ts";
+import { v21 } from "../../lib/exit/market.ts";
+import { demo as example } from "./demo";
 import { GUARD, PRINCIPAL, SANDBOX_DEPOSIT, type Terms } from "../../lib/terms.ts";
 import { observations, type Display } from "./restoration";
 import { Observation, Xdr } from "../controls";
@@ -53,7 +55,7 @@ function Accounts({ terms: t, dealers, recipient }: { terms: Terms; dealers?: st
   </Accordion>;
 }
 
-export function TechnicalDetails({ data, closed }: { data: Display; closed: boolean }) {
+export function TechnicalDetails({ data, closed, demo }: { data: Display; closed: boolean; demo: boolean }) {
   const { result, hash } = data;
   const { quote, loan } = observations(data);
   const comparison = "comparison" in data ? data.comparison : undefined;
@@ -68,9 +70,9 @@ export function TechnicalDetails({ data, closed }: { data: Display; closed: bool
     <Accordion title="Technical details">
       {blocked && <p className={styles.withdrawal}>Direct withdrawal blocked in simulation</p>}
       {!terms && <dl className={record.fields}>
-        <Field label="Opening deposit"><Amount raw={SANDBOX_DEPOSIT} asset="XLM" /></Field>
-        <Field label="Opening principal"><Amount raw={PRINCIPAL} asset="USDC" /></Field>
-        <Field label="Guard contract"><ExplorerLink type="contract" value={GUARD} compact /></Field>
+        <Field label="Opening deposit"><Amount raw={demo ? example.opening.collateral : SANDBOX_DEPOSIT} asset="XLM" /></Field>
+        <Field label="Opening principal"><Amount raw={demo ? example.opening.debt : PRINCIPAL} asset="USDC" /></Field>
+        <Field label="Guard contract"><ExplorerLink type="contract" value={demo ? v21.guard : GUARD} compact /></Field>
       </dl>}
       <dl className={record.fields}>
         {ledger && <Field label={data.step === "tx-failed" ? "Failure ledger" : "Latest check"}>

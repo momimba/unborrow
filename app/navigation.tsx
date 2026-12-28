@@ -40,7 +40,24 @@ function Navigation({ active, close }: NavigationProps & { close?: () => void })
     ["Proofs", "/proofs"],
     ["FAQ", faqHref],
   ];
-  return <nav aria-label={close ? "Mobile" : "Main"} className={close ? undefined : "desktop-nav"}>
+  const nav = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const bar = nav.current;
+    const link = bar?.querySelector<HTMLElement>("a[aria-current]");
+    if (close || !bar || !link || active === undefined) return;
+    // The shared indicator moves in equal steps, but the links now fit their labels.
+    const align = () => {
+      const bounds = bar.getBoundingClientRect();
+      const { left, width } = link.getBoundingClientRect();
+      const step = bounds.width / pages.length;
+      bar.style.setProperty("--nav-offset", (left - bounds.left + width / 2 - (active + .5) * step) + "px");
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(link);
+    return () => observer.disconnect();
+  }, [active, close, pages.length]);
+  return <nav ref={nav} aria-label={close ? "Mobile" : "Main"} className={close ? undefined : "desktop-nav"}>
     {!close && active !== undefined && <Indicator index={active} />}
     {pages.map(([name, href], i) => <Link prefetch={false} key={href} href={href} aria-current={active === i ? "page" : undefined}
       onNavigate={event => {

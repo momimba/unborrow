@@ -260,7 +260,8 @@ body:has(select:open) .site-header[data-hidden=true] { transform: translateY(0);
   text-decoration: none; font-size: 25px; font-weight: 500; letter-spacing: -.035em; white-space: nowrap;
 }
 .wordmark svg { color: var(--link); }
-.desktop-nav { --items: 4; display: grid; grid-template-columns: repeat(var(--items), 1fr); align-self: stretch; position: relative; }
+.desktop-nav { --items: 4; display: flex; align-self: stretch; position: relative; }
+.desktop-nav a { flex: 1 0 auto; }
 .desktop-nav a, .menu-panel nav a {
   display: flex; align-items: center; justify-content: center; color: var(--secondary);
   font-size: 18px; text-decoration: none; white-space: nowrap;
@@ -269,7 +270,10 @@ body:has(select:open) .site-header[data-hidden=true] { transform: translateY(0);
 .site-header nav a[aria-current] { color: var(--link-hover); }
 .site-header nav a[aria-current], .tabs button[aria-selected=true] { font-weight: 500; }
 .indicator { position: absolute; pointer-events: none; transition: transform 260ms var(--ease); }
-.desktop-nav .indicator { bottom: -1px; width: calc(100% / var(--items)); height: 2px; }
+.desktop-nav .indicator {
+  bottom: -1px; width: calc(100% / var(--items)); height: 2px;
+  translate: var(--nav-offset, 0) 0; transition-property: transform, translate;
+}
 .desktop-nav .indicator::before { content: ""; position: absolute; inset: 0 14%; background: var(--link); }
 .header-actions { justify-self: end; display: flex; align-items: center; gap: 10px; }
 .network {

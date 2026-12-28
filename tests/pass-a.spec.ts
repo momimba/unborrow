@@ -3,6 +3,7 @@ import { checkLayout } from "./check-layout";
 import { checkSettlementSizes } from "./amounts-ui";
 import rejections from "../evidence/stage2-verification.json" with { type: "json" };
 import finalized from "../records/receipts/run1-tight.json" with { type: "json" };
+import savedDemo from "../records/receipts/blend-v21-rfq-6484338.json" with { type: "json" };
 import unrelated from "../records/receipts/blend-v21-6425671.json" with { type: "json" };
 import { after, balances, checking, closed, draft, hash, loan, replay, replayRpc, result, signed, verified } from "./sandbox-replay";
 
@@ -207,7 +208,7 @@ test("the saved receipt stays still during setup and opens separately without in
   await example.click();
   const saved = await popup;
   await expect(saved.getByText("Archive verified")).toBeVisible();
-  await expect(saved.getByRole("link", { name: "Back to Sandbox" })).toHaveAttribute("href", "/sandbox?tx=" + hash);
+  await expect(saved.getByRole("link", { name: "Back to Sandbox" })).toHaveAttribute("href", "/sandbox?tx=" + savedDemo.txHash);
   await saved.close();
   await send({ step: "loan" });
   await expect(page.getByRole("status")).toHaveText("Opening loan");

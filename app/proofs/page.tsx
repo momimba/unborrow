@@ -12,6 +12,7 @@ import { SettlementCheck } from "../icons";
 import { ExplorerLink, Identifier, SettlementLink, Transaction } from "../links";
 import { Accordion, DottedTooltip } from "../primitives";
 import { BalanceTable, Field, rawShares, RecordPage } from "../record";
+import { demo } from "../sandbox/demo";
 import record from "../record.module.css";
 import styles from "./proofs.module.css";
 
@@ -148,7 +149,7 @@ function ArchivedReceipts() {
 export default function Proofs() {
   return <CompactFigures icons><RecordPage title="Proofs"
     actions={<>
-      <Link prefetch={false} href="/proofs/example">Example receipt</Link>
+      <Link prefetch={false} href={"/receipt/" + demo.txHash + "?source=saved_archive"}>Example receipt</Link>
       <a href="https://unborrow.vercel.app/receipt/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae?source=saved_archive">Filmed receipt</a>
     </>}>
     <div className={styles.overview}>

@@ -5,6 +5,7 @@ import { bundledReceipts } from "../lib/receipts.ts";
 import sample from "../evidence/stage3-freighter-settlement.json" with { type: "json" };
 import cancelled from "../evidence/stage3-freighter-cancellation.json" with { type: "json" };
 import tight from "../records/receipts/run1-tight.json" with { type: "json" };
+import rfqs from "../docs/evidence/rfq-v21.json" with { type: "json" };
 
 const hosted = !!process.env.CLOSE_QUOTE_PUBLIC_URL;
 const txHash = process.env.CLOSE_QUOTE_RECEIPT ?? (hosted ? undefined : tight.txHash);
@@ -27,22 +28,45 @@ test("public Sandbox compares both demo offers without a worker, wallet or API",
   const start = main.getByRole("button", { name: "Get quotes" });
   await expect(start).toBeEnabled();
   await expect(main).toContainText("Interactive demo");
+  const round = rfqs.rounds.find(r => r.settlementLedger === 6484338)!;
+  const saved = main.getByRole("link", { name: "Saved receipt" });
+  await expect(saved).toHaveAttribute("href", "/receipt/" + round.settlementHash + "?source=saved_archive&from=sandbox");
+  await expect(main.getByLabel("Loan position").locator("dd")).toHaveText([
+    round.payoutXLM + " XLM", "299.25 XLM", "105 USDC",
+  ]);
+  await expect(main.getByLabel("Quote terms")).toContainText("105.5250000 USDC");
+  await main.getByRole("button", { name: "Technical details" }).click();
+  await expect(main).toContainText("299.2500000 XLM");
+  await expect(main).toContainText(round.loanUSDC + " USDC");
+  await expect(main.locator('a[href*="' + rfqs.guard + '"]')).toHaveCount(1);
+  const [receipt] = await Promise.all([page.waitForEvent("popup"), saved.click()]);
+  await expect(receipt.getByText("Blend V2.1", { exact: true })).toBeVisible();
+  await expect(receipt.getByText("Archive verified")).toBeVisible();
+  await expect(receipt.getByLabel("Settlement summary").locator("dd")).toHaveText([
+    "0 USDC", round.payoutXLM + " XLM", round.residualCollateralXLM + " XLM",
+  ]);
+  await receipt.getByRole("button", { name: /^Transaction details/ }).click();
+  for (const value of [round.settlementHash, round.quoteHash, round.repaidUSDC + " USDC", round.refundUSDC + " USDC"])
+    await expect(receipt.locator("main")).toContainText(value);
+  await receipt.close();
   await start.click();
   const offers = main.getByRole("group", { name: "Dealer offers" });
   const dealers = offers.getByRole("button");
   await expect(dealers).toHaveCount(2);
-  await expect(dealers.first()).toContainText("252.1234567 XLM");
-  await expect(dealers.last()).toContainText("250.1234567 XLM");
+  await expect(main.getByLabel("Loan position")).toContainText("105.0000329 USDC");
+  await expect(dealers.first()).toContainText(round.otherAskXLM + " XLM");
+  await expect(dealers.last()).toContainText(round.payoutXLM + " XLM");
   await expect(dealers.last()).toContainText("Best terms");
-  await expect(main).toContainText("2 XLM less");
+  await expect(main).toContainText("2.625 XLM less");
   await expect(offers.getByRole("button", { pressed: true })).toHaveCount(0);
   await capture(page, "demo-offers");
-  for (const [i, remaining] of ["32.8772332", "34.8772331"].entries()) {
+  for (const [i, remaining] of ["35.7009022", "38.3259022"].entries()) {
     await dealers.nth(i).press(i ? "Enter" : "Space");
     await expect(dealers.nth(i)).toHaveAttribute("aria-pressed", "true");
     await expect(offers.getByRole("button", { pressed: true })).toHaveCount(1);
     const result = main.getByLabel("Demo result");
     await expect(result).toContainText(i ? "Dealer B" : "Dealer A");
+    await expect(result).toContainText((i ? round.payoutXLM : round.otherAskXLM) + " XLM");
     await expect(result).toContainText(remaining + " XLM");
     await expect(result).toContainText("0 USDC");
     await expect(main).not.toContainText(/Confirm settlement|Archive verified|Settlement hash|temporarily unavailable/);
@@ -116,7 +140,7 @@ for (const width of [1440, 390, 360]) {
       await expect(offers).toHaveCount(2);
       await capture(page, "sandbox-compare");
       await offers.last().click();
-      await expect(page.getByLabel("Demo result")).toContainText("34.8772331 XLM");
+      await expect(page.getByLabel("Demo result")).toContainText("38.3259022 XLM");
       await capture(page, "sandbox-choice");
       await page.getByRole("link", { name: "View verified proofs" }).click();
       await page.getByRole("button", { name: "Guard checks" }).click();
