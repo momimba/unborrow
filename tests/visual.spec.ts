@@ -40,7 +40,14 @@ test("public Sandbox compares both demo offers without a worker, wallet or API",
   await expect(main).toContainText(round.loanUSDC + " USDC");
   await expect(main.locator('a[href*="' + rfqs.guard + '"]')).toHaveCount(1);
   const [receipt] = await Promise.all([page.waitForEvent("popup"), saved.click()]);
-  await expect(receipt.getByText("Blend V2.1", { exact: true })).toBeVisible();
+  const version = receipt.getByRole("button", { name: "Blend version" });
+  await expect(version).toHaveText("!");
+  await expect(version).toHaveAccessibleDescription("Blend V2.1");
+  await expect(receipt.getByText("Blend V2.1", { exact: true })).toBeHidden();
+  await version.hover();
+  await expect(receipt.getByRole("tooltip")).toHaveText("Blend V2.1");
+  await receipt.keyboard.press("Escape");
+  await expect(receipt.getByRole("tooltip")).toHaveCount(0);
   await expect(receipt.getByText("Archive verified")).toBeVisible();
   await expect(receipt.getByLabel("Settlement summary").locator("dd")).toHaveText([
     "0 USDC", round.payoutXLM + " XLM", round.residualCollateralXLM + " XLM",
@@ -218,7 +225,7 @@ for (const width of [1440, 390, 360]) {
           await expect(receipt.getByText(txHash, { exact: true })).toBeHidden();
           await receipt.getByRole("button", { name: /^Transaction details/ }).click();
           await expect(receipt.getByText(txHash, { exact: true })).toBeVisible();
-          await expect(receipt.locator("main button:not(.copy, .term, .accordion > button), main form")).toHaveCount(0);
+          await expect(receipt.locator("main button:not(.copy, .term, h1 + .help-trigger, .accordion > button), main form")).toHaveCount(0);
           await expect(receipt.getByRole("row", { name: /Raw debt shares/ }).getByRole("cell").last()).toHaveText("0");
           await expect(receipt.locator('dt:has-text("Residual Debt") + dd')).toHaveText("0 USDC");
           await capture(receipt, archived ? "archived-receipt-details" : "live-receipt");

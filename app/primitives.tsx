@@ -166,12 +166,17 @@ export function DottedTooltip({ children, tip, label }: { children: ReactNode; t
       if (!bubble || !anchor.current) return;
       const rect = anchor.current.getBoundingClientRect();
       const width = bubble.offsetWidth, height = bubble.offsetHeight;
-      const left = Math.max(12, Math.min(rect.left + (rect.width - width) / 2, document.documentElement.clientWidth - width - 12));
-      const above = rect.top >= height + 84;
-      const top = above ? rect.top - height - 10 : rect.bottom + 10;
+      const maxLeft = document.documentElement.clientWidth - width - 12;
+      const row = anchor.current.closest('[data-tooltip-side="right"]');
+      const action = row?.querySelector("a")?.getBoundingClientRect();
+      const beside = row && rect.right + 10 <= maxLeft &&
+        (!action || action.top >= rect.bottom || rect.right + 10 + width + 8 <= action.left);
+      const left = beside ? rect.right + 10 : Math.max(12, Math.min(rect.left + (rect.width - width) / 2, maxLeft));
+      const above = row || rect.top >= height + 84;
+      const top = beside ? rect.top + (rect.height - height) / 2 : above ? rect.top - height - 10 : rect.bottom + 10;
       bubble.style.left = left + "px";
       bubble.style.top = Math.max(8, Math.min(innerHeight - height - 8, top)) + "px";
-      bubble.style.transformOrigin = above ? "bottom" : "top";
+      bubble.style.transformOrigin = beside ? "left" : above ? "bottom" : "top";
       if (rect.bottom < 0 || rect.top > innerHeight) setMode(null);
     }
     position();

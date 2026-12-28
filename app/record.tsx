@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import { Digits, Quantity } from "./figures";
 import styles from "./record.module.css";
 
-export function RecordPage({ title, description, actions, children, compact }: {
-  title: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; compact?: boolean;
+export function RecordPage({ title, titleHelp, description, actions, children, compact }: {
+  title: ReactNode; titleHelp?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; compact?: boolean;
 }) {
   return <div className={styles.canvas}>
     <div className={styles.frame} data-compact={compact || undefined}>
-      <div className={styles.intro}>
+      <div className={styles.intro} data-tooltip-side={titleHelp ? "right" : undefined}>
         <div>
-          <h1>{title}</h1>
+          {titleHelp ? <div className={styles.titleWithHelp}><h1>{title}</h1>{titleHelp}</div> : <h1>{title}</h1>}
           {description && <div className={styles.description}>{description}</div>}
         </div>
         {actions && <div className={styles.actions}>{actions}</div>}

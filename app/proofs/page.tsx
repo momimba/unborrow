@@ -4,7 +4,9 @@ import guard from "../../records/guard-checks.json";
 import legacy from "../../records/receipts/run1-tight.json";
 import { archivedRecord } from "../../lib/archive.ts";
 import { decodeCancellation } from "../../lib/proof.ts";
-import { bundledReceipts } from "../../lib/receipts.ts";
+import { bundledReceipts, filmedReceiptHash } from "../../lib/receipts.ts";
+import { storedReceipt } from "../../lib/receipt-store.ts";
+import { hosted } from "../../lib/store.ts";
 import { check, GUARD, GUARD_WASM } from "../../lib/terms.ts";
 import { Amount, CompactFigures, Quantity } from "../figures";
 import DeskCard from "../desk-raster";
@@ -146,11 +148,14 @@ function ArchivedReceipts() {
   </div>;
 }
 
-export default function Proofs() {
+export default async function Proofs() {
+  // The filmed close is stored separately from the bundled receipts.
+  const localFilm = process.env.NODE_ENV === "development" && !hosted() && await storedReceipt(filmedReceiptHash);
+  const filmedOrigin = localFilm ? "" : "https://unborrow.vercel.app";
   return <CompactFigures icons><RecordPage title="Proofs"
     actions={<>
       <Link prefetch={false} href={"/receipt/" + demo.txHash + "?source=saved_archive"}>Example receipt</Link>
-      <a href="https://unborrow.vercel.app/receipt/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae?source=saved_archive">Filmed receipt</a>
+      <a href={filmedOrigin + "/receipt/" + filmedReceiptHash + "?source=saved_archive"}>Filmed receipt</a>
     </>}>
     <div className={styles.overview}>
       <OnIceProof />

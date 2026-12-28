@@ -31,6 +31,7 @@ export const competitiveV21: readonly SavedReceipt[] = [
   rfq6484249, rfq6484272, rfq6484294, rfq6484316, rfq6484338,
 ];
 export const exampleReceipt = rfq6484077;
+export const filmedReceiptHash = "69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae";
 export const bundledReceipts: readonly SavedReceipt[] = [
   ...competitiveV21, blendV21, onIce, legacyV2,
 ];

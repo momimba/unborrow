@@ -14,6 +14,7 @@
 }
 .intro, .description, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; }
 .intro { justify-content: space-between; margin-bottom: 30px; }
+.titleWithHelp { display: flex; align-items: center; gap: 8px; }
 .intro h1 { font-size: 43px; }
 .frame:not([data-compact]):has(> .intro) { --pad: clamp(20px, 2vw, 24px); padding-top: 28px; }
 .frame:not([data-compact]) .intro { min-height: 44px; margin-bottom: 24px; }

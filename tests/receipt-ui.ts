@@ -3,7 +3,7 @@ import { amount } from "../lib/terms.ts";
 
 export async function checkReceipt(page: Page, expected: { fee: string; remaining: string }) {
   // The only controls on a signed-out receipt are disclosures, explanations and copying.
-  await expect(page.locator("main button:not(.copy, .term, .accordion > button), main form")).toHaveCount(0);
+  await expect(page.locator("main button:not(.copy, .term, h1 + .help-trigger, .accordion > button), main form")).toHaveCount(0);
   const summary = page.locator('dl[aria-label="Settlement summary"]');
   await expect(summary.locator("dd")).toHaveCount(3);
   await expect(summary.locator('dt:has-text("Remaining collateral") + dd')).toHaveText(amount(expected.remaining).replace(/\.?0+$/, "") + " XLM");

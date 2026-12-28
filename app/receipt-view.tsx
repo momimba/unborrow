@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Receipt } from "../lib/receipts.ts";
-import { amount, GUARD, RATE } from "../lib/terms.ts";
-import { demo } from "./sandbox/demo";
+import { filmedReceiptHash, type Receipt } from "../lib/receipts.ts";
+import { amount, RATE } from "../lib/terms.ts";
+import { v2, v21 } from "../lib/exit/market.ts";
+import { ice } from "../lib/on-ice.ts";
 import { Copy } from "./copy";
 import DeskCard from "./desk-raster";
 import { Amount, CompactFigures, Digits } from "./figures";
@@ -10,7 +11,7 @@ import { Identifier, newTab } from "./links";
 import { ValueId } from "./value-id";
 import { Position, SettlementTerms } from "./position";
 import panel from "./position.module.css";
-import { Accordion, DottedTooltip, Term } from "./primitives";
+import { Accordion, DottedTooltip, Help, Term } from "./primitives";
 import { BalanceTable, Field, rawShares, RecordPage } from "./record";
 import record from "./record.module.css";
 import styles from "./receipt.module.css";
@@ -75,11 +76,13 @@ function Verification({ result: r }: { result: Receipt }) {
 
 export function ReceiptView({ result: r, example = false, back }: { result: Receipt; example?: boolean; back?: ReactNode }) {
   const saved = r.verificationSource === "saved_archive";
-  const market = r.terms.guard === GUARD ? "Blend V2 Legacy" : r.txHash === demo.txHash ? "Blend V2.1" : undefined;
+  const market = r.txHash === ice.hash ? "On Ice" :
+    r.terms.guard === v2.guard ? "Blend V2 Legacy" :
+    r.terms.guard === v21.guard ? (r.txHash === filmedReceiptHash ? v21.name : "Blend V2.1") : undefined;
   const path = "/receipt/" + r.txHash;
   const source = saved ? "?source=saved_archive" : "";
   return <CompactFigures><RecordPage compact title={example ? "Saved settlement example" : "Settlement receipt"}
-    description={saved ? market : undefined} actions={back}>
+    titleHelp={market && <Help label="Blend version" symbol="!">{market}</Help>} actions={back}>
     <DeskCard as="article" className={"sheet " + panel.card} data-verification-source={r.verificationSource}>
       <div className={panel.heading + " " + record.copyRow}>
         <span className="tag verified">{saved ? "Archive verified" : "Live RPC verified"}</span>
