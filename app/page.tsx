@@ -3,6 +3,7 @@ import LedgerField from "./ledger-field";
 import HeroSandbox from "./hero-sandbox";
 import HowItWorks from "./how-it-works";
 import QuoteDesk from "./quote-desk";
+import Faq from "./faq";
 import styles from "./home.module.css";
 
 // Preload Home's existing block-display faces.
@@ -30,5 +31,6 @@ export default function Home() {
       <LedgerField />
     </section>
     <QuoteDesk />
+    <Faq />
   </CompactFigures>;
 }

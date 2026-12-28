@@ -102,7 +102,7 @@ for (const [width, height] of [[1440, 900], [1280, 800], [390, 844], [360, 800]]
         expect(gap).toBeLessThan(20);
         if (mobile) await page.getByRole("button", { name: "Menu" }).click();
         const nav = page.getByRole("navigation", { name: mobile ? "Mobile" : "Main" });
-        await expect(nav.getByRole("link")).toHaveText(["Sandbox", "Quote Desk", "Proofs"]);
+        await expect(nav.getByRole("link")).toHaveText(["Sandbox", "Quote Desk", "Proofs", "FAQ"]);
         await expect(nav.locator("[aria-current=page]")).toHaveText(["Proofs"]);
         if (mobile) await page.keyboard.press("Escape");
 

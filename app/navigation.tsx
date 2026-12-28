@@ -10,32 +10,44 @@ import { HeaderWallet, WalletProvider } from "./wallet-ui";
 type NavigationProps = { active?: number };
 
 const deskHref = "/#quote-desk";
-const OpenDesk = createContext<() => void>(() => {});
-export const useOpenDesk = () => useContext(OpenDesk);
+const faqHref = "/#faq";
+type HomeHref = typeof deskHref | typeof faqHref;
+const OpenSection = createContext<(href: HomeHref) => void>(() => {});
+export function useOpenDesk() {
+  const open = useContext(OpenSection);
+  return () => open(deskHref);
+}
+
+function atPageEnd() {
+  return window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+}
 
 // Keep native fragment navigation, scroll restoration and scrollIntoView on
 // the same offsets, including when the mobile layout changes the top margin.
 function atAnchor(element: HTMLElement) {
   const top = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) +
     parseFloat(getComputedStyle(element).scrollMarginTop);
-  return Math.abs(element.getBoundingClientRect().top - top) < 1;
+  const gap = element.getBoundingClientRect().top - top;
+  // A short final section can reach the end of the page before the top offset.
+  return Math.abs(gap) < 1 || (gap > 0 && atPageEnd());
 }
 
 function Navigation({ active, close }: NavigationProps & { close?: () => void }) {
-  const openDesk = useOpenDesk();
+  const open = useContext(OpenSection);
   const pages = [
     ["Sandbox", "/sandbox"],
     ["Quote Desk", deskHref],
     ["Proofs", "/proofs"],
+    ["FAQ", faqHref],
   ];
   return <nav aria-label={close ? "Mobile" : "Main"} className={close ? undefined : "desktop-nav"}>
     {!close && active !== undefined && <Indicator index={active} />}
     {pages.map(([name, href], i) => <Link prefetch={false} key={href} href={href} aria-current={active === i ? "page" : undefined}
       onNavigate={event => {
         close?.();
-        if (href === deskHref) {
+        if (href === deskHref || href === faqHref) {
           event.preventDefault();
-          openDesk();
+          open(href);
         }
       }}>{name}</Link>)}
   </nav>;
@@ -210,8 +222,8 @@ function ThemeToggle({ dark, toggle }: ReturnType<typeof useThemeChoice>) {
 
 function Header({ path, navigating }: { path: string; navigating: boolean }) {
   const [hidden, setHidden] = useState(false);
-  const [desk, setDesk] = useState(false);
-  const active = path === "/sandbox" ? 0 : (path === "/" && desk) || path.startsWith("/quote/") || path.startsWith("/request/") ? 1 :
+  const [homeIndex, setHomeIndex] = useState<number>();
+  const active = path === "/" ? homeIndex : path === "/sandbox" ? 0 : path.startsWith("/quote/") || path.startsWith("/request/") ? 1 :
     path === "/proofs" || path.startsWith("/proofs/") ? 2 : undefined;
 
   useEffect(() => {
@@ -220,15 +232,18 @@ function Header({ path, navigating }: { path: string; navigating: boolean }) {
       const y = Math.max(0, window.scrollY);
       const delta = y - last;
       last = y;
-      const section = path === "/" ? document.getElementById("quote-desk") : null;
-      const deskTop = section?.getBoundingClientRect().top;
-      setDesk(deskTop !== undefined && deskTop <= innerHeight * .42);
+      const desk = path === "/" ? document.getElementById("quote-desk") : null;
+      const faq = path === "/" ? document.getElementById("faq") : null;
+      const threshold = innerHeight * .42;
+      const section = faq && (faq.getBoundingClientRect().top <= threshold || atPageEnd()) ? faq :
+        desk && desk.getBoundingClientRect().top <= threshold ? desk : null;
+      setHomeIndex(section ? section === faq ? 3 : 1 : undefined);
       // Accumulate small trackpad events, but discard them on a reversal.
       if (distance * delta < 0) distance = 0;
       distance += delta;
       if (navigating || y < 48 || distance < -6 || distance > 8) {
         // Back/Forward can restore the fragment in a single scroll event.
-        const restored = section && location.hash === "#quote-desk" && atAnchor(section);
+        const restored = section && location.hash === "#" + section.id && atAnchor(section);
         setHidden(!navigating && !restored && y >= 48 && distance > 8);
         distance = 0;
       }
@@ -254,27 +269,27 @@ function Header({ path, navigating }: { path: string; navigating: boolean }) {
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const [navigating, setNavigating] = useState(false);
+  const [destination, setDestination] = useState<HomeHref>();
 
-  function openDesk() {
+  function openSection(href: HomeHref) {
     // The standalone desk can switch to Marketplace in place. In that case
     // there is no Home hero to wait for above the already mounted heading.
     const standalone = document.querySelector<HTMLElement>("#quote-desk[data-standalone=true] #desk-title");
-    if (path === "/" && standalone) {
+    if (href === deskHref && path === "/" && standalone) {
       standalone.focus({ preventScroll: true });
       standalone.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
       return;
     }
     // Let the browser restore previous entries. Re-activating the current
     // fragment still scrolls, without adding a duplicate history entry.
-    if (path !== "/") router.push(deskHref, { scroll: false });
-    else if (location.search || location.hash !== "#quote-desk") history.pushState(null, "", deskHref);
-    setNavigating(true);
+    if (path !== "/" || standalone) router.push(href, { scroll: false });
+    else if (location.search || location.hash !== href.slice(1)) history.pushState(null, "", href);
+    setDestination(href);
   }
 
   useLayoutEffect(() => {
-    if (!navigating) return;
-    const stop = () => setNavigating(false);
+    if (!destination) return;
+    const stop = () => setDestination(undefined);
     const events = new AbortController();
     const { signal } = events;
     window.addEventListener("popstate", stop, { signal });
@@ -288,7 +303,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     const main = document.getElementById("main")!;
     const mounted = new MutationObserver(settle);
     function settle() {
-      const heading = main.querySelector<HTMLElement>("#overview ~ #quote-desk #desk-title");
+      const heading = main.querySelector<HTMLElement>(destination === faqHref ? "#faq-title" : "#overview ~ #quote-desk #desk-title");
       if (!heading?.getClientRects().length) return;
       mounted.disconnect();
       heading.focus({ preventScroll: true });
@@ -306,12 +321,12 @@ export default function Shell({ children }: { children: ReactNode }) {
     mounted.observe(main, { childList: true, subtree: true });
     settle();
     return () => { mounted.disconnect(); events.abort(); };
-  }, [navigating, path]);
+  }, [destination, path]);
 
   return <WalletProvider>
-    <OpenDesk.Provider value={openDesk}>
-      <Header path={path} navigating={navigating} />
-      <main id="main" data-scrolling-to-desk={navigating || undefined}>{children}</main>
-    </OpenDesk.Provider>
+    <OpenSection.Provider value={openSection}>
+      <Header path={path} navigating={!!destination} />
+      <main id="main" data-scrolling-to={destination}>{children}</main>
+    </OpenSection.Provider>
   </WalletProvider>;
 }
