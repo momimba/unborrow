@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Mark } from "./icons";
 import { Indicator } from "./primitives";
 import { HeaderWallet, WalletProvider } from "./wallet-ui";
 
@@ -276,7 +275,10 @@ function Header({ path, navigating }: { path: string; navigating: boolean }) {
 
   return <header className="site-header" data-hidden={hidden}>
     <div className="site-bar">
-      <Link prefetch={false} className="wordmark" href="/" aria-label="Unborrow"><Mark /><span>Unborrow</span></Link>
+      <Link prefetch={false} className="wordmark" href="/" aria-label="Unborrow">
+        <img src="/icon.svg" width="20" height="20" alt="" style={{ padding: "1.5px" }} />
+        <span>Unborrow</span>
+      </Link>
       <Navigation active={active} />
       <HeaderActions active={active} />
     </div>
