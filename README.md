@@ -129,6 +129,13 @@ The two screened Blend pools held [23.8M USDC in outstanding debt](docs/market-f
 
 **Five transactions to one:** median screened loan, $566; modeled [$0.48 premium (8.5 bps)](docs/market-fit/sensitivity.md) over staging. Dealers price collateral to cover USDC funding and costs. Expansion: other eligible asset pairs and lending markets. [Dealer break-even model and pilot plan](docs/market-fit.md).
 
+## Research & Evidence
+
+- [Guard Research: Settlement, Compatibility and Recovery](https://github.com/momimba/unborrow-guard-research): Testnet pool-status compatibility, application-level migration, rollback and recovery, backed by 103 verified transaction references. Active `{0,1}` remains a research candidate.
+- [Blend V2.1 Repayment & Exit Analytics](https://github.com/momimba/unborrow-blend-v21-repayment-exit-analytics) | [Interactive dashboard](https://momimba.github.io/unborrow-blend-v21-repayment-exit-analytics/): historical Mainnet repayments, collateral exits and observed funding-gap cases.
+- [Dealer Economics & Liquidity Benchmark](https://github.com/momimba/unborrow-dealer-economics): ten Mainnet market snapshots, dealer break-even and route comparisons. Indicative quotes and modeled margins, not executed trades or demand.
+- [RWA Exit Feasibility](https://github.com/momimba/unborrow-rwa-exit-feasibility): Blend and Templar market feasibility, collateral liquidity and settlement constraints.
+
 ## Scope
 
 Built the Guard, borrower/dealer flows and receipt verification during [Full Orbit (14–29 December 2026)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules). [Work log](DEPLOYMENT.md#full-orbit-work).
