@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { authorizeEntry, Transaction } from "@stellar/stellar-sdk";
+import { authorizeEntry, Contract, Keypair, SorobanDataBuilder, Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 
 delete process.env.NEXT_PUBLIC_UNBORROW_VM;
 globalThis.fetch = () => assert.fail("Network access in an offline test");
@@ -14,8 +14,10 @@ const { checkTerms, NETWORK } = await import("../lib/terms.ts");
 const { checkOpenForSigning, quoteState } = await import("../lib/chain.ts");
 const { actionMessage, requestMessage } = await import("../lib/exit/message.ts");
 const { receipt } = await import("../lib/receipts.ts");
-const { verifyDraft, verifySigned } = await import("../lib/auth.ts");
-const { decodeReceipt, decodeRecordedClose } = await import("../lib/proof.ts");
+const { openLoanArgs, verifyDraft, verifySigned } = await import("../lib/auth.ts");
+const { checkLoan, LOAN_COLLATERAL, reviewLoan } = await import("../lib/exit/test-loan.ts");
+const { confirmedLoan } = await import("../lib/exit/loan-service.ts");
+const { decodeReceipt, decodeRecordedClose, txId } = await import("../lib/proof.ts");
 const { reviewOf } = await import("../lib/exit/limits.ts");
 const { testnet, checkDispatch } = await import("../lib/exit/network.ts");
 const { ice } = await import("../lib/on-ice.ts");
@@ -62,6 +64,157 @@ function desk(t, market) {
   }
   return { ...f, keys, challenge, approve, legacy };
 }
+
+async function openingDesk(t) {
+  const f = desk(t, v21);
+  const recipient = Keypair.random().publicKey(), borrower = f.borrower;
+  f.emptyPosition(recipient);
+  const call = (action, data = {}) => f.makeApi().loan(f.req({ action, borrower, recipient, ...data }, "", "/api/test-loan"));
+  const prepared = await call("prepare");
+  const marker = prepared.headers.get("set-cookie");
+  const preview = await ok(prepared);
+  const tx = reviewLoan(preview, borrower, recipient, time);
+  const send = (target = tx, signer = f.keys.owner) => {
+    const signed = new Transaction(target.toXdr(), NETWORK);
+    signed.sign(signer);
+    return call("open", { hash: txId(signed), envelope: signed.toXdr() });
+  };
+  return { ...f, recipient, tx, preview, marker, call, send };
+}
+
+test("loan recovery requires the same browser marker, origin, borrower and claimed hash", async t => {
+  const f = await openingDesk(t);
+  const cookie = f.marker.split(";")[0];
+  const read = (value = cookie, site) => f.makeApi().owner(f.req(undefined, value, "/api/requests", site));
+  assert.match(f.marker, /^cq_loan_.*; Path=\/api\/requests; HttpOnly; SameSite=Strict; Max-Age=3600$/);
+  for (const value of [f.borrower, f.recipient, f.preview.hash, f.preview.envelope]) assert(!cookie.includes(value));
+  assert.equal(f.preview.cookie, undefined);
+  assert.deepEqual(await ok(read()), { request: null });
+  f.advance(1);
+  const other = await f.call("prepare");
+  const draft = other.headers.get("set-cookie").split(";")[0];
+  assert.notEqual((await ok(other)).hash, f.preview.hash);
+  await ok(f.send());
+  f.state.enabled = false;
+  const switched = f.req(undefined, cookie);
+  switched.headers.set("x-unborrow-borrower", f.recipient);
+  assert.deepEqual(await ok(f.api.owner(switched)), { request: null });
+  for (const request of [read(""), read(cookie + "x"), read(draft), read(cookie, "http://localhost:3219")])
+    assert.deepEqual(await ok(request), { request: null });
+  assert.deepEqual(f.opening.lookups, []);
+  f.state.miss = true;
+  const attempt = { request: null, loan: { hash: f.preview.hash, status: "pending" } };
+  assert.deepEqual(await ok(read(draft + "; " + cookie)), attempt);
+  f.state.miss = false;
+  const receipt = f.opening.record;
+  f.opening.record = { ...receipt, txHash: "0".repeat(64) };
+  assert.deepEqual(await ok(read()), attempt);
+  f.opening.record = receipt;
+  const result = await read();
+  assert.equal(result.headers.get("set-cookie"), cookie.split("=")[0] + "=; Path=/api/requests; HttpOnly; SameSite=Strict; Max-Age=0");
+  assert.deepEqual(await ok(result), { request: null, loan: {
+    status: "confirmed", ...confirmedLoan(receipt, f.borrower, f.recipient),
+  } });
+  f.advance(3600);
+  assert.deepEqual(await ok(read()), { request: null });
+  assert.deepEqual(f.opening.lookups, Array(3).fill(f.preview.hash));
+  assert.equal(f.opening.sends, 1);
+  assert.equal(f.state.writes, 1);
+});
+
+test("the test loan uses the V2.1 pool, opens once, and becomes an eligible RFQ with a constrained withdrawal", async t => {
+  const f = await openingDesk(t);
+  const inspect = () => ok(f.api.discover(f.req({ borrower: f.borrower })));
+  assert.equal((await inspect()).state, "no-debt");
+  assert.equal(f.state.writes, 0);
+  f.state.loseSend = true;
+  const result = await ok(f.send());
+  assert.equal(result.hash, f.preview.hash);
+  assert.equal(result.status, "pending");
+  f.state.miss = true;
+  assert.equal((await ok(f.call("status", { hash: result.hash }))).status, "pending");
+  assert.equal((await ok(f.send())).hash, result.hash);
+  assert.equal(f.opening.sends, 1);
+  assert.equal(f.opening.rechecks, 1);
+  f.state.miss = false;
+  // Testnet getTransaction can return a decimal string even with a numeric SDK type.
+  f.opening.record.createdAt = String(f.opening.record.createdAt);
+  const opened = await ok(f.call("status", { hash: result.hash }));
+  const view = await inspect();
+  assert.equal(opened.status, "confirmed");
+  assert.equal(opened.debtShares, view.position.debtShares);
+  assert.equal(view.state, "eligible");
+  assert.equal(view.position.guard, v21.guard);
+  assert.equal(view.position.pool, v21.pool);
+  assert.equal(view.position.walletUsdc, "0");
+  assert.equal(view.position.debt, "1000000000");
+  assert.equal(view.position.collateral, "2850000000");
+  assert(BigInt(view.position.headroom) < BigInt(view.withdrawal.amount));
+  assert.throws(() => confirmedLoan(f.opening.record, f.borrower, f.borrower));
+  const bad = f.opening.record;
+  bad.resultMetaXdr.value.operations[0].events.pop();
+  assert.throws(() => confirmedLoan(bad, f.borrower, f.recipient), /events/);
+});
+
+test("two tabs opening the same loan reconcile one hash and a lost storage reply never triggers a send", async t => {
+  const f = await openingDesk(t);
+  let other;
+  f.state.beforeSwap = async () => {
+    f.state.beforeSwap = undefined;
+    other = await ok(f.send());
+  };
+  const result = await ok(f.send());
+  assert.deepEqual(result, { hash: f.preview.hash, status: "pending" });
+  assert.deepEqual(other, result);
+  assert.equal(f.state.writes, 1);
+  assert.equal(f.opening.sends, 1);
+
+  const g = await openingDesk(t);
+  g.state.loseReply = true;
+  await ok(g.send(), 503);
+  assert.equal(g.state.writes, 1);
+  assert.equal((await ok(g.send())).hash, g.preview.hash);
+  await ok(g.call("prepare"), 409);
+  assert.equal(g.opening.sends, 0);
+
+  const h = await openingDesk(t);
+  h.state.beforeSwap = async () => {
+    h.state.beforeSwap = undefined;
+    const rival = await h.makeStore().loanAttempt(h.borrower, h.tx.sequence);
+    assert(await rival.claim("a".repeat(64), Number(h.tx.timeBounds.maxTime)));
+  };
+  await ok(h.send(), 409);
+  assert.equal(h.opening.sends, 0);
+});
+
+test("a loan signature cannot authorize another recipient, a Legacy operation, extra writes or an excessive fee", async t => {
+  const { tx, borrower, recipient, preview, call, send, opening, state } = await openingDesk(t);
+  const data = checkLoan(tx, borrower, recipient, time);
+  const replace = builder => TransactionBuilder.cloneFrom(tx, { sorobanData: builder.build() }).build();
+  const legacy = TransactionBuilder.cloneFrom(tx, { sorobanData: data }).clearOperations().addOperation(new Contract(v2.pool)
+    .call("submit", ...openLoanArgs(borrower, recipient, LOAN_COLLATERAL))).build();
+  const extra = replace(new SorobanDataBuilder(data).appendFootprint([], [new Contract(v2.pool).getFootprint()]));
+  const costly = replace(new SorobanDataBuilder(data).setResourceFee(500000n));
+  for (const changed of [legacy, extra, costly]) {
+    assert.throws(() => reviewLoan({ ...preview, envelope: changed.toXdr(), hash: txId(changed) }, borrower, recipient, time));
+    await ok(send(changed), 400);
+  }
+  assert.throws(() => reviewLoan(preview, borrower, Keypair.random().publicKey(), time));
+  assert.throws(() => reviewLoan(preview, borrower, recipient, time + 220));
+  await ok(call("prepare", { recipient: borrower }), 400);
+  await ok(call("prepare", { pool: v2.pool }), 400);
+  await ok(send(tx, Keypair.random()), 400);
+  state.enabled = false;
+  const disabled = await call("prepare");
+  assert.equal(disabled.headers.get("set-cookie"), null);
+  assert.equal((await ok(disabled)).enabled, false);
+  await ok(send(), 409);
+  state.enabled = true;
+  state.input.status = 0;
+  await ok(send(), 503);
+  assert.equal(opening.sends, 0);
+  assert.equal(state.writes, 0);
+});
 
 test("public RFQs discover and create only Blend V2.1 when both loans exist", async t => {
   const f = desk(t, v21);

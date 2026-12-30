@@ -4,6 +4,7 @@
 !app/exit
 !app/api
 !app/api/positions
+!app/api/test-loan
 !app/api/wallet-check
 !app/wallet-check
 !app/api/requests
@@ -58,6 +59,7 @@
 !public/varial-mark.svg
 !public/third-party-notices.txt
 !public/pitch-deck.pdf
+!public/settlement-6524849.json
 
 # Only reviewed, immutable public records. No quote store or raw run.
 !evidence

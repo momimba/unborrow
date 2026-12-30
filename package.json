@@ -21,6 +21,8 @@
     "sandbox:warm": "node --experimental-strip-types scripts/testnet/warm.mjs",
     "check:guard": "node --permission --allow-fs-read=. --experimental-strip-types scripts/check-guard.mjs",
     "check:archives": "node --permission --allow-fs-read=. --experimental-strip-types scripts/check-archives.mjs",
+    "check:rfq": "node --permission --allow-fs-read=. --experimental-strip-types scripts/check-rfq.mjs && node --experimental-strip-types --test tests/rfq-proof.test.mjs",
+    "check:settlement": "node --permission --allow-fs-read=. --experimental-strip-types scripts/check-settlement.mjs && node --experimental-strip-types --test tests/settlement-6524849.test.mjs",
     "check:receipts": "node --experimental-strip-types scripts/check-receipts.mjs",
     "release:manifest": "node scripts/release.mjs",
     "test:store": "node --experimental-strip-types --test tests/store.test.mjs",

@@ -422,6 +422,29 @@ testExit("a stale V2 discovery response cannot open the RFQ form or request a si
   expect(f.state.writes).toBe(0);
 });
 
+testExit("only the connected borrower with no V2.1 debt can start Open Test Loan", async ({ page, h, fixture: f }) => {
+  await varial(page, f, h);
+  f.state.view = { borrower: f.borrower, state: "no-debt", poolStatus: v21.allowedStatus, ledger: 7000000, asOf: f.state.time };
+  await page.goto("/#quote-desk");
+  await connect(page);
+  const open = desk(page).getByRole("button", { name: "Open Test Loan", exact: true });
+  await expect(open).toBeEnabled({ timeout: 3000 });
+  await open.press("Enter");
+  await expect(desk(page).getByLabel("USDC recipient")).toBeVisible();
+  await expect(desk(page)).toContainText("Blend V2.1");
+  await page.getByText("Inspect another address").click();
+  await page.getByLabel("Public address").fill(f.borrower);
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await expect(desk(page)).toContainText("No outstanding debt");
+  await expect(open).toHaveCount(0);
+  f.state.view.poolStatus = v2.allowedStatus;
+  await desk(page).getByRole("button", { name: "Use connected wallet" }).click();
+  await expect(desk(page)).toContainText("Pool status active (0)");
+  await expect(open).toHaveCount(0);
+  expect(h.messages).toEqual([]);
+  expect(f.state.writes).toBe(0);
+});
+
 testExit("unsupported, no-debt, stale, unavailable and covered positions do not present invented data", async ({ page, h, fixture: f }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/#quote-desk");

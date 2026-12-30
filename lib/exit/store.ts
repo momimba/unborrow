@@ -6,7 +6,7 @@ import { hosted } from "../store.ts";
 import { check, type Balances, type Quote, type Snapshot } from "../terms.ts";
 import type { CheckReason } from "./errors.ts";
 import { requestMarket } from "./market.ts";
-import { requestId } from "./message.ts";
+import { digest, requestId } from "./message.ts";
 import type { DealerRequest, Limits, OwnerRequest, Position, RequestStatus, Selection, Settlement } from "./types.ts";
 
 export type Participant = {
@@ -69,12 +69,14 @@ function verifyRecord(id: string, record: ExitRecord) {
 
 export class RequestStore {
   readonly sessionKey: Buffer;
+  readonly loanKey: Buffer;
   #key: Buffer;
   #backend: (id: string) => Backend;
   constructor(key: Buffer, backend: (id: string) => Backend) {
     check(key.length === 32, "Invalid request key.");
     const derive = (use: string) => Buffer.from(hkdfSync("sha256", key, "unborrow-testnet-exit-v1", use, 32));
     this.sessionKey = derive("cookie");
+    this.loanKey = derive("loan-cookie");
     this.#key = derive("records");
     this.#backend = backend;
   }
@@ -86,6 +88,18 @@ export class RequestStore {
     const record: ExitRecord = openRecord(row.ciphertext, this.#key, "exit-v1/" + id);
     verifyRecord(id, record);
     return { record, version: row.version };
+  }
+
+  // Only a hash and expiry survive dispatch. A second tab or process must not
+  // broadcast a competing opening while the same sequence could still land.
+  async loanAttempt(borrower: string, sequence: string) {
+    const id = "loan-" + digest(borrower + "/" + sequence);
+    const backend = this.#backend(id);
+    const row = await backend.read();
+    const previous: { hash: string; until: number } | undefined =
+      row && openRecord(row.ciphertext, this.#key, id);
+    return { previous, claim: (hash: string, until: number) =>
+      backend.swap(row?.version, sealRecord({ hash, until }, this.#key, id)) };
   }
 
   // A single create-only write *is* the nonce consumption, owner binding and

@@ -13,6 +13,8 @@ export default defineConfig({
   webServer: {
     command: "npm run dev -- --port 3219", url: baseURL, reuseExistingServer: false, timeout: 90000,
     env: { NEXT_TELEMETRY_DISABLED: "1", SANDBOX_WORKER_REPLAY: "1",
+      EXIT_TESTNET_SUBMISSION: "disabled", SANDBOX_GLOBAL_DAILY_LIMIT: "0", SANDBOX_WARM_DAILY_LIMIT: "0",
+      SANDBOX_POOL_AFTER: "0", NEXT_PUBLIC_UNBORROW_VM: "0",
       BLOB_READ_WRITE_TOKEN: "", BLOB_STORE_ID: "", VERCEL_OIDC_TOKEN: "" },
   },
 });

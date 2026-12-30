@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { bundledReceipts, exampleReceipt, verifySaved } from "../lib/receipts.ts";
+import { bundledReceipts, exampleReceipt, onboardingReceipt, verifySaved } from "../lib/receipts.ts";
+import evidence from "../public/settlement-6524849.json" with { type: "json" };
 import { amount } from "../lib/terms.ts";
 import tight from "../records/receipts/run1-tight.json" with { type: "json" };
 import originalV21 from "../records/receipts/blend-v21-6425671.json" with { type: "json" };
@@ -106,13 +107,39 @@ test("Download JSON keeps its surface and keyboard focus inside the expanded rec
   }
 });
 
+test("the 30 December V2.1 proof links to its own receipt and the complete five-transaction record",
+  async ({ page, baseURL }) => {
+    for (const [width, theme] of [[1440, "light"], [360, "dark"]] as const) {
+      await page.context().addCookies([{ name: "cq_theme", value: theme, url: baseURL! }]);
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/proofs");
+      const links = page.getByRole("navigation", { name: /30 December 2026/ });
+      const link = links.getByRole("link", { name: /L6524849/ });
+      const path = "/receipt/" + onboardingReceipt.txHash + "?source=saved_archive";
+      await expect(link).toHaveAttribute("href", path);
+      await expect(page.getByRole("button", { name: /18 archived Testnet receipts/i })).toBeVisible();
+      const download = links.getByRole("link", { name: /Two offers and five transactions/ });
+      await expect(download).toHaveAttribute("href", "/settlement-6524849.json");
+      await expect(download).toHaveAttribute("download");
+      await checkLayout(page, "Independent V2.1 proof links");
+      await link.press("Enter");
+      await expect(page).toHaveURL(baseURL + path);
+      await expect(page.getByText("Archive verified")).toBeVisible();
+      await expect(page.getByLabel("Settlement summary").locator("dd")).toHaveText([
+        "0 USDC", "250.1234567 XLM", "34.8807232 XLM",
+      ]);
+    }
+    const response = await page.request.get("/settlement-6524849.json");
+    expect(await response.json()).toEqual(evidence);
+  });
+
 test("signed-out receipts match public XDR with no wallet or quote access", async ({ browser, baseURL }) => {
   const clean = await browser.newContext({ baseURL, serviceWorkers: "block" });
   try {
     let calls = 0;
     await clean.route("**/api/**", r => { calls++; return r.abort(); });
     const page = await clean.newPage();
-    for (const saved of bundledReceipts) {
+    for (const saved of [...bundledReceipts, onboardingReceipt]) {
       const expected = verifySaved(saved.txHash, saved);
       const path = "/receipt/" + saved.txHash;
       const api = "/api/receipts/" + saved.txHash;

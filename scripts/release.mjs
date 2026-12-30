@@ -23,6 +23,7 @@ const pitchDeck = "public/pitch-deck.pdf";
 const approved = [
   onIceZip,
   pitchDeck,
+  "public/settlement-6524849.json",
   "package.json",
   "package-lock.json",
   "next.config.ts",
@@ -67,6 +68,8 @@ const rows = new Map(tree.map(p => {
 }));
 assert.equal(rows.get(pitchDeck)?.[3], rows.get("docs/pitch-deck.pdf")?.[3],
   "The public pitch deck must match docs/pitch-deck.pdf");
+assert.equal(rows.get("public/settlement-6524849.json")?.[3],
+  "32dcdbff60485391897c262f91a8952ebd015747c3579426135c812acece0d2a", "Unexpected 30 December evidence");
 // Next serves even Git-ignored files under public. Allow only the regenerated summary ZIP.
 assert.equal("public/" + pack.filename, onIceZip);
 assert.deepEqual(readdirSync("public", { recursive: true }).filter(p => /[.]zip$/i.test(p)), [pack.filename]);

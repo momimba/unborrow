@@ -1,4 +1,5 @@
 import { rpc } from "@stellar/stellar-sdk";
+import onboarding from "../public/settlement-6524849.json" with { type: "json" };
 import rfq6483877 from "../records/receipts/blend-v21-rfq-6483877.json" with { type: "json" };
 import rfq6483917 from "../records/receipts/blend-v21-rfq-6483917.json" with { type: "json" };
 import rfq6483966 from "../records/receipts/blend-v21-rfq-6483966.json" with { type: "json" };
@@ -35,6 +36,8 @@ export const filmedReceiptHash = "69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6
 export const bundledReceipts: readonly SavedReceipt[] = [
   ...competitiveV21, blendV21, onIce, legacyV2,
 ];
+// The 30 December run has its own evidence file and keeps the original registry intact.
+export const onboardingReceipt: SavedReceipt = { network: onboarding.network, ...onboarding.transactions.settle };
 
 type Source = "live_rpc" | "live_horizon_fallback" | "saved_archive";
 function present(result: ReturnType<typeof decodeRecordedClose>, verificationSource: Source) {
@@ -79,7 +82,7 @@ export type Receipt = ReturnType<typeof present>;
 export async function receipt(hash: string, archiveOnly = false, lookup?: Lookup,
   headers: Pick<Headers, "get"> = new Headers()): Promise<Receipt> {
   check(/^[0-9a-f]{64}$/.test(hash), "Expected a 64-character Stellar transaction hash.");
-  const bundled = bundledReceipts.find(r => r.txHash === hash);
+  const bundled = hash === onboardingReceipt.txHash ? onboardingReceipt : bundledReceipts.find(r => r.txHash === hash);
   if (bundled) return (await resolve(hash, archiveOnly ? undefined : lookup, bundled))!;
   const key = (archiveOnly ? "archive/" : "live/") + hash;
   const now = Date.now();

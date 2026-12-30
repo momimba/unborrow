@@ -7,6 +7,7 @@ import { authenticated, hasSession, issueSession, issueTicket, newSession, owns,
   recoveryToken, session, validTicket } from "./authentication.ts";
 import { activeSigner, inspectPosition } from "./discovery.ts";
 import { dealerAction } from "./dealer.ts";
+import { loanAction, loanCookie, loanNetwork, recoverLoan } from "./loan-service.ts";
 import { testnet, type MarketNetwork } from "./network.ts";
 import { ownerAction } from "./settlement.ts";
 import { checkReview, COMMIT_GRACE_SECONDS, MIN_REMAINING, REVIEW_SECONDS, validateLimits } from "./limits.ts";
@@ -66,8 +67,8 @@ const dependencies = {
 
 // Limit by platform-provided client, never a caller-selected forwarding header.
 // Local previews share one loopback bucket. No per-poll database writes.
-export function exitHandlers({ inspect, store, now, signer = activeSigner, net = testnet }: typeof dependencies & {
-  signer?: typeof activeSigner; net?: MarketNetwork;
+export function exitHandlers({ inspect, store, now, signer = activeSigner, net = testnet, loans = loanNetwork }: typeof dependencies & {
+  signer?: typeof activeSigner; net?: MarketNetwork; loans?: typeof loanNetwork;
 } = dependencies) {
   const counters = new Map<string, { count: number; until: number }>();
   function limit(request: Request, kind: string, maximum: number) {
@@ -126,6 +127,20 @@ export function exitHandlers({ inspect, store, now, signer = activeSigner, net =
     });
   }
 
+  function loan(request: Request) {
+    return handle(request, async (origin, body) => {
+      limit(request, "loan", body.action === "status" ? 36 : 12);
+      const borrower = borrowerOf(body.borrower), recipient = borrowerOf(body.recipient);
+      if (borrower === recipient || recipient === publicRfqMarket.debtIssuer) throw invalid();
+      const result = await loanAction(body, borrower, recipient, loans, store, now, origin);
+      if ("cookie" in result) {
+        const { cookie, ...preview } = result;
+        return json(preview, 200, cookie);
+      }
+      return json(result, 200, result.status === "pending" ? undefined : loanCookie(origin, borrower, result.hash));
+    });
+  }
+
   function dealer(request: Request, id: string) {
     return handle(request, async (origin, body) => {
       limit(request, "dealer", 90);
@@ -169,6 +184,9 @@ export function exitHandlers({ inspect, store, now, signer = activeSigner, net =
       if (request.method === "GET") {
         limit(request, "owner", 90);
         const borrower = borrowerOf(request.headers.get("x-unborrow-borrower"));
+        const loan = await recoverLoan(request, origin, borrower, loans, store, now);
+        if (loan) return json({ request: null, loan }, 200,
+          loan.status === "pending" ? undefined : loanCookie(origin, borrower, loan.hash));
         if (!hasSession(request, borrower)) return json({ request: null });
         const db = await store();
         if (!db) throw denied();
@@ -315,7 +333,7 @@ export function exitHandlers({ inspect, store, now, signer = activeSigner, net =
       throw invalid();
     });
   }
-  return { discover, owner, dealer, walletCheck };
+  return { discover, owner, dealer, walletCheck, loan };
 }
 
 export const requests = exitHandlers();

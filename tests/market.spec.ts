@@ -7,6 +7,7 @@ import { verifyDraft } from "../lib/auth.ts";
 import { check, NETWORK, RATE, UNIT } from "../lib/terms.ts";
 import { v2, v21, type BlendMarket } from "../lib/exit/market.ts";
 import { checkSelection } from "../lib/exit/rules.ts";
+import { reviewLoan, type LoanPreview } from "../lib/exit/test-loan.ts";
 import type { Draft, OwnerRequest } from "../lib/exit/types.ts";
 import { checkLayout } from "./check-layout";
 import { checkAmounts, checkSettlementSizes } from "./amounts-ui";
@@ -66,7 +67,7 @@ function scenario(browser: Browser, base: string, width: number, height: number,
   async function visit(actor: "owner" | "one" | "two" | "three") {
     const key = actor === "owner" ? keys.owner : keys.dealers[{ one: 0, two: 1, three: 2 }[actor]];
     const account = key.publicKey();
-    let draft: Draft | undefined, review: OwnerRequest | undefined;
+    let draft: Draft | undefined, review: OwnerRequest | undefined, loan: LoanPreview | undefined;
     const context = await browser.newContext({ baseURL: base, viewport: { width, height }, hasTouch: width < 600,
       isMobile: width < 600, locale: "en-US", reducedMotion: "reduce", serviceWorkers: "block" });
     contexts.push(context);
@@ -95,9 +96,10 @@ function scenario(browser: Browser, base: string, width: number, height: number,
       }
       let res: Response;
       if (path === "/api/positions") res = await f.api.discover(req);
+      else if (path === "/api/test-loan") res = await f.api.loan(req);
       else if (path === "/api/requests") res = await f.api.owner(req);
       else if (path.startsWith("/api/dealer/")) {
-        if (headers.cookie?.includes("cq_exit_") || headers.cookie?.includes("cq_restore_") || url.search)
+        if (headers.cookie?.includes("cq_exit_") || headers.cookie?.includes("cq_restore_") || headers.cookie?.includes("cq_loan_") || url.search)
           problems.push("Private cookie or query sent to dealer");
         res = await f.api.dealer(req, path.split("/").at(-1)!);
       } else {
@@ -106,6 +108,7 @@ function scenario(browser: Browser, base: string, width: number, height: number,
       }
       const text = await res.text();
       const data = JSON.parse(text);
+      if (res.ok && path === "/api/test-loan" && action === "prepare") loan = data;
       if (res.ok && action === "preview") draft = data;
       if (res.ok && data.request?.status === "reviewing") review = data.request;
       if (path.startsWith("/api/dealer/") && /"maxPayout"|"maxFee"|ownerHash|challengeHash|"signedEntry"|signature|outcome/.test(text))
@@ -139,9 +142,13 @@ function scenario(browser: Browser, base: string, width: number, height: number,
           check(expected.toXdr("base64") === m.entryXdr, "Different preimage.");
           return { ...status, signedAuthEntry: Buffer.from(signer.sign(hash(expected.toXdr()))).toString("base64") };
         }
-        check(m.type === "SUBMIT_TRANSACTION" && actor === "owner" && review?.selection, "Unexpected signing request.");
+        check(m.type === "SUBMIT_TRANSACTION" && actor === "owner", "Unexpected signing request.");
         const tx = new Transaction(m.transactionXdr, NETWORK);
-        checkSelection(tx, review, review.selection, f.state.time);
+        if (review?.selection) checkSelection(tx, review, review.selection, f.state.time);
+        else {
+          check(loan?.enabled && !f.opening.record && loan.envelope === m.transactionXdr, "Unreviewed loan.");
+          reviewLoan(loan, account, f.opening.recipient, f.state.time);
+        }
         tx.sign(signer);
         return { ...status, signedTransaction: tx.toXdr() };
       } catch {
@@ -232,6 +239,154 @@ async function priceOffer(page: Page, payout: string) {
   await page.keyboard.press("Escape");
   await expect(terms).toBeHidden();
 }
+
+for (const [width, height, theme] of [[1440, 900, "light"], [390, 844, "dark"]] as const)
+  test(width + "px V2.1 onboarding opens a constrained loan and settles exactly one of two offers",
+    async ({ browser, baseURL }) => {
+      const f = scenario(browser, baseURL!, width, height, theme);
+      try {
+        f.emptyPosition(Keypair.random().publicKey());
+        const owner = await f.visit("owner");
+        await owner.goto("/#quote-desk");
+        await connect(owner);
+        await expect(owner.locator("html")).toHaveAttribute("data-theme", theme);
+        await b(owner, "Open Test Loan").press("Enter");
+        const recipient = desk(owner).getByLabel("USDC recipient");
+        await recipient.fill(f.borrower);
+        await expect(b(owner, "Review test loan")).toBeDisabled();
+        await expect(desk(owner)).toContainText("Use a separate Testnet account");
+        await recipient.fill(f.opening.recipient);
+        await b(owner, "Review test loan").press("Enter");
+        await expect(desk(owner)).toContainText("Maximum fee");
+        await expect(recipient).toBeDisabled();
+        await checkLayout(owner, "V2.1 loan preview");
+        expect(f.prompts).toEqual([]);
+        f.controls.drop = "open";
+        await b(owner, "Sign and open loan").press("Enter");
+        await expect(desk(owner)).toContainText("Test loan confirmed at ledger");
+        await expect(desk(owner)).toContainText("Dealer funds repayment");
+        const details = desk(owner).getByText("Position details", { exact: true });
+        await details.press("Enter");
+        await expect(desk(owner).getByText("Simulation blocked", { exact: true })).toBeVisible();
+        await expect(desk(owner).getByText("Backstop Active (1)", { exact: true })).toBeVisible();
+        await details.press("Enter");
+        const outline = await details.evaluate(el => {
+          const style = getComputedStyle(el);
+          return el.getBoundingClientRect().bottom + parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+        });
+        const confirmation = desk(owner).getByRole("status").filter({ hasText: "Test loan confirmed" });
+        expect(await confirmation.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(outline);
+        await expect(b(owner, "Open Test Loan")).toHaveCount(0);
+        await checkLayout(owner, "Discovered V2.1 loan");
+        expect(f.actions.filter(a => a === "open")).toHaveLength(1);
+        expect(f.actions).toContain("status");
+        expect(f.opening.sends).toBe(1);
+        expect(f.opening.rechecks).toBe(1);
+        const path = await requestQuotes(owner, { payout: "252.1234567", cap: "100.5", fee: "0.5" });
+        for (const [actor, price] of [["one", "252.1234567"], ["two", "250.1234567"]] as const) {
+          const d = await f.visit(actor);
+          await dealer(d, path, theme);
+          await priceOffer(d, price);
+          await b(d, "Sign offer").click();
+          await expect(d.locator("main")).toContainText("Offer recorded");
+        }
+        f.advance();
+        const enforces = f.state.enforces;
+        await b(owner, "Compare offers").click();
+        const region = desk(owner).getByLabel("Dealer comparison");
+        await expect(region.getByRole("article", { name: "Dealer " + dealerId(f.dealers[1]) })).toContainText("Best terms");
+        expect(f.state.enforces - enforces).toBe(2);
+        expect(f.state.sends).toBe(0);
+        await selectOffer(owner, f.dealers[1]).click();
+        await b(owner, "Sign and submit close").click();
+        await expect(desk(owner)).toContainText("Settled request");
+        await expect(desk(owner).getByRole("link", { name: "View verified receipt" }))
+          .toHaveAttribute("href", "/receipt/" + f.state.record!.txHash);
+        expect(f.state.sends).toBe(1);
+        expect(f.state.saves).toBe(1);
+        expect(f.prompts).toEqual(["owner/SUBMIT_TRANSACTION", "owner/SUBMIT_BLOB",
+          "one/SUBMIT_AUTH_ENTRY", "two/SUBMIT_AUTH_ENTRY", "owner/SUBMIT_TRANSACTION"]);
+      } finally { await f.finish(); }
+    });
+
+test("a dropped test loan response survives reload and wallet reconnect without another signature or submission",
+  async ({ browser, baseURL }) => {
+    const f = scenario(browser, baseURL!, 390, 844, "dark");
+    try {
+      f.emptyPosition(Keypair.random().publicKey());
+      const owner = await f.visit("owner");
+      await owner.goto("/#quote-desk");
+      await connect(owner);
+      await b(owner, "Open Test Loan").click();
+      await desk(owner).getByLabel("USDC recipient").fill(f.opening.recipient);
+      await b(owner, "Review test loan").click();
+      f.controls.drop = "open";
+      f.state.miss = true;
+      await b(owner, "Sign and open loan").click();
+      await expect.poll(() => f.opening.lookups.length).toBeGreaterThan(0);
+      const hash = f.opening.record!.txHash;
+      const markers = async () => (await owner.context().cookies()).filter(c => c.name.startsWith("cq_loan_"));
+      expect(await markers()).toMatchObject([{ httpOnly: true, path: "/api/requests", sameSite: "Strict" }]);
+      await owner.reload();
+      await connect(owner);
+      const original = desk(owner).getByRole("link", { name: "Stellar Expert transaction " + hash });
+      await expect(original).toBeVisible();
+      await expect(b(owner, "Check loan")).toBeEnabled();
+      await expect(b(owner, "Open Test Loan")).toHaveCount(0);
+      await expect(desk(owner).getByLabel("Maximum collateral payout")).toHaveCount(0);
+      await checkLayout(owner, "Recovered test loan");
+      await owner.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await expect(owner.locator("header.site-header")).toHaveAttribute("data-hidden", "false");
+      await owner.locator("header .connect").click();
+      await owner.getByRole("button", { name: "Disconnect" }).click();
+      await expect(original).toHaveCount(0);
+      await connect(owner);
+      await expect(original).toBeVisible();
+      f.state.miss = false;
+      await b(owner, "Check loan").click();
+      await expect(desk(owner)).toContainText("Test loan confirmed at ledger");
+      await expect(original).toBeVisible();
+      await expect(desk(owner).getByLabel("Maximum collateral payout")).toBeVisible();
+      expect(f.opening.lookups.length).toBeGreaterThanOrEqual(4);
+      expect([...new Set(f.opening.lookups)]).toEqual([hash]);
+      expect(f.actions.filter(a => a === "prepare" || a === "open")).toEqual(["prepare", "open"]);
+      expect(f.prompts).toEqual(["owner/SUBMIT_TRANSACTION"]);
+      expect(f.opening.sends).toBe(1);
+      expect(await markers()).toEqual([]);
+    } finally { await f.finish(); }
+  });
+
+test("V2.1 onboarding never signs a disabled preview or submits a rejected or mis-signed loan",
+  async ({ browser, baseURL }) => {
+    const f = scenario(browser, baseURL!, 360, 800, "light");
+    try {
+      f.emptyPosition(Keypair.random().publicKey());
+      f.state.enabled = false;
+      const owner = await f.visit("owner");
+      await owner.goto("/#quote-desk");
+      await connect(owner);
+      await b(owner, "Open Test Loan").click();
+      await desk(owner).getByLabel("USDC recipient").fill(f.opening.recipient);
+      await b(owner, "Review test loan").click();
+      await expect(desk(owner)).toContainText("Simulation only. Testnet submission is disabled.");
+      await expect(b(owner, "Sign and open loan")).toHaveCount(0);
+      await checkLayout(owner, "Read-only loan preview");
+      expect(f.prompts).toEqual([]);
+      await b(owner, "Back").click();
+      f.state.enabled = true;
+      await b(owner, "Review test loan").click();
+      f.controls.reject = "owner";
+      await b(owner, "Sign and open loan").click();
+      await expect(owner.locator("main").getByRole("alert")).toContainText("declined");
+      f.controls.reject = "";
+      f.controls.wrong = "owner";
+      await b(owner, "Sign and open loan").click();
+      await expect.poll(() => f.prompts.length).toBe(2);
+      await expect(b(owner, "Sign and open loan")).toBeEnabled();
+      expect(f.actions).not.toContain("open");
+      expect(f.opening.sends).toBe(0);
+    } finally { await f.finish(); }
+  });
 
 // Compare document coordinates so browser scrolling on a small screen
 // doesn't mask a layout shift between the editor and its confirmation.

@@ -4,7 +4,7 @@ import guard from "../../records/guard-checks.json";
 import legacy from "../../records/receipts/run1-tight.json";
 import { archivedRecord } from "../../lib/archive.ts";
 import { decodeCancellation } from "../../lib/proof.ts";
-import { bundledReceipts, filmedReceiptHash } from "../../lib/receipts.ts";
+import { bundledReceipts, filmedReceiptHash, onboardingReceipt } from "../../lib/receipts.ts";
 import { storedReceipt } from "../../lib/receipt-store.ts";
 import { hosted } from "../../lib/store.ts";
 import { check, GUARD, GUARD_WASM } from "../../lib/terms.ts";
@@ -160,6 +160,14 @@ export default async function Proofs() {
     <div className={styles.overview}>
       <OnIceProof />
       <GuardChecks />
+    </div>
+    <div className={styles.archive}>
+      <nav aria-label="Blend V2.1 test loan, 30 December 2026">
+        <Link prefetch={false} href={"/receipt/" + onboardingReceipt.txHash + "?source=saved_archive"}>
+          Blend V2.1, 30 Dec 2026 <code>L{onboardingReceipt.ledger}</code>
+        </Link>
+        <a href="/settlement-6524849.json" download>Two offers and five transactions <code>JSON</code></a>
+      </nav>
     </div>
     <ArchivedReceipts />
   </RecordPage></CompactFigures>;

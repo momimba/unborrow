@@ -7,10 +7,11 @@ import { expectedTree, validateAuth, verifyDealer } from "../lib/auth.ts";
 import { accountKeys, quoteKey } from "../lib/chain.ts";
 import { discoveryKeys } from "../lib/exit/discovery.ts";
 import { marketFor, requestMarket, type BlendMarket } from "../lib/exit/market.ts";
+import { loanCall, loanFootprint, LOAN_COLLATERAL, LOAN_WINDOW } from "../lib/exit/test-loan.ts";
 import { addr, quoteHash, quoteValue } from "../lib/codec.ts";
 import { collateralAfter } from "../lib/collateral.ts";
 import { txId } from "../lib/proof.ts";
-import { check, payoff, type Terms, USDC, XLM } from "../lib/terms.ts";
+import { check, payoff, PRINCIPAL, type Terms, USDC, XLM } from "../lib/terms.ts";
 import type { Simulation } from "../lib/exit/network.ts";
 import type { Position } from "../lib/exit/types.ts";
 
@@ -118,6 +119,30 @@ export function finalized(tx: Transaction, p: Position): rpc.Api.GetSuccessfulTr
     c.ledgerEntryUpdated(change(market.pool, vec([symbol("ResData"), addr(XLM)]), fields({ b_rate: int(bRate) }))),
     c.ledgerEntryUpdated(change(market.pool, vec([symbol("ResData"), addr(USDC)]), fields({ d_rate: int(dRate) }))),
   ];
+  return finalizedOperation(tx, p, ledger, events, returnValue, changes);
+}
+
+export function fixtureLoan(borrower: string, recipient: string, time: number) {
+  const { reads, writes } = loanFootprint(borrower, recipient);
+  const data = new SorobanDataBuilder().setResources(5_700_000, 0, 2048)
+    .setFootprint(reads, writes).setResourceFee(240_000).build();
+  return loanCall(borrower, recipient, "55554", time + LOAN_WINDOW).setSorobanData(data).build();
+}
+
+export function finalizedLoan(tx: Transaction, recipient: string, p: Position) {
+  const m = requestMarket(p), owner = addr(p.borrower), pool = addr(m.pool);
+  const collateral = BigInt(p.collateralShares), debt = BigInt(p.debtShares);
+  return finalizedOperation(tx, p, p.ledger, [
+    event(m.pool, [symbol("supply_collateral"), addr(XLM), owner], vec([int(LOAN_COLLATERAL), int(collateral)])),
+    event(m.pool, [symbol("borrow"), addr(USDC), owner], vec([int(PRINCIPAL), int(debt)])),
+    event(XLM, [symbol("transfer"), owner, pool], int(LOAN_COLLATERAL)),
+    event(USDC, [symbol("transfer"), pool, addr(recipient)], int(PRINCIPAL)),
+  ], position(m, collateral, debt), []);
+}
+
+function finalizedOperation(tx: Transaction, p: Position, ledger: number, events: xdr.ContractEvent[],
+  returnValue: xdr.ScVal, changes: xdr.LedgerEntryChange[]): rpc.Api.GetSuccessfulTransactionResponse {
+  const owner = addr(p.borrower);
   const feeEvent = (stage: xdr.TransactionEventStage, value: bigint) =>
     new xdr.TransactionEvent({ stage, event: event(XLM, [symbol("fee"), owner], int(value)) });
   const stage = xdr.TransactionEventStage, refund = 5000n;

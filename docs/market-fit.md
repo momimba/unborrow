@@ -39,7 +39,7 @@ The [15–20 December scan](market-fit/method.md#historical-check) counted **263
 | 19–20 Dec, final two windows of the original scan | 52 | 51 | 1 | 0 |
 | 21–26 Dec, separate sample | 71 | 67 | 4 | 1 |
 
-Only the last two original windows were still fully available for the [debt-share check](market-fit/method.md#classifying-repay-events). The other **211 events remain unclassified**. Of the four repayments of prior debt on 21–26 December, three were partial and one cleared the loan. These events cannot establish demand for dealer quotes.
+Only the last two original windows were still fully available for the [debt-share check](market-fit/method.md#classifying-repay-events). [Repayment & Exit Analytics](https://github.com/momimba/unborrow-blend-v21-repayment-exit-analytics/blob/37556c14a6daa8606d3f07ab5d463c5cf4a77320/REPORT.md#reconciliation-with-the-earlier-study) later classified the other **211 events** as 189 flash returns, 19 partial repayments and 3 full closes, including 2 single-pair XLM/USDC closes. Of the four repayments of prior debt on 21–26 December, three were partial and one cleared the loan. These events cannot establish demand for dealer quotes.
 
 ## Alternatives
 

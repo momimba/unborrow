@@ -1,12 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { deploymentEntries } from "./deployment-fixture.ts";
 import { inputs } from "./exit-fixture.ts";
-import { server } from "../lib/chain.ts";
+import { accountKeys, server } from "../lib/chain.ts";
 import { addr } from "../lib/codec.ts";
 import { decodePosition, discoveryKeys, inspectPosition } from "../lib/exit/discovery.ts";
-import { v2 as m } from "../lib/exit/market.ts";
+import { loanSource } from "../lib/exit/loan-service.ts";
+import { v2 as m, v21 } from "../lib/exit/market.ts";
+import creation from "../evidence/v21-guard-6424626.json" with { type: "json" };
 import { UNIT } from "../lib/terms.ts";
 import control from "../records/sandbox/gate2-control.json" with { type: "json" };
 
@@ -32,9 +34,9 @@ function instance(hash, config) {
 
 // Reuse the archived constructor pins, then construct the public ledger
 // entries and simulated ScVals in memory. All RPC calls are replaced below.
-function sample({ time = Math.floor(Date.now() / 1000), status = 0, oracle = m.oracle, maps,
+function sample({ market = m, time = Math.floor(Date.now() / 1000), status = market.allowedStatus, oracle = market.oracle, maps,
   missing = false, auction = false } = {}) {
-  const f = inputs(borrower, time), k = discoveryKeys(borrower, m);
+  const f = inputs(borrower, time, market), k = discoveryKeys(borrower, market);
   const position = maps ?? { collateral: { 0: f.collateralShares }, liabilities: { 3: f.debtShares }, supply: {} };
   const rows = { latestLedger: f.ledger, entries: [] };
   const head = { sequence: f.ledger, closeTime: String(time), headerXdr: {
@@ -42,8 +44,15 @@ function sample({ time = Math.floor(Date.now() / 1000), status = 0, oracle = m.o
   } };
   const put = (key, val) => rows.entries.push({ key, val, liveUntilLedgerSeq: f.liveUntil });
   const putData = (key, val) => put(key, { type: "contractData", value: { val } });
-  put(k.guard, xdr.LedgerEntryData.fromXdr(deploymentEntries()[0].xdr, "base64"));
-  putData(k.pool, instance(m.poolHash, { status, oracle, min_collateral: 0n }));
+  const pool = instance(market.poolHash, { status, oracle, min_collateral: 0n });
+  if (market === v21) {
+    const meta = xdr.TransactionMeta.fromXdr(creation.resultMetaXdr, "base64");
+    const created = meta.value.operations[0].changes.find(c => c.type === "ledgerEntryCreated" &&
+      c.value.data.type === "contractData" && c.value.data.value.key.type === "scvLedgerKeyContractInstance");
+    put(k.guard, created.value.data);
+    pool.instance.storage.push(item(sym("Backstop"), addr(market.backstop)));
+  } else put(k.guard, xdr.LedgerEntryData.fromXdr(deploymentEntries()[0].xdr, "base64"));
+  putData(k.pool, pool);
   putData(k.oracle, instance(m.oracleHash));
   putData(k.list, encode(m.reserves));
   for (const key of [k.xlm, k.usdc]) putData(key, instance());
@@ -59,9 +68,46 @@ function sample({ time = Math.floor(Date.now() / 1000), status = 0, oracle = m.o
     transactionData: { build: () => ({ ext: {} }) } });
   const reads = [f.collateral, f.debt, 7, price(f.xlmPrice), price(f.usdcPrice), position].map(sim);
   const row = key => rows.entries.find(e => e.key.equals(key));
-  const result = () => decodePosition(borrower, m, rows, head, reads, time);
+  const result = () => decodePosition(borrower, market, rows, head, reads, time);
   return { f, k, row, rows, head, reads, result, price, sim, position };
 }
+
+test("the V2.1 loan requires an empty position, active pool, current prices and two usable accounts", () => {
+  const recipient = Keypair.random().publicKey();
+  function prepare(options = {}) {
+    const s = sample({ market: v21, maps: { supply: {}, collateral: {}, liabilities: {} }, ...options });
+    const { k, row, rows } = s;
+    const wallet = row(k.wallet).val.value, line = row(k.line).val.value;
+    Object.assign(wallet, { accountId: k.wallet.value.accountId, balance: 290n * UNIT });
+    Object.assign(line, { asset: k.line.value.asset, accountId: wallet.accountId });
+    const [account, usd] = accountKeys(recipient);
+    const incoming = { ...line, accountId: account.value.accountId, limit: 100n * UNIT };
+    rows.entries.push({ key: account, val: { type: "account", value: account.value } },
+      { key: usd, val: { type: "trustline", value: incoming } });
+    return { ...s, wallet, line, incoming, check: () => loanSource(borrower, recipient, s, s.f.asOf) };
+  }
+  assert.equal(prepare().check(), "28");
+  assert.equal(prepare({ missing: true }).check(), "28");
+  for (const options of [{ status: 0 }, { auction: true }, { maps: { supply: { 3: 1n }, collateral: {}, liabilities: {} } },
+    { maps: { supply: {}, collateral: { 0: 1n }, liabilities: {} } }]) assert.throws(prepare(options).check);
+  for (const change of [
+    s => s.wallet.balance = 286n * UNIT,
+    s => s.wallet.thresholds.toBytes = () => [1, 0, 2, 0],
+    s => s.line.balance = 1n,
+    s => s.line.flags = 0,
+    s => s.incoming.flags = 0,
+    s => s.incoming.ext = { value: { liabilities: { buying: 1n } } },
+    s => s.reads[3] = s.sim({ price: s.f.xlmPrice, timestamp: BigInt(s.f.asOf - v21.maxPriceAge - 1) }),
+    s => s.reads[3] = s.sim(s.price(1n)),
+    s => s.reads[2].latestLedger++,
+    s => s.reads[1].result.auth.push({}),
+    s => s.row(s.k.pool).val.value.val.instance.storage.pop(),
+  ]) {
+    const s = prepare();
+    change(s);
+    assert.throws(s.check);
+  }
+});
 
 test("V2 getters, ledger data, account reserves and the stored position must agree", () => {
   const { f, k, row, reads, result } = sample();

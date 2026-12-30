@@ -2,7 +2,7 @@
 
 [README](README.md) | [Contract IDs](#contract-ids) | [Public Marketplace RFQ](#public-marketplace-rfq) | [On Ice](#on-ice) | [V2.1](#blend-v21) | [Receipt registry](#receipt-registry) | [Verification](#verification) | [Production verification](#production-verification)
 
-[Quote Desk](https://unborrow.vercel.app/#quote-desk) accepts new RFQs on **Blend V2.1 only**. All 19 controlled Stellar Testnet closes cleared debt and debt shares. The [18 bundled archives](#receipt-registry) include 16 V2.1 closes, one V2 Legacy and one isolated On Ice. The filmed V2.1 close is separate.
+[Quote Desk](https://unborrow.vercel.app/#quote-desk) accepts new RFQs on **Blend V2.1 only**. All 20 controlled Stellar Testnet closes cleared debt and debt shares. The [18 historical bundled archives](#receipt-registry) include 16 V2.1 closes, one V2 Legacy and one isolated On Ice. The filmed V2.1 close and the [30 December run](docs/evidence/settlement-6524849.md) are separate.
 
 ## Contract IDs
 
@@ -34,11 +34,23 @@ The [V2 deployment record](evidence/stage2-deployment.json) contains the Guard u
 - New RFQs require the pinned V2.1 pair in Backstop Active (1). The desk checks eligibility during discovery, RFQ creation and [preflight before dispatch](lib/exit/settlement.ts). **The deployed Guard does not check pool status at execution.** A ledger can close after the last read.
 - A guaranteed refusal before dispatch is shown as **Not submitted**. Creating a new RFQ requires fresh eligibility and authorization. An unknown outcome stays **Pending** and can only be reconciled by the original transaction hash. The application never resends it.
 
+## Marketplace test loan
+
+The **Borrower** panel in **Marketplace RFQ** offers **Open Test Loan** to a connected wallet with no V2.1 debt at pool status 1. Public address inspection cannot initiate a loan. Direct quote continues to use the Legacy V2 pool.
+
+The [loan check](lib/exit/loan-service.ts) requires an empty V2.1 position, no auction, a signing account with at least 285.55 spendable Testnet XLM and an authorized Blend USDC trustline at zero. Use a second account you control with capacity for 100 USDC on the same asset. The borrower supplies 285 XLM and borrows 100 USDC directly to that recipient. No account is created or funded. The borrower's opening fee bid is capped at 0.05 XLM. Pool liquidity, prices and fees can change.
+
+With the example environment, the desk stops at the unsigned preview. A submission-enabled Testnet session requires a separate wallet approval. The service rechecks the approved body, records a single attempt for the account sequence and follows its original hash. After confirmation the desk compares the loan receipt with the newly discovered shares before showing the RFQ form.
+
+If a response is lost, reconnect the same wallet in the same browser on the same origin. An encrypted, HttpOnly cookie lasts one hour from preview and activates only for a matching server-side attempt. **Check loan** looks up the original hash without signing or sending again. The cookie contains no signature and clears on confirmation or failure. If cookies are unavailable or have expired, check the original transaction in the Testnet explorer before proceeding. Never resubmit it.
+
 ## Public Marketplace RFQ
+
+**30 December 2026 UTC, separate V2.1 run.** [L6524849 receipt](https://unborrow.vercel.app/receipt/80349af5ba0b22cefeba67a66c23b8b31b6f4d38f3ddf4b0b072b118228e2cb9?source=saved_archive) | [Two signed offers and five transactions](public/settlement-6524849.json) | [Verification and exact amounts](docs/evidence/settlement-6524849.md). This run is outside the 15-round sample and its totals below.
 
 **15 Blend V2.1 settlements, 28 December 2026 UTC.** Two controlled dealers signed offers for each loan. Both offers passed enforced simulation at the same comparison ledger. Dealer 1 won eight times and Dealer 2 won seven. Principal ranged from 0.5 to 120 USDC.
 
-The [round index](docs/evidence/rfq-v21.json) lists both quote hashes, prices, comparison ledgers and all 60 transaction hashes. Each signed close verifies the winning offer. The competing price comes from the comparison. The unused offer was cancelled and the remaining collateral was withdrawn in separate transactions.
+The [round index](docs/evidence/rfq-v21.json) lists both quote hashes, prices, comparison ledgers and all 60 transaction hashes. The [offline evidence package](docs/evidence/rfq-2026-12-28/README.md) includes both signed dealer authorizations and both enforced simulations for every round. Only the winner settled. Cancellation of the other quote and withdrawal of the remaining collateral were separate transactions.
 
 **[L6484077](https://unborrow.vercel.app/receipt/e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f?source=saved_archive)** | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f) | [Verified JSON](docs/evidence/receipt-6484077.json) | [Finalized XDR](records/receipts/blend-v21-rfq-6484077.json)
 
@@ -84,7 +96,7 @@ All examples ended with **zero USDC debt and zero debt shares**. Collateral is m
 
 ## Receipt registry
 
-Each ledger links to a public receipt verified from the signed archive. The hash opens the matching Testnet transaction. Dates are in December 2026 UTC. Each JSON file contains the signed envelope, result and result metadata. All rows use the same [archive verifier](scripts/check-archives.mjs). Only successful closes in [records/receipts](records/receipts/) count toward the total.
+Each ledger links to a public receipt verified from the signed archive. The hash opens the matching Testnet transaction. Dates are in December 2026 UTC. Each JSON file contains the signed envelope, result and result metadata. All rows use the same [archive verifier](scripts/check-archives.mjs). The historical registry counts only the 18 successful closes in [records/receipts](records/receipts/).
 
 ### Blend V2.1 (16 closes)
 
@@ -127,6 +139,8 @@ After [installing dependencies](README.md#how-to-run), run the offline checks fr
 
 ~~~sh
 npm run check:archives
+npm run check:rfq
+npm run check:settlement
 npm run check:guard
 ~~~
 
@@ -142,7 +156,7 @@ stellar contract build --locked --out-dir target/guard
 cmp target/guard/close_quote_guard.wasm evidence/close_quote_guard.wasm
 ~~~
 
-Run `npm run check:hosted` to compare production HTML and JSON with all 18 local receipts and the filmed projection. This check uses saved records only.
+Run `npm run check:hosted` to compare production HTML and JSON with all 18 historical receipts, the filmed projection and the separate L6524849 receipt and evidence file. This check uses saved records only.
 
 For a read-only comparison, run `npm run check:receipts`. It reports transactions outside RPC history separately. When Horizon omits full metadata, the check compares the signed envelope, result, ledger and fee.
 
@@ -321,6 +335,8 @@ Install and start using [How to run](README.md#how-to-run). Verify [Proofs](http
 
 ~~~sh
 npm run check:archives
+npm run check:rfq
+npm run check:settlement
 npm run check:guard
 npm run check:evidence
 npm run test:core
@@ -335,7 +351,7 @@ npm run test:visual
 npx playwright test -c playwright.review.config.ts
 ~~~
 
-Keep ports 3219, 3100 and 3220 free. Browser tests use fixture wallets. Receipt tests may read Testnet transactions. Live Sandbox and settlement scripts require separate approval.
+Keep ports 3219, 3100 and 3220 free. Run `npm run test:exit` for the Marketplace subset used by CI. It uses fixture wallets, simulated ledger reads and local storage with funding and live submission disabled. Receipt tests may read Testnet transactions. Live Sandbox and settlement scripts require separate approval.
 
 [CI workflow](.github/workflows/ci.yml); [detailed test records](#candidate-checks).
 

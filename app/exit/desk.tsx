@@ -12,6 +12,8 @@ import { Workspace, type DeskRole } from "../desk-workspace";
 import DeskCard from "../desk-raster";
 import { emptyForm, LimitForm } from "./form";
 import { Intro, Observation } from "./position";
+import { PendingLoan, TestLoan, type LoanResult, type OpenedLoan } from "./test-loan";
+import { Transaction } from "../links";
 import { MyRequest, OwnerSnapshot } from "./request";
 import { DealerEntry, RecoverFromLink } from "./recovery";
 import { fetchJson, now, RequestError, useElapsed, When } from "./shared";
@@ -19,7 +21,7 @@ import styles from "./exit.module.css";
 
 const endpoint = "/api/requests";
 const loadOwner = (who: string) =>
-  fetchJson<{ request: OwnerRequest | null; pendingUntil?: number }>(endpoint, undefined, who);
+  fetchJson<{ request: OwnerRequest | null; pendingUntil?: number; loan?: LoanResult }>(endpoint, undefined, who);
 const blocked = {
   "no-debt": "No outstanding debt", unsupported: "Unsupported position", stale: "Position is stale",
   unavailable: "Position unavailable",
@@ -75,6 +77,7 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
   const [invitation, setInvitation] = useState("");
   const [loading, setLoading] = useState(!!who);
   const [view, setView] = useState<Inspection>();
+  const [opening, setOpening] = useState<LoanResult>();
   const [request, setRequest] = useState<OwnerRequest>();
   const [ownerRevision, setOwnerRevision] = useState(0);
   const [values, setValues] = useState(emptyForm);
@@ -114,9 +117,9 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
     }
   }
 
-  async function load(address: string, preview: boolean, recover = false) {
+  async function load(address: string, preview: boolean, recover = false, loan?: OpenedLoan) {
     const current = ++revision.current;
-    returnToDesk.current = !view && !request && !!document.activeElement?.closest("#quote-desk");
+    returnToDesk.current = !!loan || (!view && !request && !!document.activeElement?.closest("#quote-desk"));
     setLoading(true);
     setReadOnly(preview);
     setUncertain(false);
@@ -125,6 +128,15 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
       if (recover && !preview) {
         const owner = await loadOwner(address);
         if (revision.current !== current) return;
+        if (owner.loan) {
+          setOpening(owner.loan);
+          if (owner.loan.status === "pending") {
+            setRequest(undefined);
+            setView(undefined);
+            return;
+          }
+          if (owner.loan.status === "confirmed") loan = owner.loan;
+        } else if (opening?.status === "pending") setOpening(undefined);
         if (owner.request) {
           check(owner.request.borrower === address, "Wrong request owner.");
           pendingUntil.current = 0;
@@ -146,6 +158,9 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
       const next = await fetchJson<Inspection>("/api/positions", { borrower: address });
       if (revision.current !== current) return;
       check(matchesPublicInspection(next, address), "Wrong position.");
+      if (loan) check(next.position && next.position.ledger >= loan.ledger &&
+        next.position.debtShares === loan.debtShares && next.position.collateralShares === loan.collateralShares,
+        "Refresh to verify the confirmed position.");
       if (view?.borrower !== address || view.position?.guard !== next.position?.guard) setValues(emptyForm);
       setView(next);
     } catch {
@@ -183,6 +198,7 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
     wallet.clear();
     setRequest(undefined);
     setView(undefined);
+    setOpening(undefined);
     setAddress("");
     setValues(emptyForm);
     setReadOnly(true);
@@ -267,6 +283,8 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
       restart={() => load(who, false)} cancel={() => run(() => mutate({
         action: "cancel", id: request.id, borrower: who,
       }, request.id))} />;
+    if (!view && opening?.status === "pending") return <PendingLoan hash={opening.hash} busy={busy}
+      recheck={() => load(who, false, true)} />;
     if (!view) return <Lookup who={who} busy={busy} address={address} setAddress={setAddress} inspect={address => load(address, true)}
       back={() => load(who, false, true)} />;
     const p = view.position;
@@ -279,6 +297,12 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
       <h3>{stale ? blocked.stale : view.state === "eligible" ? "Read-only position" : blocked[view.state]}</h3>
       <p>{stale ? "Refresh to see current amounts." : view.reason || (view.state === "no-debt" ?
         "This address has no open debt in Blend V2.1." : "Eligible for an exit request. Only the borrower can set limits.")}</p>
+      {view.state === "no-debt" && !readOnly && who && view.borrower === who &&
+        view.poolStatus === publicRfqMarket.allowedStatus && !localVM &&
+        <TestLoan key={view.ledger} wallet={wallet} busy={busy} opened={loan => {
+          setOpening(loan);
+          return load(who, false, false, loan);
+        }} />}
       {readOnly && !who && view.state === "eligible" && <ConnectWallet busy={busy} focusAfter="desk-title" />}
       {readOnly && who && <button className="button primary wide" disabled={busy}
         onClick={() => load(who, false, true)}>Use connected wallet</button>}
@@ -298,8 +322,14 @@ export function useMarketDesk(active: boolean, role: DeskRole, setRole: (next: D
           <p role="status">Checking position</p>
           <div className={styles.placeholder} aria-hidden="true" />
         </> : role === "dealer" ? <Intro dealer /> : request ? <OwnerSnapshot request={request} /> : view ?
-          <Observation view={view} refresh={() => load(view.borrower, readOnly)} busy={busy || uncertain}
+          <Observation view={view} refresh={() => load(view.borrower, readOnly, !readOnly && view.state === "no-debt")} busy={busy || uncertain}
             inspect={uncertain ? undefined : lookup} inspected={readOnly && view.borrower !== who} stale={stale} /> : <Intro />}
+        {role === "borrower" && who && view && !request && !readOnly &&
+          opening?.status === "confirmed" && <p role="status" className={styles.rows}>Test loan confirmed at ledger {opening.ledger}.
+            <Transaction hash={opening.hash} compact /></p>}
+        {role === "borrower" && who && view && !request && !readOnly && opening?.status === "failed" &&
+          <p role="alert" className={styles.rows}>The loan transaction failed. A network fee may have been charged.
+            <Transaction hash={opening.hash} compact /></p>}
         {role === "borrower" && who && view && !request && !readOnly &&
           <RecoverFromLink disabled={busy} restored={owner => {
             revision.current++;

@@ -11,8 +11,7 @@ const directory = ".local/exit-requests";
 // regenerate a missing key next to an existing request database.
 export function localKey(initialize = false, dir = directory) {
   const path = join(dir, "local.key");
-  if (!existsSync(path)) {
-    check(!existsSync(join(dir, "requests.sqlite")), "Request key unavailable.");
+  if (!existsSync(path) && !existsSync(join(dir, "requests.sqlite"))) {
     if (!initialize) return;
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     // Publish only a fully written key, with no overwrite across processes.
@@ -22,6 +21,9 @@ export function localKey(initialize = false, dir = directory) {
     catch (e) { if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e; }
     finally { unlinkSync(temporary); }
   }
+  // Another writer may have published both files between the two probes.
+  // An existing database without its key must still fail closed.
+  check(existsSync(path), "Request key unavailable.");
   const key = readFileSync(path);
   check(key.length === 32, "Request key unavailable.");
   return key;

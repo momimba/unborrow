@@ -89,12 +89,13 @@ Next.js Quote Desk; Rust/Soroban Guard; Stellar SDK receipt verification. The de
 
 ## Verified Testnet results
 
-**19 controlled Testnet closes** with zero debt and zero debt shares. The [18 bundled receipts](DEPLOYMENT.md#receipt-registry) cover 16 Blend V2.1 closes, one Blend V2 Legacy and one On Ice. The filmed V2.1 close is archived separately.
+**20 controlled Testnet closes** with zero debt and zero debt shares. The [18 historical bundled receipts](DEPLOYMENT.md#receipt-registry) cover 16 Blend V2.1 closes, one Blend V2 Legacy and one On Ice. The filmed V2.1 close and the [30 December test loan at L6524849](docs/evidence/settlement-6524849.md) are separate.
 
-[15 V2.1 RFQs](docs/evidence/rfq-v21.json) each had two executable offers from controlled dealers. Loan sizes ranged from 0.5 to 120 USDC.
+The [15 V2.1 RFQs on 28 December](docs/evidence/rfq-v21.json) each had two executable offers from controlled dealers. Loan sizes ranged from 0.5 to 120 USDC. [Verify both signatures, simulations and the single settlement per RFQ offline](docs/evidence/rfq-2026-12-28/README.md).
 
 | Verified close (receipt) | USDC repaid | XLM to dealer | XLM left in Blend | Net fee (XLM) |
 | --- | ---: | ---: | ---: | ---: |
+| [V2.1 test loan, 30 December (L6524849)](https://unborrow.vercel.app/receipt/80349af5ba0b22cefeba67a66c23b8b31b6f4d38f3ddf4b0b072b118228e2cb9?source=saved_archive) | 100.0000885 | 250.1234567 | 34.8807232 | 0.3871768 |
 | [V2.1 two-dealer RFQ, filmed (L6457170)](https://unborrow.vercel.app/receipt/69bef9f2790e9b7e06f3f00eae9aaf90273141bf3efea6d371207067a45c15ae?source=saved_archive) | 1.00 | 2.45 | 11.18 | 0.152 |
 | [V2.1 two-dealer RFQ (L6484077)](https://unborrow.vercel.app/receipt/e3bab5b96378961a8b9529ac68d58fa4399f344239373909ef9baeb59be0545f?source=saved_archive) | 100.00 | 250.12 | 34.88 | 0.051 |
 | [On Ice (L6367102)](https://unborrow.vercel.app/receipt/94a516bde21ac5945f799d6462b294a2886beca18d1bbfb214542c286cd8a930?source=saved_archive) | 100.00 | 250.12 | 34.88 | 0.271 |
@@ -131,7 +132,7 @@ The two screened Blend pools held [23.8M USDC in outstanding debt](docs/market-f
 
 ## Research & Evidence
 
-- [Guard Research: Settlement, Compatibility and Recovery](https://github.com/momimba/unborrow-guard-research): Testnet pool-status compatibility, application-level migration, rollback and recovery, backed by 103 verified transaction references. Active `{0,1}` remains a research candidate.
+- [Guard Research: Settlement, Compatibility and Recovery](https://github.com/momimba/unborrow-guard-research): Testnet pool-status compatibility, application-level migration, rollback and recovery, backed by 103 verified transaction references. Active `{0,1}` remains a research candidate. [Remaining Marketplace integration steps](docs/guard-active-integration.md).
 - [Blend V2.1 Repayment & Exit Analytics](https://github.com/momimba/unborrow-blend-v21-repayment-exit-analytics) | [Interactive dashboard](https://momimba.github.io/unborrow-blend-v21-repayment-exit-analytics/): historical Mainnet repayments, collateral exits and observed funding-gap cases.
 - [Dealer Economics & Liquidity Benchmark](https://github.com/momimba/unborrow-dealer-economics): ten Mainnet market snapshots, dealer break-even and route comparisons. Indicative quotes and modeled margins, not executed trades or demand.
 - [RWA Exit Feasibility](https://github.com/momimba/unborrow-rwa-exit-feasibility): Blend and Templar market feasibility, collateral liquidity and settlement constraints.
@@ -159,7 +160,9 @@ npm run dev
 
 Open [local Sandbox](http://127.0.0.1:3000/sandbox), click **Get quotes** and choose a dealer. [Local proofs](http://127.0.0.1:3000/proofs) work without a wallet.
 
-[CI workflow](.github/workflows/ci.yml): 188 core tests, 23 Rust tests, 18 bundled closes verified offline, build and typecheck passed. [All verification commands](DEPLOYMENT.md#local-verification-commands) | [Test records](DEPLOYMENT.md#candidate-checks).
+For a [Marketplace RFQ](http://127.0.0.1:3000/#quote-desk), connect the borrowing wallet on Stellar Testnet and select **Borrower**. With an empty Blend V2.1 position and pool status 1, select **Open Test Loan**. Enter a second account you control as the USDC recipient. Review the 285 XLM deposit, 100 USDC loan and maximum fee. The example environment allows simulation only. [Account requirements and confirmation](DEPLOYMENT.md#marketplace-test-loan).
+
+The [CI workflow](.github/workflows/ci.yml) runs core and fixture-wallet browser tests, verifies the saved receipts and two-offer evidence offline, checks the app build and types, tests the Rust contract and compares its rebuilt Wasm byte for byte. [All verification commands](DEPLOYMENT.md#local-verification-commands) | [Test records](DEPLOYMENT.md#candidate-checks).
 
 ## Next steps
 

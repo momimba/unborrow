@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { Keypair, rpc, Transaction, type xdr } from "@stellar/stellar-sdk";
 import { decodeReceipt, txId, verifyEnvelope } from "../lib/proof.ts";
-import { check, NETWORK } from "../lib/terms.ts";
+import { check, NETWORK, PRINCIPAL, RATE } from "../lib/terms.ts";
+import { checkLoan, LOAN_COLLATERAL } from "../lib/exit/test-loan.ts";
+import type { loanNetwork } from "../lib/exit/loan-service.ts";
 import { v2, v21, type BlendMarket } from "../lib/exit/market.ts";
 import { newSession } from "../lib/exit/authentication.ts";
 import { validateLimits } from "../lib/exit/limits.ts";
@@ -13,7 +15,7 @@ import { RequestStore } from "../lib/exit/store.ts";
 import { localKey, requestBackend } from "../lib/exit/sqlite.ts";
 import { eligiblePosition, type DealerAccount, type MarketNetwork } from "../lib/exit/network.ts";
 import { inputs } from "./exit-fixture.ts";
-import { finalized, localPosition, simulation } from "./market-xdr.ts";
+import { finalized, finalizedLoan, fixtureLoan, localPosition, simulation } from "./market-xdr.ts";
 
 export type Scenario = { time: number; borrower: string; dealers: string[] };
 export function actors(n = 2, time = Math.floor(Date.now() / 1000)) {
@@ -141,10 +143,51 @@ export function marketFixture(directory: string, scenario: Scenario, market: Ble
     async latest() { return state.input.ledger; },
     async save(record) { state.saves++; state.saved = record; },
   };
-  const makeApi = () => exitHandlers({ net, now: () => state.time, store: async () => makeStore(),
+  const opening = {
+    lookups: [] as string[],
+    recipient: "", sends: 0, rechecks: 0, record: undefined as rpc.Api.GetSuccessfulTransactionResponse | undefined,
+  };
+  function emptyPosition(recipient: string) {
+    check(market === v21, "Unexpected test loan market.");
+    opening.recipient = recipient;
+    state.input.debt.data.d_rate = state.input.collateral.data.b_rate = RATE;
+    state.input.debtShares = PRINCIPAL;
+    state.input.collateralShares = LOAN_COLLATERAL;
+  }
+  const loans: typeof loanNetwork = {
+    enabled: net.enabled,
+    async price(who, recipient, approved) {
+      check(who === borrower && recipient === opening.recipient && state.active && !opening.record &&
+        state.input.status === v21.allowedStatus, "Loan no longer available.");
+      const tx = approved ?? fixtureLoan(who, recipient, state.time);
+      check(!tx.signatures.length, "A signature reached simulation.");
+      checkLoan(tx, who, recipient, state.time);
+      if (approved) opening.rechecks++;
+      return { tx, ledger: state.input.ledger };
+    },
+    async send(tx) {
+      check(state.enabled && !opening.record && opening.rechecks, "Unexpected loan send.");
+      verifyEnvelope(tx, borrower);
+      opening.sends++;
+      state.input.ledger++;
+      opening.record = finalizedLoan(tx, opening.recipient, position());
+      if (state.loseSend) throw new Error("Dropped loan response");
+    },
+    async lookup(hash) {
+      opening.lookups.push(hash);
+      return !state.miss && opening.record?.txHash === hash ? opening.record : net.lookup(hash);
+    },
+  };
+  const makeApi = () => exitHandlers({ net, loans, now: () => state.time, store: async () => makeStore(),
     inspect: async (who, _compare, selected = v2) => {
       check(who === borrower, "Unexpected discovery.");
-      if (market === selected) return evaluatePosition(state.input);
+      if (market === selected && opening.recipient && !opening.record)
+        return { state: "no-debt", borrower, ledger: state.input.ledger, poolStatus: state.input.status, asOf: state.time };
+      if (market === selected) {
+        const view = evaluatePosition(state.input);
+        if (opening.record && _compare) view.withdrawal = { amount: "2380952381", result: "blocked" };
+        return view;
+      }
       if (state.alternative?.market === selected) return evaluatePosition(state.alternative);
       return { state: "no-debt", borrower };
     }, signer: async who => who === borrower && state.active });
@@ -155,5 +198,6 @@ export function marketFixture(directory: string, scenario: Scenario, market: Ble
       "x-unborrow-borrower": borrower, ...(cookie ? { cookie } : {}),
     }, body: body && JSON.stringify(body) });
   }
-  return { origin, net, api, makeApi, makeStore, state, borrower, dealers, req, advance, position, legacyRequest };
+  return { origin, net, api, makeApi, makeStore, state, borrower, dealers, req, advance, position, legacyRequest,
+    opening, emptyPosition };
 }

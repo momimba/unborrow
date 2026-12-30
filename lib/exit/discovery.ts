@@ -59,9 +59,9 @@ function returnedValue(result: Sim) {
   return result.result.retval;
 }
 
-const decode = (result: Sim) => scValToNative(returnedValue(result));
+export const decode = (result: Sim) => scValToNative(returnedValue(result));
 
-function reserve(sim: Sim, m: BlendMarket, index: number, asOf: number): Reserve {
+export function reserve(sim: Sim, m: BlendMarket, index: number, asOf: number): Reserve {
   const r = decode(sim);
   check(r.asset === m.reserves[index] && r.config.index === index &&
     typeof r.config.enabled === "boolean" && r.config.decimals === m.decimals && r.scalar === UNIT &&
