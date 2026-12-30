@@ -22,7 +22,7 @@ export default function Home() {
         <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="anonymous" />)}
       <div className={styles.pitch}>
         <h1 id="headline">Close your loan<br /> in one transaction.</h1>
-        <p>No need to hold the repayment asset upfront.</p>
+        <p>A dealer covers your USDC debt for XLM from your collateral.</p>
         <div className={styles.heroActions}>
           <HeroSandbox />
           <HowItWorks />
